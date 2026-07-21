@@ -335,7 +335,7 @@ function generatePhaseFields() {
       placeholder = 'A senha final (será confirmada abaixo)…';
     } else {
       label = `Fase ${i} — Intermediária`;
-      placeholder = `Abreviação ou variação da fase ${i}…`;
+      placeholder = `Digite a abreviação/substituição da fase anterior…`;
     }
 
     // Use textarea only for phase 0 (story)
