@@ -135,6 +135,7 @@ function renderApp() {
   renderPhases(meta);
   renderHistory();
   updateModeHint();
+  renderSurrenderArea();
 
   // Advanced panel visibility
   if (sessionUnlocked) {
@@ -290,7 +291,10 @@ function renderHistory() {
   // Show most recent first
   const reversed = [...log].reverse();
   tbody.innerHTML = reversed.map(entry => {
-    const modeLabel = entry.mode === 'train' ? 'Treino' : 'Senha Final';
+    let modeLabel;
+    if (entry.mode === 'train') modeLabel = 'Treino';
+    else if (entry.mode === 'surrender') modeLabel = 'Desistência';
+    else modeLabel = 'Senha Final';
     const successIcon = entry.success ? '✓' : '✗';
     const resultClass = entry.success ? 'feedback-badge--success' : 'feedback-badge--fail';
     let detail = '—';
@@ -299,6 +303,8 @@ function renderHistory() {
       if (entry.phaseMatched !== undefined) {
         detail += ` → Fase ${entry.phaseMatched + 1}`;
       }
+    } else if (entry.mode === 'surrender') {
+      detail = `Desistiu após ${entry.attemptCount || '?'} tentativas`;
     } else if (entry.mode === 'unlock' && entry.success && entry.newStep !== undefined) {
       detail = `Avançou para Step ${entry.newStep}`;
     } else if (entry.mode === 'unlock' && !entry.success) {
@@ -451,6 +457,20 @@ async function handleAttempt() {
           </span>
         `;
         renderPhases(loadMeta());
+      } else if (result.surrendered) {
+        feedbackEl.innerHTML = `
+          <span class="feedback-badge feedback-badge--warn">
+            ⚠️ ${MAX_ATTEMPTS_BEFORE_REVEAL} tentativas sem sucesso! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
+          </span>
+        `;
+        if (result.shouldRecommendDelete) {
+          const shouldDelete = await showDeleteRecommendModal();
+          if (shouldDelete) {
+            await handleDelete();
+            return;
+          }
+        }
+        renderApp();
       } else {
         feedbackEl.innerHTML = `
           <span class="feedback-badge feedback-badge--fail">
@@ -459,32 +479,8 @@ async function handleAttempt() {
         `;
       }
 
-      // Log to session if unlocked
-      if (sessionUnlocked && sessionVault) {
-        const today = todayStr();
-        sessionVault.stepLog.push({
-          date: today,
-          mode: 'train',
-          success: result.success,
-          similarity: result.ratio || result.bestRatio,
-          phaseMatched: result.success ? result.matchedPhase : undefined,
-        });
-        // Re-encrypt and save
-        const salt = loadSalt();
-        const vaultEncrypted = await encryptVault(sessionVault, sessionPassword, salt);
-        saveVaultRaw(vaultEncrypted);
-        renderHistory();
-      } else {
-        // Store in session log for later merge
-        if (!window._sessionLog) window._sessionLog = [];
-        window._sessionLog.push({
-          date: todayStr(),
-          mode: 'train',
-          success: result.success,
-          similarity: result.ratio || result.bestRatio,
-          phaseMatched: result.success ? result.matchedPhase : undefined,
-        });
-      }
+      // Update surrender area (attempt count changed)
+      renderSurrenderArea();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -512,20 +508,29 @@ async function handleAttempt() {
         `;
         showToast('Cofre desbloqueado com sucesso!', 'success');
       } else {
-        feedbackEl.innerHTML = `
-          <span class="feedback-badge feedback-badge--fail">
-            ✗ Senha incorreta
-          </span>
-        `;
+        if (result.surrendered) {
+          feedbackEl.innerHTML = `
+            <span class="feedback-badge feedback-badge--warn">
+              ⚠️ ${MAX_ATTEMPTS_BEFORE_REVEAL} tentativas sem sucesso! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
+            </span>
+          `;
+        } else {
+          feedbackEl.innerHTML = `
+            <span class="feedback-badge feedback-badge--fail">
+              ✗ Senha incorreta
+            </span>
+          `;
 
-        if (result.stepDegraded) {
-          showToast(`Penalidade aplicada: Step reduzido para ${result.currentStep}.`, 'warning');
+          if (result.stepDegraded) {
+            showToast(`Penalidade aplicada: Step reduzido para ${result.currentStep}.`, 'warning');
+          }
         }
 
         if (result.shouldRecommendDelete) {
           const shouldDelete = await showDeleteRecommendModal();
           if (shouldDelete) {
             await handleDelete();
+            return;
           }
         }
       }
@@ -631,7 +636,62 @@ async function handleDelete() {
   renderApp();
 }
 
-// ---- Attach All Event Handlers ----
+// ---- Render: Surrender Area (attempt counter + surrender button) ----
+
+function renderSurrenderArea() {
+  const area = document.getElementById('surrender-area');
+  const counter = document.getElementById('attempt-counter');
+  const meta = loadMeta();
+
+  // Show only when locked and there's a cofre
+  if (!meta || sessionUnlocked) {
+    area.style.display = 'none';
+    return;
+  }
+
+  area.style.display = 'flex';
+  const remaining = Math.max(0, MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount);
+  counter.textContent = `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;
+}
+
+// ---- Event: Surrender (reveal intermediate phases) ----
+
+async function handleSurrender() {
+  const meta = loadMeta();
+  if (!meta || sessionUnlocked) return;
+
+  const confirmed = await showConfirm(
+    'Revelar fases intermediárias?',
+    `Você ainda tem ${Math.max(0, MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount)} tentativas restantes. Ao desistir, as fases intermediárias serão reveladas, mas a senha final permanecerá criptografada. O Step será regredido como penalidade.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const result = revealIntermediatePhases();
+
+    // Show feedback
+    const feedbackEl = document.getElementById('attempt-feedback');
+    feedbackEl.innerHTML = `
+      <span class="feedback-badge feedback-badge--warn">
+        ⚠️ Fases intermediárias reveladas! Step regredido para ${result.currentStep}.
+      </span>
+    `;
+
+    if (result.shouldRecommendDelete) {
+      const shouldDelete = await showDeleteRecommendModal();
+      if (shouldDelete) {
+        await handleDelete();
+        return;
+      }
+    }
+
+    showToast('Fases intermediárias reveladas.', 'warning');
+    renderApp();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
 
 function attachEventHandlers() {
   // Setup form
@@ -662,4 +722,7 @@ function attachEventHandlers() {
 
   // Delete
   document.getElementById('btn-delete').addEventListener('click', handleDelete);
+
+  // Surrender
+  document.getElementById('btn-surrender').addEventListener('click', handleSurrender);
 }

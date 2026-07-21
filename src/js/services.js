@@ -2,6 +2,10 @@
 // Orchestration of createVault, trainPhase, attemptUnlock, export/import.
 
 const SIMILARITY_THRESHOLD = 0.75;
+const MAX_ATTEMPTS_BEFORE_REVEAL = 10;
+
+// Session-level attempt counter (resets on unlock or page reload)
+let sessionAttemptCount = 0;
 
 // ---- Create Vault ----
 
@@ -75,16 +79,8 @@ function trainPhase(input) {
   const intermediates = JSON.parse(deobfuscate(obfRaw));
   const result = findBestMatch(input, intermediates);
 
-  // Load vault (encrypted — we can't decrypt without final password,
-  // so we log training attempts without updating vault for now).
-  // Actually, the plan says to log to vault.stepLog. But vault is encrypted!
-  // We can only log if unlocked. For training, we'll skip vault logging
-  // since we can't decrypt it without the final password.
-  // Instead, we'll log in a separate unencrypted log or just skip.
-  // Re-reading the spec: "Adicionar ao vault.stepLog" — but vault is encrypted.
-  // This is a design tension: we can log training attempts only if sessionUnlocked.
-  // Solution: keep a session-only log that gets merged on unlock.
-  // For now: log is session-only. We'll store in memory.
+  // Increment attempt counter for surrender tracking
+  sessionAttemptCount++;
 
   if (result.ratio >= SIMILARITY_THRESHOLD && result.index >= 0) {
     const newMax = Math.max(meta.maxUnlockedPhase, result.index + 1);
@@ -92,6 +88,20 @@ function trainPhase(input) {
       meta.maxUnlockedPhase = newMax;
       saveMeta(meta);
     }
+
+    // Log the attempt
+    if (typeof _sessionLog === 'undefined') {
+      window._sessionLog = [];
+    }
+    _sessionLog.push({
+      date: todayStr(),
+      mode: 'train',
+      success: true,
+      similarity: result.ratio,
+      phaseMatched: result.index,
+    });
+
+    sessionAttemptCount = 0; // reset on success
     return {
       success: true,
       matchedPhase: result.index,
@@ -100,10 +110,37 @@ function trainPhase(input) {
     };
   }
 
+  // Log failed attempt
+  if (typeof _sessionLog === 'undefined') {
+    window._sessionLog = [];
+  }
+  _sessionLog.push({
+    date: todayStr(),
+    mode: 'train',
+    success: false,
+    similarity: result.ratio,
+  });
+
+  // Check if max attempts reached
+  if (sessionAttemptCount >= MAX_ATTEMPTS_BEFORE_REVEAL) {
+    const reveal = revealIntermediatePhases();
+    return {
+      success: false,
+      bestRatio: result.ratio,
+      maxUnlockedPhase: reveal.maxUnlockedPhase,
+      surrendered: true,
+      currentStep: reveal.currentStep,
+      shouldRecommendDelete: reveal.shouldRecommendDelete,
+      attemptCount: sessionAttemptCount,
+    };
+  }
+
   return {
     success: false,
     bestRatio: result.ratio,
     maxUnlockedPhase: meta.maxUnlockedPhase,
+    surrendered: false,
+    attemptCount: sessionAttemptCount,
   };
 }
 
@@ -129,6 +166,9 @@ async function attemptUnlock(password) {
     // ---- FAILURE ----
     const today = todayStr();
 
+    // Increment attempt counter
+    sessionAttemptCount++;
+
     // Update maxUnlockedPhase
     meta.maxUnlockedPhase = Math.max(0, meta.totalPhases - 2);
 
@@ -151,12 +191,21 @@ async function attemptUnlock(password) {
 
     let shouldRecommendDelete = false;
     let stepDegraded = false;
+    let surrendered = false;
 
-    // Penalty check
-    if (meta.consecutiveFailures >= 2) {
-      const penaltyResult = applyPenalty(meta);
-      shouldRecommendDelete = penaltyResult.shouldRecommendDelete;
+    // Check max attempts first (surrender regardless of consecutive failures)
+    if (sessionAttemptCount >= MAX_ATTEMPTS_BEFORE_REVEAL) {
+      const reveal = revealIntermediatePhases();
+      shouldRecommendDelete = reveal.shouldRecommendDelete;
       stepDegraded = true;
+      surrendered = true;
+    } else {
+      // Penalty check only if not already surrendered
+      if (meta.consecutiveFailures >= 2) {
+        const penaltyResult = applyPenalty(meta);
+        shouldRecommendDelete = penaltyResult.shouldRecommendDelete;
+        stepDegraded = true;
+      }
     }
 
     saveMeta(meta);
@@ -179,6 +228,8 @@ async function attemptUnlock(password) {
       currentStep: meta.currentStep,
       shouldRecommendDelete,
       stepDegraded,
+      surrendered,
+      attemptCount: sessionAttemptCount,
     };
   }
 
@@ -188,6 +239,7 @@ async function attemptUnlock(password) {
   meta.consecutiveFailures = 0;
   meta.lastAttemptDate = today;
   meta.maxUnlockedPhase = meta.totalPhases - 1;
+  sessionAttemptCount = 0; // reset on successful unlock
 
   // Check if can advance step
   let advanced = false;
@@ -243,4 +295,44 @@ function exportVault() {
 
 function importVault(jsonData) {
   importAll(jsonData);
+}
+
+// ---- Reveal Intermediate Phases (surrender / max attempts) ----
+// Reveals all intermediate phases (NOT the final password).
+// Applies penalty (regresses step), logs defeat.
+// The final phase remains encrypted — zero-knowledge preserved.
+
+function revealIntermediatePhases() {
+  const meta = loadMeta();
+  if (!meta) throw new Error('Nenhum cofre encontrado.');
+
+  // Reveal all intermediate phases (N-2 is the last intermediate, N-1 is final)
+  meta.maxUnlockedPhase = Math.max(meta.maxUnlockedPhase, meta.totalPhases - 2);
+
+  // Apply penalty: regress step by 1 (min 0), reset date, zero failures
+  let shouldRecommendDelete = false;
+  if (meta.currentStep > 0) {
+    const penaltyResult = applyPenalty(meta);
+    shouldRecommendDelete = penaltyResult.shouldRecommendDelete;
+  }
+
+  saveMeta(meta);
+
+  // Log surrender in session log
+  if (!window._sessionLog) window._sessionLog = [];
+  window._sessionLog.push({
+    date: todayStr(),
+    mode: 'surrender',
+    success: false,
+    attemptCount: sessionAttemptCount,
+  });
+
+  // Reset counter
+  sessionAttemptCount = 0;
+
+  return {
+    currentStep: meta.currentStep,
+    maxUnlockedPhase: meta.maxUnlockedPhase,
+    shouldRecommendDelete,
+  };
 }
