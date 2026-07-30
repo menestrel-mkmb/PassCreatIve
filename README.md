@@ -62,8 +62,8 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 | 0 | 1 | 1 dia |
 | 1 | 2 | 1 dia |
 | 2 | 3 | 3 dias |
-| 3 | 4 | 10 dias |
-| 4 | 5 | 15 dias |
+| 3 | 4 | 5 dias |
+| 4 | 5 | 7 dias |
 | 5 | 6 | 15 dias |
 | 6 | 7 (Concluído) | 15 dias |
 
