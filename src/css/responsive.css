@@ -1,0 +1,49 @@
+/* === Responsive & Mobile-first Adjustments === */
+
+/* Small screens: already handled by base styles (mobile-first) */
+
+@media (min-width: 640px) {
+  .app-container {
+    padding: 24px 28px 48px;
+  }
+
+  h1 { font-size: 1.8rem; }
+  h2 { font-size: 1.4rem; }
+
+  .card {
+    padding: 24px;
+  }
+
+  .btn {
+    padding: 10px 24px;
+  }
+
+  .input {
+    padding: 11px 16px;
+  }
+
+  .table {
+    font-size: 0.85rem;
+  }
+}
+
+/* Ensure modals and toasts don't overflow on tiny screens */
+@media (max-width: 400px) {
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  .modal {
+    padding: 18px;
+  }
+
+  .modal__actions {
+    flex-direction: column;
+  }
+
+  .modal__actions .btn {
+    width: 100%;
+  }
+}
