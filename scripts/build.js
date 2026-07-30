@@ -38,7 +38,11 @@ const JS_FILES = [
   'similarity.js',
   'schedule.js',
   'services.js',
-  'ui.js',
+  'services-unlock.js',
+  'ui-core.js',
+  'ui-modals.js',
+  'ui-render.js',
+  'ui-events.js',
   'main.js',
 ];
 
