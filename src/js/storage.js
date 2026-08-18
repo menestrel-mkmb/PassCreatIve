@@ -95,4 +95,12 @@ function importAll(json) {
   savePhasesObfRaw(json.phases_obf);
   saveSalt(json.salt);
   saveVaultRaw(json.vault);
+
+  // Imported vault starts fully locked: phase reveal progress is never
+  // carried over — only Fase 0 stays visible on first load.
+  const importedMeta = loadMeta();
+  if (importedMeta) {
+    importedMeta.maxUnlockedPhase = 0;
+    saveMeta(importedMeta);
+  }
 }
