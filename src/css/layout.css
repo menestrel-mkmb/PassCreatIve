@@ -54,7 +54,9 @@ body {
 }
 
 .section--visible {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 /* Card style */
@@ -83,19 +85,17 @@ body {
   font-weight: 600;
 }
 
-/* Two-column grid for panels */
+/* Panels stacked vertically, one below the other */
 .panel-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 20px;
 }
 
-@media (min-width: 640px) {
-  .panel-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .panel-grid--span {
-    grid-column: 1 / -1;
-  }
+/* Locked/unlocked view wrappers: vertical rhythm like the rest of the app */
+#locked-view,
+#unlocked-view {
+  display: none;
+  flex-direction: column;
+  gap: 20px;
 }

@@ -253,6 +253,31 @@
   font-size: 0.85rem;
 }
 
+/* ---- Collapsible phases (unlocked view) ---- */
+.phases-collapse {
+  margin-bottom: 8px;
+}
+
+.phases-collapse summary {
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+
+.phases-collapse summary:hover {
+  color: var(--color-accent);
+}
+
+.phases-collapse[open] summary {
+  color: var(--color-accent);
+  margin-bottom: 4px;
+}
+
 /* ---- Feedback badge ---- */
 .feedback-badge {
   display: inline-flex;

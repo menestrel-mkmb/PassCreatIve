@@ -51,9 +51,14 @@
     <!-- Header -->
     <header class="app-header">
       <span class="app-header__title">🔐 Treino de Senhas</span>
-      <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
-        Bloqueado
-      </span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
+          Bloqueado
+        </span>
+        <button id="btn-relock" class="btn btn--outline btn--sm" style="display:none">
+          🔒 Bloquear
+        </button>
+      </div>
     </header>
 
     <!-- ===== SETUP SCREEN ===== -->
@@ -85,35 +90,25 @@
             Criar Cofre
           </button>
         </form>
+
+        <!-- Import from backup: portability between computers/OS/browsers -->
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--color-border)">
+          <p style="font-size:0.78rem;color:var(--color-text-muted);margin:0 0 10px">
+            Já tem um backup? Importe direto para este computador/navegador,
+            sem precisar criar um cofre novo.
+          </p>
+          <label class="btn btn--outline btn--block" for="import-file-input-setup" style="cursor:pointer">
+            📤 Importar Cofre (.json)
+          </label>
+          <input type="file" id="import-file-input-setup" accept=".json" style="display:none">
+        </div>
       </div>
     </section>
 
     <!-- ===== DASHBOARD ===== -->
     <section id="dashboard" class="section">
 
-      <!-- Step Progress -->
-      <div class="card">
-        <div class="card__header">
-          <h3 class="card__title">Progresso do Calendário</h3>
-          <span id="step-status-text" style="font-size:0.8rem;color:var(--color-text-muted)"></span>
-        </div>
-        <div class="step-progress" id="step-progress-bar">
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-          <div class="step-progress__dot"></div>
-        </div>
-        <div class="step-progress__label">
-          <span>Step 0</span><span>Step 7 (Concluído)</span>
-        </div>
-        <p id="step-next-advance" style="font-size:0.82rem;color:var(--color-text-muted);margin-top:6px"></p>
-      </div>
-
-      <!-- Visible Phases -->
+      <!-- Visible Phases (sempre visível; colapsa após o desbloqueio) -->
       <div class="card" id="phases-card">
         <div class="card__header">
           <h3 class="card__title">Fases Visíveis</h3>
@@ -124,80 +119,105 @@
         </div>
       </div>
 
-      <!-- Input Area -->
-      <div class="card">
-        <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
-          <select id="mode-selector" class="select">
-            <option value="train">Modo Treino</option>
-            <option value="unlock">Modo Senha Final</option>
-          </select>
-          <span id="mode-hint" style="font-size:0.78rem;color:var(--color-text-muted)">
-            Digite uma fase intermediária para treinar
-          </span>
-        </div>
+      <!-- ===== BLOQUEADO: input único ===== -->
+      <div id="locked-view">
+        <div class="card">
+          <div class="card__header">
+            <h3 class="card__title">Tentar Fase</h3>
+          </div>
+          <p style="font-size:0.78rem;color:var(--color-text-muted);margin:0 0 12px">
+            Digite uma fase intermediária para revelá-la, ou a senha final para desbloquear o cofre.
+            Ao liberar a última fase, restam no máximo 3 tentativas para a senha final.
+          </p>
 
-        <div style="display:flex;gap:8px">
-          <input type="text" id="attempt-input" class="input input--mono"
-                 placeholder="Digite aqui…" autocomplete="off" spellcheck="false">
-          <button id="btn-attempt" class="btn btn--primary">Enviar</button>
-        </div>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="attempt-input" class="input input--mono"
+                   placeholder="Fase intermediária ou senha final…" autocomplete="off" spellcheck="false">
+            <button id="btn-attempt" class="btn btn--primary">Enviar</button>
+          </div>
 
-        <div id="attempt-feedback" style="margin-top:10px;min-height:24px"></div>
+          <div id="attempt-feedback" style="margin-top:10px;min-height:24px"></div>
 
-        <div id="surrender-area" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border);display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <span id="attempt-counter" style="font-size:0.82rem;color:var(--color-text-muted)"></span>
-          <button id="btn-surrender" class="btn btn--outline btn--sm" style="color:var(--color-warning);border-color:var(--color-warning)">
-            Desistir e revelar fases
-          </button>
+          <div id="surrender-area" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border);display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <span id="attempt-counter" style="font-size:0.82rem;color:var(--color-text-muted)"></span>
+            <button id="btn-surrender" class="btn btn--outline btn--sm" style="color:var(--color-warning);border-color:var(--color-warning)">
+              Desistir e revelar fases
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- Panels: History + Advanced -->
-      <div class="panel-grid">
-        <!-- History Panel -->
-        <div class="card" id="history-panel">
+      <!-- ===== DESBLOQUEADO: progresso, histórico, exportação ===== -->
+      <div id="unlocked-view" style="display:none">
+        <!-- Step Progress -->
+        <div class="card">
           <div class="card__header">
-            <h3 class="card__title">Histórico</h3>
+            <h3 class="card__title">Progresso do Calendário</h3>
+            <span id="step-status-text" style="font-size:0.8rem;color:var(--color-text-muted)"></span>
           </div>
-          <div class="table-wrapper">
-            <table class="table" id="history-table">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Modo</th>
-                  <th>Resultado</th>
-                  <th>Detalhe</th>
-                </tr>
-              </thead>
-              <tbody id="history-tbody">
-                <tr><td colspan="4" class="table__empty">
-                  Desbloqueie o cofre para ver o histórico
-                </td></tr>
-              </tbody>
-            </table>
+          <div class="step-progress" id="step-progress-bar">
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
+            <div class="step-progress__dot"></div>
           </div>
+          <div class="step-progress__label">
+            <span>Step 0</span><span>Step 7 (Concluído)</span>
+          </div>
+          <p id="step-next-advance" style="font-size:0.82rem;color:var(--color-text-muted);margin-top:6px"></p>
         </div>
 
-        <!-- Advanced Panel -->
-        <div class="card" id="advanced-panel" style="display:none">
-          <div class="card__header">
-            <h3 class="card__title">Ações Avançadas</h3>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <button id="btn-export" class="btn btn--outline btn--block">
-              📥 Exportar Cofre (.json)
-            </button>
-            <div>
-              <label class="btn btn--outline btn--block" for="import-file-input" style="cursor:pointer">
-                📤 Importar Cofre (.json)
-              </label>
-              <input type="file" id="import-file-input" accept=".json"
-                     style="display:none">
+        <!-- Panels: History + Advanced -->
+        <div class="panel-grid">
+          <!-- History Panel -->
+          <div class="card" id="history-panel">
+            <div class="card__header">
+              <h3 class="card__title">Histórico</h3>
             </div>
-            <hr style="border-color:var(--color-border);margin:4px 0">
-            <button id="btn-delete" class="btn btn--danger btn--block">
-              🗑 Excluir Cofre
-            </button>
+            <div class="table-wrapper">
+              <table class="table" id="history-table">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Modo</th>
+                    <th>Resultado</th>
+                    <th>Detalhe</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" class="table__empty">
+                    Desbloqueie o cofre para ver o histórico
+                  </td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Advanced Panel -->
+          <div class="card" id="advanced-panel">
+            <div class="card__header">
+              <h3 class="card__title">Ações Avançadas</h3>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button id="btn-export" class="btn btn--outline" style="flex:1">
+                  📥 Exportar Cofre (.json)
+                </button>
+                <label class="btn btn--outline" for="import-file-input" style="cursor:pointer;flex:1">
+                  📤 Importar Cofre (.json)
+                </label>
+                <input type="file" id="import-file-input" accept=".json"
+                       style="display:none">
+              </div>
+              <hr style="border-color:var(--color-border);margin:4px 0">
+              <button id="btn-delete" class="btn btn--danger btn--block">
+                🗑 Excluir Cofre
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -208,10 +228,15 @@
   <!-- Scripts (order matters: dependencies first) -->
   <script src="js/storage.js"></script>
   <script src="js/crypto.js"></script>
+  <script src="js/worker.js"></script>
   <script src="js/similarity.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/services.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/services-unlock.js"></script>
+  <script src="js/ui-core.js"></script>
+  <script src="js/ui-modals.js"></script>
+  <script src="js/ui-render.js"></script>
+  <script src="js/ui-events.js"></script>
   <script src="js/main.js"></script>
 
 </body>

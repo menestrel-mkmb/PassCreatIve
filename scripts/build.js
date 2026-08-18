@@ -35,10 +35,15 @@ const CSS_FILES = [
 const JS_FILES = [
   'storage.js',
   'crypto.js',
+  'worker.js',
   'similarity.js',
   'schedule.js',
   'services.js',
-  'ui.js',
+  'services-unlock.js',
+  'ui-core.js',
+  'ui-modals.js',
+  'ui-render.js',
+  'ui-events.js',
   'main.js',
 ];
 
