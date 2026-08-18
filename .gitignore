@@ -13,7 +13,9 @@ target/
 venv/
 node_modules/
 .julia/
-zig-cache/
+zig*/
+.mypy_cache/
+.pytest_cache/
 .gradle/
 
 # Logs and temp files
@@ -25,7 +27,7 @@ zig-cache/
 # Environment
 .env
 .env.local
-*.env.*
+.env.*
 
 # Editors
 .vscode/

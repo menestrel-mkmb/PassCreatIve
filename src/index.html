@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Treino de Senhas Fortes</title>
+  <title>PassCreatIve</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -46,7 +46,7 @@
   <!-- Delete Recommendation Modal -->
   <div id="modal-delete-recommend" class="modal-backdrop">
     <div class="modal">
-      <h3 class="modal__title">⚠️ Recomendação</h3>
+      <h3 class="modal__title">Recomendação</h3>
       <div class="modal__body">
         Você voltou ao <strong>Step 0</strong> por falhas consecutivas.
         Isso pode indicar que a senha não está sendo memorizada. Considere
@@ -64,13 +64,13 @@
 
     <!-- Header -->
     <header class="app-header">
-      <span class="app-header__title">🔐 Treino de Senhas</span>
+      <span class="app-header__title" id="header-title">PassCreatIve</span>
       <div style="display:flex;align-items:center;gap:10px">
         <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
           Bloqueado
         </span>
         <button id="btn-relock" class="btn btn--outline btn--sm" style="display:none">
-          🔒 Bloquear
+          Bloquear
         </button>
       </div>
     </header>
@@ -79,7 +79,7 @@
     <section id="setup-screen" class="section">
       <!-- Shown when the stored data fails the integrity check -->
       <div id="corruption-warning" style="display:none;background:var(--color-error-bg);border:1px solid var(--color-error);border-radius:var(--radius-md);padding:16px 20px">
-        <h3 style="margin:0 0 8px;color:var(--color-error)">⚠️ Cofre corrompido ou adulterado</h3>
+        <h3 style="margin:0 0 8px;color:var(--color-error)">Cofre corrompido ou adulterado</h3>
         <p style="margin:0 0 12px;color:var(--color-text-secondary);font-size:0.9rem">
           Os dados salvos não passaram na verificação de integridade (foram alterados ou corrompidos).
           Nada foi apagado: você pode importar um backup válido ou criar um novo cofre.
@@ -120,7 +120,7 @@
             sem precisar criar um cofre novo.
           </p>
           <label class="btn btn--outline btn--block" for="import-file-input-setup" style="cursor:pointer">
-            📤 Importar Cofre (.json)
+            Importar Cofre (.json)
           </label>
           <input type="file" id="import-file-input-setup" accept=".json" style="display:none">
         </div>
@@ -227,17 +227,17 @@
             <div style="display:flex;flex-direction:column;gap:10px">
               <div style="display:flex;gap:10px;flex-wrap:wrap">
                 <button id="btn-export" class="btn btn--outline" style="flex:1">
-                  📥 Exportar Cofre (.json)
+                  Exportar Cofre (.json)
                 </button>
                 <label class="btn btn--outline" for="import-file-input" style="cursor:pointer;flex:1">
-                  📤 Importar Cofre (.json)
+                  Importar Cofre (.json)
                 </label>
                 <input type="file" id="import-file-input" accept=".json"
                        style="display:none">
               </div>
               <hr style="border-color:var(--color-border);margin:4px 0">
               <button id="btn-delete" class="btn btn--danger btn--block">
-                🗑 Excluir Cofre
+                Excluir Cofre
               </button>
             </div>
           </div>

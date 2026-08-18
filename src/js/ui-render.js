@@ -150,7 +150,7 @@ function renderPhases(meta) {
     html += `
       <div class="phase-card ${isUnlocked ? '' : 'phase-card--locked'}">
         <div class="phase-card__index">Fase ${phaseIdx}</div>
-        <div class="phase-card__content">${isUnlocked ? escapeHtml(intermediates[i]) : '🔒 Bloqueada'}</div>
+        <div class="phase-card__content">${isUnlocked ? escapeHtml(intermediates[i]) : 'Bloqueada'}</div>
       </div>
     `;
   }
@@ -160,14 +160,14 @@ function renderPhases(meta) {
     html += `
       <div class="phase-card phase-card--locked">
         <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">🔒 Faça o desbloqueio para ver</div>
+        <div class="phase-card__content">Faça o desbloqueio para ver</div>
       </div>
     `;
   } else {
     html += `
       <div class="phase-card phase-card--locked">
         <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">🔒 Indisponível</div>
+        <div class="phase-card__content">Indisponível</div>
       </div>
     `;
   }
