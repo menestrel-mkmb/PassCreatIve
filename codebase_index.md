@@ -26,7 +26,7 @@ A UI é modularizada para separar a renderização da interação:
 
 ### 3. Orquestração e Build (`/scripts`, `main.js`)
 *   **`main.js`**: **Ponto de Entrada.** Inicializa a aplicação, verifica se existe um cofre salvo no `localStorage` e decide qual tela exibir (Setup ou Dashboard).
-*   **`/scripts/build.js`**: **Script de Compilação.** Como o projeto visa ser um arquivo único para facilitar o uso offline, este script provavelmente agrupa o HTML, CSS e JS em um único arquivo distribuível na pasta `/dist`.
+*   **`/scripts/build.js`**: **Script de Compilação.** Como o projeto visa ser um arquivo único para facilitar o uso offline, este script agrupa o HTML, CSS e JS em um único arquivo distribuível na pasta `/dist`.
 
 ---
 

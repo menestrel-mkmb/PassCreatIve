@@ -1,102 +1,176 @@
 // === SERVICE LAYER: UNLOCK MODULE ===
-// Attempt unlock, load decrypted vault, export/import.
+// Unified attempt (fuzzy training + decryption), success/failure accounting,
+// full vault load, export/import.
 
-// ---- Attempt Unlock ----
+// ---- Unified Attempt (single input, no mode selector) ----
+// Every submission consumes one slot of the session attempt pool.
+// The app decides automatically what the input is:
+//   * fuzzy hit on an intermediate (>=75%, not the last one, <=80%) → training reveal;
+//   * fuzzy hit on the LAST intermediate (>=75%) → could be the final password → decrypt;
+//   * strong match (>80%) → worth a decrypt attempt;
+//   * no fuzzy hit → password attempt → decrypt.
+// Once the last intermediate (N-2) is released, remaining attempts cap at
+// FINAL_ATTEMPTS_CAP. When the pool reaches 0 the user lost: surrender.
 
-async function attemptUnlock(password) {
+async function attemptCombined(input) {
   const meta = loadMeta();
   if (!meta) throw new Error('Nenhum cofre encontrado.');
 
   const salt = loadSalt();
-  if (!salt) throw new Error('Salt não encontrado.');
-
   const vaultRaw = loadVaultRaw();
-  if (!vaultRaw) throw new Error('Cofre criptografado não encontrado.');
+  if (!salt || !vaultRaw) throw new Error('Dados do cofre ausentes.');
+
+  // Every attempt (training or password) consumes one slot.
+  sessionAttemptCount++;
 
   const obfRaw = loadPhasesObfRaw();
   const intermediates = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
+  const lastInterIndex = intermediates.length - 1;
 
-  let vault;
-  try {
-    vault = await decryptVault(vaultRaw, password, salt);
-  } catch {
-    // ---- FAILURE ----
-    const today = todayStr();
+  const best = findBestMatch(input, intermediates);
+  const isLastInter = best.index === lastInterIndex;
 
-    // Increment attempt counter
-    sessionAttemptCount++;
+  const needsDecrypt =
+    best.ratio < SIMILARITY_THRESHOLD ||                  // no fuzzy hit → password attempt
+    (best.ratio >= SIMILARITY_THRESHOLD && isLastInter) || // last intermediate → maybe the password
+    best.ratio > 0.80;                                    // strong match → worth decrypting
 
-    // Update maxUnlockedPhase
-    meta.maxUnlockedPhase = Math.max(0, meta.totalPhases - 2);
-
-    // Handle consecutive failures
-    if (meta.lastAttemptDate) {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toISOString().slice(0, 10);
-
-      if (meta.lastAttemptDate === yesterdayStr) {
-        meta.consecutiveFailures++;
-      } else {
-        meta.consecutiveFailures = 1;
-      }
-    } else {
-      meta.consecutiveFailures = 1;
+  let vault = null;
+  if (needsDecrypt) {
+    try {
+      vault = await decryptVaultAsync(vaultRaw, input, salt);
+    } catch {
+      vault = null;
     }
+  }
 
-    meta.lastAttemptDate = today;
+  if (vault) {
+    // ---- SUCCESS ----
+    return await applyUnlockSuccess(vault, input, meta, intermediates);
+  }
 
-    let shouldRecommendDelete = false;
-    let stepDegraded = false;
-    let surrendered = false;
-
-    // Check max attempts first (surrender regardless of consecutive failures)
-    if (sessionAttemptCount >= MAX_ATTEMPTS_BEFORE_REVEAL) {
-      const reveal = revealIntermediatePhases();
-      shouldRecommendDelete = reveal.shouldRecommendDelete;
-      stepDegraded = true;
-      surrendered = true;
-    } else {
-      // Penalty check only if not already surrendered
-      if (meta.consecutiveFailures >= 2) {
-        const penaltyResult = applyPenalty(meta);
-        shouldRecommendDelete = penaltyResult.shouldRecommendDelete;
-        stepDegraded = true;
-      }
+  if (best.ratio >= SIMILARITY_THRESHOLD && best.index >= 0) {
+    // ---- TRAINING SUCCESS (no penalty accounting) ----
+    const newMax = Math.max(meta.maxUnlockedPhase, best.index + 1);
+    if (newMax !== meta.maxUnlockedPhase) {
+      meta.maxUnlockedPhase = newMax;
     }
-
     saveMeta(meta);
-
-    // We can't update vault (it's encrypted), but we want to log.
-    // Store failure log in a session-only array.
-    if (typeof _sessionLog === 'undefined') {
-      window._sessionLog = [];
-    }
-    _sessionLog.push({
-      date: today,
-      mode: 'unlock',
-      success: false,
+    pushSessionLog({
+      date: todayStr(),
+      mode: 'train',
+      success: true,
+      similarity: best.ratio,
+      phaseMatched: best.index,
     });
 
+    const end = finalizeAttempt(meta);
     return {
       success: false,
-      phasesVisible: [meta.phase0, ...intermediates],
+      training: true,
+      matchedPhase: best.index,
+      ratio: best.ratio,
       maxUnlockedPhase: meta.maxUnlockedPhase,
-      currentStep: meta.currentStep,
-      shouldRecommendDelete,
-      stepDegraded,
-      surrendered,
-      attemptCount: sessionAttemptCount,
+      surrendered: end.surrendered,
+      currentStep: end.surrendered ? end.currentStep : meta.currentStep,
+      shouldRecommendDelete: end.shouldRecommendDelete || false,
+      remaining: end.remaining,
+      capped: end.capped,
     };
   }
 
-  // ---- SUCCESS ----
+  // ---- PASSWORD FAILURE ----
+  // Reveal all intermediates for review (last stage released → cap applies).
+  meta.maxUnlockedPhase = Math.max(meta.maxUnlockedPhase, meta.totalPhases - 2);
+
+  const today = todayStr();
+  if (meta.lastAttemptDate) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().slice(0, 10);
+    if (meta.lastAttemptDate === yesterdayStr) {
+      meta.consecutiveFailures++;
+    } else {
+      meta.consecutiveFailures = 1;
+    }
+  } else {
+    meta.consecutiveFailures = 1;
+  }
+  meta.lastAttemptDate = today;
+  saveMeta(meta);
+
+  pushSessionLog({ date: today, mode: 'unlock', success: false });
+
+  const end = finalizeAttempt(meta);
+  if (end.surrendered) {
+    return {
+      success: false,
+      training: false,
+      surrendered: true,
+      currentStep: end.currentStep,
+      shouldRecommendDelete: end.shouldRecommendDelete,
+      remaining: 0,
+      capped: end.capped,
+    };
+  }
+
+  let stepDegraded = false;
+  if (meta.consecutiveFailures >= 2) {
+    const penalty = applyPenalty(meta);
+    saveMeta(meta);
+    stepDegraded = true;
+    return {
+      success: false,
+      training: false,
+      surrendered: false,
+      stepDegraded: true,
+      currentStep: meta.currentStep,
+      shouldRecommendDelete: penalty.shouldRecommendDelete,
+      bestRatio: best.ratio,
+      remaining: end.remaining,
+      capped: end.capped,
+    };
+  }
+
+  return {
+    success: false,
+    training: false,
+    surrendered: false,
+    stepDegraded: false,
+    currentStep: meta.currentStep,
+    shouldRecommendDelete: false,
+    bestRatio: best.ratio,
+    remaining: end.remaining,
+    capped: end.capped,
+  };
+}
+
+// ---- Post-accounting: cap remaining attempts, surrender when pool hits 0 ----
+
+function finalizeAttempt(meta) {
+  const { remaining, capped } = getRemainingAttempts(meta);
+  if (remaining > 0) {
+    return { surrendered: false, remaining, capped };
+  }
+  const reveal = revealIntermediatePhases();
+  return {
+    surrendered: true,
+    currentStep: reveal.currentStep,
+    shouldRecommendDelete: reveal.shouldRecommendDelete,
+    remaining: 0,
+    capped,
+  };
+}
+
+// ---- Apply successful unlock (shared by the unified flow) ----
+
+async function applyUnlockSuccess(vault, password, meta, intermediates) {
   const today = todayStr();
 
   meta.consecutiveFailures = 0;
   meta.lastAttemptDate = today;
   meta.maxUnlockedPhase = meta.totalPhases - 1;
-  sessionAttemptCount = 0; // reset on successful unlock
+  sessionAttemptCount = 0; // fresh pool for a future re-lock session
 
   // Check if can advance step
   let advanced = false;
@@ -123,7 +197,7 @@ async function attemptUnlock(password) {
     window._sessionLog = [];
   }
 
-  const vaultEncrypted = await encryptVault(vault, password, salt);
+  const vaultEncrypted = await encryptVaultAsync(vault, password, loadSalt());
   saveVaultRaw(vaultEncrypted);
 
   return {
@@ -141,7 +215,7 @@ async function loadVaultDecrypted(password) {
   const salt = loadSalt();
   const vaultRaw = loadVaultRaw();
   if (!salt || !vaultRaw) throw new Error('Dados ausentes.');
-  return decryptVault(vaultRaw, password, salt);
+  return decryptVaultAsync(vaultRaw, password, salt);
 }
 
 // ---- Export / Import ----

@@ -86,7 +86,7 @@ function updateHeaderBadge(unlocked) {
   }
 }
 
-// ---- Render: Surrender Area (attempt counter + surrender button) ----
+// ---- Render: Surrender Area (remaining attempts + surrender button) ----
 
 function renderSurrenderArea() {
   const area = document.getElementById('surrender-area');
@@ -99,7 +99,23 @@ function renderSurrenderArea() {
     return;
   }
 
+  const { remaining, capped } = getRemainingAttempts(meta);
+  const input = document.getElementById('attempt-input');
+  const btn = document.getElementById('btn-attempt');
+
+  if (remaining <= 0) {
+    // Surrendered: no more attempts this session
+    area.style.display = 'flex';
+    counter.textContent = 'Tentativas esgotadas — recarregue a página para uma nova sessão';
+    if (input) input.disabled = true;
+    if (btn) btn.disabled = true;
+    return;
+  }
+
+  if (input) input.disabled = false;
+  if (btn) btn.disabled = false;
   area.style.display = 'flex';
-  const remaining = Math.max(0, MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount);
-  counter.textContent = `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;
+  counter.textContent = capped
+    ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP} (senha final liberada)`
+    : `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;
 }

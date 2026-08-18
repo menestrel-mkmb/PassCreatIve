@@ -2,12 +2,16 @@
 // Render functions for the dashboard: steps, phases, history, setup fields.
 
 // ---- Render: App Shell ----
+// Locked:  Fases Visíveis + input único (tentativas)
+// Unlocked: Progresso do Calendário + fases colapsadas + histórico + avançadas
 
 function renderApp() {
   const meta = loadMeta();
   const setupScreen = document.getElementById('setup-screen');
   const dashboard = document.getElementById('dashboard');
-  const advancedPanel = document.getElementById('advanced-panel');
+  const lockedView = document.getElementById('locked-view');
+  const unlockedView = document.getElementById('unlocked-view');
+  const relockBtn = document.getElementById('btn-relock');
 
   if (!meta) {
     setupScreen.classList.add('section--visible');
@@ -19,19 +23,21 @@ function renderApp() {
   setupScreen.classList.remove('section--visible');
   dashboard.classList.add('section--visible');
 
+  if (sessionUnlocked) {
+    lockedView.style.display = 'none';
+    unlockedView.style.display = 'block';
+    relockBtn.style.display = '';
+  } else {
+    lockedView.style.display = 'block';
+    unlockedView.style.display = 'none';
+    relockBtn.style.display = 'none';
+  }
+
   updateHeaderBadge(sessionUnlocked);
   renderStepProgress(meta);
   renderPhases(meta);
   renderHistory();
-  updateModeHint();
   renderSurrenderArea();
-
-  // Advanced panel visibility
-  if (sessionUnlocked) {
-    advancedPanel.style.display = '';
-  } else {
-    advancedPanel.style.display = 'none';
-  }
 
   // Generate setup phase fields (always keep them ready)
   generatePhaseFields();
@@ -79,12 +85,54 @@ function renderStepProgress(meta) {
 }
 
 // ---- Render: Phases ----
+// Locked:   Fase 0 + intermediárias até maxUnlockedPhase + senha final bloqueada
+// Unlocked: Fase 0 + Fase final, com as intermediárias colapsadas em <details>
 
 function renderPhases(meta) {
   const container = document.getElementById('phases-list-container');
   const countEl = document.getElementById('phases-unlocked-count');
 
-  // Fase 0 (always visible)
+  const obfRaw = loadPhasesObfRaw();
+  const intermediates = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
+  const unlockedUpTo = meta.maxUnlockedPhase;
+  const finalIdx = meta.totalPhases - 1;
+
+  if (sessionUnlocked && sessionPassword) {
+    // Compact view: Fase 0 + Senha Final, intermediates collapsed
+    let html = `
+      <div class="phase-card">
+        <div class="phase-card__index">Fase 0 — História</div>
+        <div class="phase-card__content">${escapeHtml(meta.phase0)}</div>
+      </div>
+    `;
+
+    html += `
+      <details class="phases-collapse">
+        <summary>Fases intermediárias (${intermediates.length}) — expandir</summary>
+    `;
+    intermediates.forEach((phase, i) => {
+      html += `
+        <div class="phase-card">
+          <div class="phase-card__index">Fase ${i + 1}</div>
+          <div class="phase-card__content">${escapeHtml(phase)}</div>
+        </div>
+      `;
+    });
+    html += `</details>`;
+
+    html += `
+      <div class="phase-card phase-card--final">
+        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
+        <div class="phase-card__content">${escapeHtml(sessionPassword)}</div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+    countEl.textContent = `${meta.totalPhases} de ${meta.totalPhases} visíveis`;
+    return;
+  }
+
+  // Locked view: Fase 0 (always visible)
   let html = `
     <div class="phase-card">
       <div class="phase-card__index">Fase 0 — História</div>
@@ -93,14 +141,6 @@ function renderPhases(meta) {
   `;
 
   // Intermediates
-  const obfRaw = loadPhasesObfRaw();
-  let intermediates = [];
-  if (obfRaw) {
-    intermediates = JSON.parse(deobfuscate(obfRaw));
-  }
-
-  const unlockedUpTo = meta.maxUnlockedPhase;
-
   for (let i = 0; i < intermediates.length; i++) {
     const phaseIdx = i + 1;
     const isUnlocked = phaseIdx <= unlockedUpTo;
@@ -113,15 +153,7 @@ function renderPhases(meta) {
   }
 
   // Final phase (N-1) — only if unlocked
-  const finalIdx = meta.totalPhases - 1;
-  if (sessionUnlocked && sessionPassword) {
-    html += `
-      <div class="phase-card phase-card--final">
-        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">${escapeHtml(sessionPassword)}</div>
-      </div>
-    `;
-  } else if (unlockedUpTo >= finalIdx && !sessionUnlocked) {
+  if (unlockedUpTo >= finalIdx) {
     html += `
       <div class="phase-card phase-card--locked">
         <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
@@ -249,25 +281,4 @@ function generatePhaseFields() {
   `;
 
   container.innerHTML = html;
-}
-
-// ---- Update Mode Hint ----
-
-function updateModeHint() {
-  const mode = document.getElementById('mode-selector').value;
-  const hint = document.getElementById('mode-hint');
-  const input = document.getElementById('attempt-input');
-  const btn = document.getElementById('btn-attempt');
-
-  if (mode === 'train') {
-    hint.textContent = 'Digite uma fase intermediária para treinar';
-    input.placeholder = 'Tente reproduzir uma fase intermediária…';
-    btn.textContent = 'Treinar';
-    btn.className = 'btn btn--primary';
-  } else {
-    hint.textContent = 'Digite a senha final para desbloquear';
-    input.placeholder = 'Digite a senha final…';
-    btn.textContent = 'Desbloquear';
-    btn.className = 'btn btn--primary';
-  }
 }

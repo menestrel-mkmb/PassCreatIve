@@ -35,6 +35,7 @@ const CSS_FILES = [
 const JS_FILES = [
   'storage.js',
   'crypto.js',
+  'worker.js',
   'similarity.js',
   'schedule.js',
   'services.js',

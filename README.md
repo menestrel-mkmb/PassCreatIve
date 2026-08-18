@@ -34,15 +34,17 @@ A arquitetura separa rigidamente o conteúdo da senha (Fases) do calendário de 
 ---
 
 ## 4. Mecanismo de Treino (Fases Intermediárias)
-O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediária (1 a N-2). Este modo é projetado para autoavaliação e liberação gradual de visualização.
+O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediária (1 a N-2) no **campo único de input**. Não existe mais seletor de modo: o sistema decide automaticamente se a entrada é treino ou tentativa de senha final.
 
-1.  **Entrada:** Usuário digita uma tentativa no campo "Modo Treino".
-2.  **Processamento:** O sistema desofusca todas as fases intermediárias e calcula a **razão de similaridade de Levenshtein** entre o input e cada uma delas.
-3.  **Critério:** Se a similaridade com uma fase específica for **igual ou superior a 75%**:
+1.  **Entrada:** Usuário digita uma tentativa no campo único (fase intermediária ou senha final).
+2.  **Processamento:** O sistema desofusca as fases intermediárias e calcula a **razão de similaridade de Levenshtein** entre o input e cada uma delas.
+3.  **Critério de Treino:** Se a similaridade com uma fase intermediária for **igual ou superior a 75%**:
     - O sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente.
-    - A Interface do Usuário (UI) passa a exibir visualmente todas as fases da `0` até a `maxUnlockedPhase`, permitindo que o usuário confira o caminho percorrido.
-    - **O Step permanece inalterado.**
-4.  **Critério de Falha:** Se nenhuma fase atingir 75%, o sistema informa que não reconheceu a tentativa, incentivando o usuário a revisar a história.
+    - A UI passa a exibir visualmente todas as fases da `0` até a `maxUnlockedPhase`.
+    - **O Step permanece inalterado** (acertos de treino não geram penalidade).
+    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente ≥75% similar a ela na criação, então pode ser ela; (c) nenhuma fase atinge 75% (entrada irreconhecível → tratada como tentativa de senha).
+4.  **Critério de Falha:** Se nenhuma fase atingir 75% **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4).
+5.  **Custo:** toda e qualquer tentativa (treino ou senha) consome 1 slot do pool de 10 da sessão — erro de digitação é erro, afinal o propósito é digitar senhas.
 
 ---
 
@@ -53,6 +55,7 @@ O avanço no calendário de repetição (Steps) é um evento **restrito e binár
 - O sistema pega o input do usuário e tenta derivar a chave PBKDF2 (utilizando o `salt` armazenado) para descriptografar o `app:vault` com AES-GCM.
 - **Sucesso (Acerto):** A descriptografia ocorre sem exceções.
 - **Falha (Erro):** A descriptografia lança uma exceção (MAC ou padding inválido).
+- **Desempenho:** a derivação PBKDF2 (600k iterações) roda em um **Web Worker** (Blob, sem quebrar o single-file), mantendo a interface responsiva; em contextos restritos (ex.: `file://` sem suporte a worker), há fallback automático para a thread principal.
 
 ### 5.2. Calendário de Intervalos (Schedule)
 A matriz de avanço é fixa e baseada unicamente na data da última mudança de Step (`lastStepChangeDate`):
@@ -75,28 +78,36 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 5.  O timestamp do desbloqueio é adicionado ao `vault` (que é re-criptografado e salvo).
 6.  A UI exibe **todas as fases (0 a N-1)** para que o usuário veja o mapa mental completo.
 
-### 5.4. Ações em Caso de Erro (Incluindo Penalidade)
-1.  `maxUnlockedPhase` é definido como `N-2` (exibe todas as fases **exceto a última**) para auxiliar na revisão.
+### 5.4. Pool de Tentativas e Ações em Caso de Erro
+- **Pool de 10 tentativas por sessão:** toda e qualquer tentativa (treino ou senha) consome 1 slot. O pool reinicia ao recarregar a página ou após um desbloqueio bem-sucedido.
+- **Teto da senha final:** a partir do momento em que a última fase intermediária (`N-2`) é liberada (por treino ou por falha), o pool restante é limitado a `min(tentativas_restantes, 3)` — só resta acertar a senha, não há mais o que treinar.
+- **Falha por pool esgotado:** quando o pool chega a **0**, o usuário **perdeu**: a UI revela todas as fases intermediárias, aplica `step - 1` (nunca abaixo de 0) e recomenda deletar o cofre se o Step for 0. As tentativas permanecem em 0 — não há mais tentativas nesta sessão (recarregar a página inicia uma nova sessão).
+
+1.  `maxUnlockedPhase` é definido como `N-2` (exibe todas as fases **exceto a última**) para auxiliar na revisão — e o teto de 3 tentativas passa a valer.
 2.  Verifica-se a regra de **falhas consecutivas em dias distintos**:
     - Se `lastAttemptDate` foi **ontem**, incrementa-se `consecutiveFailures` em 1.
     - Caso contrário (se foi hoje ou há mais tempo), `consecutiveFailures` é resetado para 1.
 3.  Atualiza-se `lastAttemptDate` para hoje.
-4.  **Penalidade (Degradação):** Se `consecutiveFailures` atingir **2**:
+4.  **Penalidade (Degradação):** Se `consecutiveFailures` atingir **2** (regra independente do pool):
     - `currentStep` é decrementado em 1 (nunca abaixo de 0).
     - `lastStepChangeDate` é atualizado para hoje (resetando o calendário).
     - `consecutiveFailures` é zerado para evitar queda em cascata.
-    - Se `currentStep` chegar a **0**, um tooltip/modal recomenda fortemente que o usuário delete o cofre e crie uma nova senha, sugerindo que a atual não está sendo memorizada.
+    - Se `currentStep` chegar a **0**, um modal recomenda fortemente que o usuário delete o cofre e crie uma nova senha.
+5.  **Desistência voluntária:** o botão "Desistir e revelar fases" revela as intermediárias, aplica a mesma penalidade de Step e **exaure o pool** (tentativas = 0 na sessão).
 
 ---
 
 ## 6. Fluxo de Criação do Cofre
 1.  Usuário define a quantidade de fases (3 a 10) e preenche todos os campos.
 2.  O sistema valida que a última fase (senha) foi digitada corretamente duas vezes.
-3.  Gera-se o `salt` aleatório.
-4.  As fases intermediárias são ofuscadas (XOR + Base64).
-5.  Cria-se o objeto `vault` vazio (com `createdAt`).
-6.  O `vault` é criptografado utilizando a derivação PBKDF2 da última fase.
-7.  Todos os dados são salvos nas respectivas chaves do `localStorage`.
+3.  **Validações de inferência** (o fluxo fuzzy de desbloqueio depende delas):
+    - A senha final **não pode estar contida** em nenhuma fase anterior (fases são abreviações, não repetições).
+    - A última fase intermediária (`N-2`) deve ter **≥ 75% de similaridade** com a senha final — é o que permite reconhecer "cheguei à última etapa" e disparar a tentativa de descriptografia.
+4.  Gera-se o `salt` aleatório.
+5.  As fases intermediárias são ofuscadas (XOR + Base64).
+6.  Cria-se o objeto `vault` vazio (com `createdAt`).
+7.  O `vault` é criptografado utilizando a derivação PBKDF2 da última fase.
+8.  Todos os dados são salvos nas respectivas chaves do `localStorage`.
 
 ---
 
@@ -114,10 +125,9 @@ Para permitir a migração segura do cofre entre navegadores ou dispositivos, a 
 A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido em seções modais:
 
 1.  **Setup Screen:** Formulário dinâmico para criação do cofre.
-2.  **Dashboard Principal:**
-    - Barra de progresso do Step (0 a 7) com contagem regressiva para o próximo avanço.
-    - Exibição da Fase 0 (história) e das fases liberadas até `maxUnlockedPhase`.
-    - Campo de input com seletor: "Modo Treino" (Fuzzy para intermediárias) ou "Modo Senha Final" (Descriptografia).
+2.  **Dashboard Principal (visibilidade por estado):**
+    - **Bloqueado:** apenas as **Fases Visíveis** (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o **campo único de input** — sem seletor; o sistema detecta treino × senha final automaticamente. Contador de tentativas e botão "Desistir e revelar fases" visíveis.
+    - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/importar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão "🔒 Bloquear" no header rebloqueia a sessão sem recarregar a página.
 3.  **Painel de Ajuda (Feedback):**
     - Ao errar a senha, exibe as fases de 0 a N-2.
     - Ao acertar, exibe todas as fases de 0 a N-1.
@@ -129,5 +139,5 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 ## 9. Restrições Técnicas e Operacionais
 - **Arquitetura:** Single Page Application (SPA) compilada em um único arquivo `.html`.
 - **Dependências:** Nenhuma biblioteca externa. Utiliza APIs nativas: `crypto.subtle` (PBKDF2, AES-GCM), `TextEncoder`, `localStorage` e algoritmo de Levenshtein implementado inline.
-- **Performance:** O PBKDF2 é executado com 600.000 iterações, podendo levar até 1 segundo em dispositivos móveis. A UI deve exibir um indicador de carregamento durante a descriptografia.
+- **Performance:** O PBKDF2 é executado com 600.000 iterações em um **Web Worker** (Blob, com fallback para a thread principal), podendo levar até 1 segundo em dispositivos móveis — a interface permanece responsiva e o botão exibe "Verificando…" durante a operação.
 - **Estratégia de Cache:** Recomenda-se que o usuário adicione a página aos favoritos ou utilize o recurso "Salvar página como" para garantir a disponibilidade offline.

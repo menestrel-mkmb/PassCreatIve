@@ -37,116 +37,92 @@ async function handleSetupSubmit(e) {
   }
 }
 
-// ---- Event: Attempt (Train or Unlock) ----
+// ---- Event: Unified Attempt (training or final password, auto-detected) ----
 
 async function handleAttempt() {
-  const mode = document.getElementById('mode-selector').value;
   const input = document.getElementById('attempt-input').value.trim();
   const feedbackEl = document.getElementById('attempt-feedback');
+  const btn = document.getElementById('btn-attempt');
+
+  // Guard against double submits (rapid Enter) while verification is in flight
+  if (btn.disabled) return;
 
   if (!input) {
     showToast('Digite algo antes de enviar.', 'warning');
     return;
   }
 
-  if (mode === 'train') {
-    try {
-      const result = trainPhase(input);
-      if (result.success) {
-        feedbackEl.innerHTML = `
-          <span class="feedback-badge feedback-badge--success">
-            ✓ Acertou! Fase ${result.matchedPhase + 1} — ${formatPercent(result.ratio)} similaridade
-          </span>
-        `;
-        renderPhases(loadMeta());
-      } else if (result.surrendered) {
-        feedbackEl.innerHTML = `
-          <span class="feedback-badge feedback-badge--warn">
-            ⚠️ ${MAX_ATTEMPTS_BEFORE_REVEAL} tentativas sem sucesso! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
-          </span>
-        `;
-        if (result.shouldRecommendDelete) {
-          const shouldDelete = await showDeleteRecommendModal();
-          if (shouldDelete) {
-            await handleDelete();
-            return;
-          }
-        }
-        renderApp();
-      } else {
-        feedbackEl.innerHTML = `
-          <span class="feedback-badge feedback-badge--fail">
-            ✗ Não reconhecido — ${formatPercent(result.bestRatio)} similaridade (mín 75%)
-          </span>
-        `;
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Verificando…';
+
+  try {
+    const result = await attemptCombined(input);
+
+    if (result.success) {
+      sessionUnlocked = true;
+      sessionPassword = input;
+
+      // Load decrypted vault for history
+      try {
+        sessionVault = await loadVaultDecrypted(input);
+      } catch {
+        sessionVault = { stepLog: [], successfulUnlockTimestamps: [] };
       }
 
-      // Update surrender area (attempt count changed)
-      renderSurrenderArea();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  } else {
-    // Unlock mode
-    showLoading();
-    try {
-      const result = await attemptUnlock(input);
-
-      if (result.success) {
-        sessionUnlocked = true;
-        sessionPassword = input;
-
-        // Load decrypted vault for history
-        try {
-          sessionVault = await loadVaultDecrypted(input);
-        } catch {
-          sessionVault = { stepLog: [], successfulUnlockTimestamps: [] };
-        }
-
-        feedbackEl.innerHTML = `
-          <span class="feedback-badge feedback-badge--success">
-            ✓ Desbloqueado! ${result.advanced ? 'Avançou para Step ' + result.currentStep + '!' : 'Step mantido.'}
-          </span>
-        `;
-        showToast('Cofre desbloqueado com sucesso!', 'success');
-      } else {
-        if (result.surrendered) {
-          feedbackEl.innerHTML = `
-            <span class="feedback-badge feedback-badge--warn">
-              ⚠️ ${MAX_ATTEMPTS_BEFORE_REVEAL} tentativas sem sucesso! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
-            </span>
-          `;
-        } else {
-          feedbackEl.innerHTML = `
-            <span class="feedback-badge feedback-badge--fail">
-              ✗ Senha incorreta
-            </span>
-          `;
-
-          if (result.stepDegraded) {
-            showToast(`Penalidade aplicada: Step reduzido para ${result.currentStep}.`, 'warning');
-          }
-        }
-
-        if (result.shouldRecommendDelete) {
-          const shouldDelete = await showDeleteRecommendModal();
-          if (shouldDelete) {
-            await handleDelete();
-            return;
-          }
+      feedbackEl.innerHTML = `
+        <span class="feedback-badge feedback-badge--success">
+          ✓ Desbloqueado! ${result.advanced ? 'Avançou para Step ' + result.currentStep + '!' : 'Step mantido.'}
+        </span>
+      `;
+      showToast('Cofre desbloqueado com sucesso!', 'success');
+    } else if (result.surrendered) {
+      feedbackEl.innerHTML = `
+        <span class="feedback-badge feedback-badge--warn">
+          ⚠️ Tentativas esgotadas! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
+        </span>
+      `;
+      if (result.shouldRecommendDelete) {
+        const shouldDelete = await showDeleteRecommendModal();
+        if (shouldDelete) {
+          await handleDelete();
+          return;
         }
       }
+    } else if (result.training) {
+      feedbackEl.innerHTML = `
+        <span class="feedback-badge feedback-badge--success">
+          ✓ Fase ${result.matchedPhase + 1} reconhecida — ${formatPercent(result.ratio)} similaridade
+        </span>
+      `;
+    } else {
+      feedbackEl.innerHTML = `
+        <span class="feedback-badge feedback-badge--fail">
+          ✗ Não reconhecido — ${formatPercent(result.bestRatio)} similaridade (mín ${Math.round(SIMILARITY_THRESHOLD * 100)}%)
+        </span>
+      `;
 
-      hideLoading();
-      renderApp();
-    } catch (err) {
-      hideLoading();
-      showToast(err.message, 'error');
+      if (result.stepDegraded) {
+        showToast(`Penalidade aplicada: Step reduzido para ${result.currentStep}.`, 'warning');
+      }
+      if (result.shouldRecommendDelete) {
+        const shouldDelete = await showDeleteRecommendModal();
+        if (shouldDelete) {
+          await handleDelete();
+          return;
+        }
+      }
     }
+
+    renderApp();
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+    document.getElementById('attempt-input').value = '';
+    renderSurrenderArea();
   }
-
-  // Clear input
-  document.getElementById('attempt-input').value = '';
 }
 
 // ---- Event: Export ----
@@ -199,6 +175,7 @@ async function handleImport(file) {
     sessionUnlocked = false;
     sessionPassword = null;
     sessionVault = null;
+    sessionAttemptCount = 0;
     window._sessionLog = [];
 
     showToast('Cofre importado com sucesso! Faça o desbloqueio novamente.', 'success');
@@ -232,21 +209,25 @@ async function handleDelete() {
   sessionUnlocked = false;
   sessionPassword = null;
   sessionVault = null;
+  sessionAttemptCount = 0;
   window._sessionLog = [];
 
   showToast('Cofre excluído com sucesso.', 'info');
   renderApp();
 }
 
-// ---- Event: Surrender (reveal intermediate phases) ----
+// ---- Event: Surrender (voluntary reveal of intermediate phases) ----
 
 async function handleSurrender() {
   const meta = loadMeta();
   if (!meta || sessionUnlocked) return;
 
+  const { remaining } = getRemainingAttempts(meta);
+  if (remaining <= 0) return;
+
   const confirmed = await showConfirm(
     'Revelar fases intermediárias?',
-    `Você ainda tem ${Math.max(0, MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount)} tentativas restantes. Ao desistir, as fases intermediárias serão reveladas, mas a senha final permanecerá criptografada. O Step será regredido como penalidade.`
+    `Você ainda tem ${remaining} tentativas restantes. Ao desistir, as fases intermediárias serão reveladas, a senha final permanecerá criptografada e o Step será regredido como penalidade. Você não poderá mais tentar nesta sessão (recarregue a página para uma nova sessão).`
   );
 
   if (!confirmed) return;
@@ -277,6 +258,19 @@ async function handleSurrender() {
   }
 }
 
+// ---- Event: Re-lock session (after unlock, without reloading) ----
+
+function handleRelock() {
+  sessionUnlocked = false;
+  sessionPassword = null;
+  sessionVault = null;
+  sessionAttemptCount = 0; // fresh attempt pool for the new locked session
+  window._sessionLog = [];
+
+  showToast('Sessão bloqueada.', 'info');
+  renderApp();
+}
+
 // ---- Attach All Event Handlers ----
 
 function attachEventHandlers() {
@@ -287,14 +281,11 @@ function attachEventHandlers() {
   document.getElementById('setup-phase-count').addEventListener('change', generatePhaseFields);
   document.getElementById('setup-phase-count').addEventListener('input', generatePhaseFields);
 
-  // Attempt button
+  // Unified attempt button
   document.getElementById('btn-attempt').addEventListener('click', handleAttempt);
   document.getElementById('attempt-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') handleAttempt();
   });
-
-  // Mode selector
-  document.getElementById('mode-selector').addEventListener('change', updateModeHint);
 
   // Export
   document.getElementById('btn-export').addEventListener('click', handleExport);
@@ -311,4 +302,7 @@ function attachEventHandlers() {
 
   // Surrender
   document.getElementById('btn-surrender').addEventListener('click', handleSurrender);
+
+  // Re-lock (unlocked session → locked session)
+  document.getElementById('btn-relock').addEventListener('click', handleRelock);
 }
