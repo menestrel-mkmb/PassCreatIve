@@ -9,6 +9,11 @@ const SIMILARITY_BLOCK_THRESHOLD = 0.8; // creation-time: previous phases must n
 // Session-level attempt counter (consumed by every attempt; resets on page reload or unlock)
 let sessionAttemptCount = 0;
 
+// Snapshot of sessionAttemptCount when the final-password cap engages (the last
+// intermediate N-2 is released). Once engaged, only FINAL_ATTEMPTS_CAP tries
+// remain — the counter actually decrements from that budget.
+let capStartCount = null;
+
 // Throws an error that also carries the phase index, so the UI can highlight
 // the exact input that was rejected.
 function phaseError(phaseIndex, message) {
@@ -32,15 +37,28 @@ function pushSessionLog(entry) {
 // there is nothing left to train, only the final password remains.
 
 function getRemainingAttempts(meta) {
-  let remaining = MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount;
   const lastReleased = !!(
     meta &&
     typeof meta.totalPhases === 'number' &&
     meta.totalPhases >= 2 &&
     meta.maxUnlockedPhase >= meta.totalPhases - 2
   );
-  if (lastReleased && remaining > FINAL_ATTEMPTS_CAP) {
-    remaining = FINAL_ATTEMPTS_CAP;
+  // The moment the last intermediate (N-2) is released only the final password
+  // remains: freeze the budget at min(pool_restante, FINAL_ATTEMPTS_CAP) so the
+  // counter drops 3 → 2 → 1 → 0 with each guess instead of clamping a stale "3".
+  if (lastReleased && capStartCount === null) {
+    capStartCount = sessionAttemptCount;
+  }
+
+  let remaining;
+  if (capStartCount === null) {
+    remaining = MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount;
+  } else {
+    const capBudget = Math.min(
+      MAX_ATTEMPTS_BEFORE_REVEAL - capStartCount,
+      FINAL_ATTEMPTS_CAP
+    );
+    remaining = capBudget - (sessionAttemptCount - capStartCount);
   }
   return { remaining: Math.max(0, remaining), capped: lastReleased };
 }
