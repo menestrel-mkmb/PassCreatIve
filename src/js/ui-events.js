@@ -120,7 +120,13 @@ async function handleAttempt() {
     } else if (result.training) {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
-          ✓ Fase ${result.matchedPhase + 1} reconhecida — ${formatPercent(result.ratio)} similaridade
+          ✓ Fase ${result.matchedPhase + 1} liberada — ${formatPercent(result.ratio)} similaridade
+        </span>
+      `;
+    } else if (result.close) {
+      feedbackEl.innerHTML = `
+        <span class="feedback-badge feedback-badge--warn">
+          ✗ Fase ${result.matchedPhase + 1} se aproxima (${formatPercent(result.ratio)}) — precisa de ≥${Math.round(SIMILARITY_RELEASE_THRESHOLD * 100)}% para liberar
         </span>
       `;
     } else {
@@ -299,7 +305,7 @@ async function handleSurrender() {
   if (!confirmed) return;
 
   try {
-    const result = revealIntermediatePhases();
+    const result = await revealIntermediatePhases();
 
     // Show feedback
     const feedbackEl = document.getElementById('attempt-feedback');

@@ -5,12 +5,17 @@
 // ---- Unified Attempt (single input, no mode selector) ----
 // Every submission consumes one slot of the session attempt pool.
 // The app decides automatically what the input is:
-//   * fuzzy hit on an intermediate (>=75%, not the last one, <=80%) → training reveal;
+//   * strong match (>=80%) → release the matched intermediate AND every phase
+//     before it (already released phases stay released until reload/relock);
+//   * near match (75% to <80%) → phase recognized but stays blocked (no penalty);
 //   * fuzzy hit on the LAST intermediate (>=75%) → could be the final password → decrypt;
 //   * strong match (>80%) → worth a decrypt attempt;
 //   * no fuzzy hit → password attempt → decrypt.
 // Once the last intermediate (N-2) is released, remaining attempts cap at
 // FINAL_ATTEMPTS_CAP. When the pool reaches 0 the user lost: surrender.
+
+// Phases are only released when the input matches them this strongly.
+const SIMILARITY_RELEASE_THRESHOLD = 0.80;
 
 async function attemptCombined(input) {
   const meta = loadMeta();
@@ -33,7 +38,7 @@ async function attemptCombined(input) {
   const needsDecrypt =
     best.ratio < SIMILARITY_THRESHOLD ||                  // no fuzzy hit → password attempt
     (best.ratio >= SIMILARITY_THRESHOLD && isLastInter) || // last intermediate → maybe the password
-    best.ratio > 0.80;                                    // strong match → worth decrypting
+    best.ratio > SIMILARITY_RELEASE_THRESHOLD;             // strong match → worth decrypting
 
   let vault = null;
   if (needsDecrypt) {
@@ -49,13 +54,18 @@ async function attemptCombined(input) {
     return await applyUnlockSuccess(vault, input, meta, intermediates);
   }
 
-  if (best.ratio >= SIMILARITY_THRESHOLD && best.index >= 0) {
-    // ---- TRAINING SUCCESS (no penalty accounting) ----
+  // ---- TRAINING: release the matched phase + every phase before it ----
+  // maxUnlockedPhase is monotonic, so already-released phases are naturally
+  // skipped — the guess only ever progresses to a phase that is still blocked.
+  if (best.ratio >= SIMILARITY_RELEASE_THRESHOLD && best.index >= 0) {
     const newMax = Math.max(meta.maxUnlockedPhase, best.index + 1);
     if (newMax !== meta.maxUnlockedPhase) {
       meta.maxUnlockedPhase = newMax;
     }
-    saveMeta(meta);
+    // Await the save: renderApp() reloads meta from storage right after this
+    // promise resolves, so a fire-and-forget write would make the UI lag by one
+    // attempt (phase unlocked in feedback but still shown blocked on the cards).
+    await saveMeta(meta);
     pushSessionLog({
       date: todayStr(),
       mode: 'train',
@@ -64,7 +74,7 @@ async function attemptCombined(input) {
       phaseMatched: best.index,
     });
 
-    const end = finalizeAttempt(meta);
+    const end = await finalizeAttempt(meta);
     return {
       success: false,
       training: true,
@@ -79,9 +89,39 @@ async function attemptCombined(input) {
     };
   }
 
+  // ---- NEAR MATCH: recognized but below the release threshold ----
+  // Not a password failure: no reveal and no penalty — the phase just stays
+  // blocked until the input reaches >=80% similarity.
+  if (best.ratio >= SIMILARITY_THRESHOLD && best.index >= 0) {
+    await saveMeta(meta);
+    pushSessionLog({
+      date: todayStr(),
+      mode: 'train',
+      success: false,
+      similarity: best.ratio,
+      phaseMatched: best.index,
+    });
+
+    const end = await finalizeAttempt(meta);
+    return {
+      success: false,
+      training: false,
+      close: true,
+      matchedPhase: best.index,
+      ratio: best.ratio,
+      maxUnlockedPhase: meta.maxUnlockedPhase,
+      surrendered: end.surrendered,
+      currentStep: end.surrendered ? end.currentStep : meta.currentStep,
+      shouldRecommendDelete: end.shouldRecommendDelete || false,
+      remaining: end.remaining,
+      capped: end.capped,
+    };
+  }
+
   // ---- PASSWORD FAILURE ----
-  // Reveal all intermediates for review (last stage released → cap applies).
-  meta.maxUnlockedPhase = Math.max(meta.maxUnlockedPhase, meta.totalPhases - 2);
+  // No phase reveal here: intermediates only unlock through a >=80% match
+  // (gradual progression) or the explicit surrender action. A wrong attempt
+  // must never reveal everything at once — the pool and penalties still apply.
 
   const today = todayStr();
   if (meta.lastAttemptDate) {
@@ -97,11 +137,11 @@ async function attemptCombined(input) {
     meta.consecutiveFailures = 1;
   }
   meta.lastAttemptDate = today;
-  saveMeta(meta);
+  await saveMeta(meta);
 
   pushSessionLog({ date: today, mode: 'unlock', success: false });
 
-  const end = finalizeAttempt(meta);
+  const end = await finalizeAttempt(meta);
   if (end.surrendered) {
     return {
       success: false,
@@ -147,12 +187,12 @@ async function attemptCombined(input) {
 
 // ---- Post-accounting: cap remaining attempts, surrender when pool hits 0 ----
 
-function finalizeAttempt(meta) {
+async function finalizeAttempt(meta) {
   const { remaining, capped } = getRemainingAttempts(meta);
   if (remaining > 0) {
     return { surrendered: false, remaining, capped };
   }
-  const reveal = revealIntermediatePhases();
+  const reveal = await revealIntermediatePhases();
   return {
     surrendered: true,
     currentStep: reveal.currentStep,

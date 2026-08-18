@@ -119,6 +119,6 @@ function renderSurrenderArea() {
   if (btn) btn.disabled = false;
   area.style.display = 'flex';
   counter.textContent = capped
-    ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP} (senha final liberada)`
+    ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP}`
     : `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;
 }

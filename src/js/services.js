@@ -150,7 +150,7 @@ async function createVault(persona, phases) {
 // after surrendering there are no more attempts this session.
 // The final phase remains encrypted — zero-knowledge preserved.
 
-function revealIntermediatePhases() {
+async function revealIntermediatePhases() {
   const meta = loadMeta();
   if (!meta) throw new Error('Nenhum cofre encontrado.');
 
@@ -169,7 +169,8 @@ function revealIntermediatePhases() {
     shouldRecommendDelete = true;
   }
 
-  saveMeta(meta);
+  // Await the save so the UI re-renders with the revealed phases immediately.
+  await saveMeta(meta);
 
   pushSessionLog({
     date: todayStr(),
