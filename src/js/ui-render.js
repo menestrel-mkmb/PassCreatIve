@@ -25,10 +25,10 @@ function renderApp() {
 
   if (sessionUnlocked) {
     lockedView.style.display = 'none';
-    unlockedView.style.display = 'block';
+    unlockedView.style.display = 'flex';
     relockBtn.style.display = '';
   } else {
-    lockedView.style.display = 'block';
+    lockedView.style.display = 'flex';
     unlockedView.style.display = 'none';
     relockBtn.style.display = 'none';
   }

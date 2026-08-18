@@ -191,11 +191,11 @@
               <h3 class="card__title">Ações Avançadas</h3>
             </div>
             <div style="display:flex;flex-direction:column;gap:10px">
-              <button id="btn-export" class="btn btn--outline btn--block">
-                📥 Exportar Cofre (.json)
-              </button>
-              <div>
-                <label class="btn btn--outline btn--block" for="import-file-input" style="cursor:pointer">
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button id="btn-export" class="btn btn--outline" style="flex:1">
+                  📥 Exportar Cofre (.json)
+                </button>
+                <label class="btn btn--outline" for="import-file-input" style="cursor:pointer;flex:1">
                   📤 Importar Cofre (.json)
                 </label>
                 <input type="file" id="import-file-input" accept=".json"
