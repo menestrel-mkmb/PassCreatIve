@@ -240,6 +240,12 @@ function generatePhaseFields() {
   const count = Math.min(10, Math.max(3, parseInt(countInput.value) || 3));
   countInput.value = count;
 
+  // Sync stepper button states with the current (clamped) count
+  const minusBtn = document.getElementById('setup-phase-count-minus');
+  const plusBtn = document.getElementById('setup-phase-count-plus');
+  if (minusBtn) minusBtn.disabled = count <= 3;
+  if (plusBtn) plusBtn.disabled = count >= 10;
+
   // Preserve typed values when the phase count changes (less destructive:
   // increasing the count keeps everything already filled in).
   const existing = {};

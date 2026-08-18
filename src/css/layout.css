@@ -76,7 +76,7 @@ body {
 .card__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 14px;
 }
 

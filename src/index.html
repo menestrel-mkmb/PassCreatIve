@@ -111,15 +111,19 @@
 
         <form id="setup-form" autocomplete="off">
           <!-- Number of phases -->
-          <div class="input-group" style="margin-bottom:16px">
-            <label class="input-group__label" for="setup-phase-count">
+          <div class="phase-input-row" style="margin-bottom:16px">
+            <label class="phase-input-row__number" for="setup-phase-count">
               Quantas fases?
             </label>
-            <div style="display:flex;gap:8px;align-items:center">
-              <input type="number" id="setup-phase-count" class="input"
-                     min="3" max="10" value="3" style="max-width:80px" required>
-              <span class="input-group__hint">Mín 3, máx 10</span>
+            <div class="count-stepper">
+              <button type="button" class="count-stepper__btn" id="setup-phase-count-minus"
+                      aria-label="Diminuir número de fases" tabindex="-1">−</button>
+              <input type="number" id="setup-phase-count" class="input count-stepper__input"
+                     min="3" max="10" value="3" required>
+              <button type="button" class="count-stepper__btn" id="setup-phase-count-plus"
+                      aria-label="Aumentar número de fases" tabindex="-1">+</button>
             </div>
+            <span class="input-group__hint">Mín 3, máx 10</span>
           </div>
 
           <!-- Dynamic phases container -->

@@ -348,8 +348,16 @@ function attachEventHandlers() {
   document.getElementById('setup-form').addEventListener('submit', handleSetupSubmit);
 
   // Phase count change → regenerate fields (preserving typed values)
-  document.getElementById('setup-phase-count').addEventListener('change', generatePhaseFields);
-  document.getElementById('setup-phase-count').addEventListener('input', generatePhaseFields);
+  const countInput = document.getElementById('setup-phase-count');
+  const countStepper = (delta) => {
+    const next = Math.min(10, Math.max(3, (parseInt(countInput.value) || 3) + delta));
+    countInput.value = next;
+    generatePhaseFields();
+  };
+  document.getElementById('setup-phase-count-minus').addEventListener('click', () => countStepper(-1));
+  document.getElementById('setup-phase-count-plus').addEventListener('click', () => countStepper(1));
+  countInput.addEventListener('change', generatePhaseFields);
+  countInput.addEventListener('input', generatePhaseFields);
 
   // Import on the setup screen
   document.getElementById('import-file-input-setup').addEventListener('change', (e) => {
