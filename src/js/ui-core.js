@@ -61,12 +61,6 @@ function formatDate(isoStr) {
   return d.toLocaleDateString('pt-BR');
 }
 
-function formatDateTime(isoStr) {
-  if (!isoStr) return '—';
-  const d = new Date(isoStr);
-  return d.toLocaleString('pt-BR');
-}
-
 function formatPercent(ratio) {
   return Math.round(ratio * 100) + '%';
 }

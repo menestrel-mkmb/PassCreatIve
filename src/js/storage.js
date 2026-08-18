@@ -1,12 +1,11 @@
 // === STORAGE LAYER ===
-// All localStorage read/write operations for the 5 app keys.
+// All localStorage read/write operations for the 4 app keys.
 
 const KEYS = {
   META: 'app:meta',
   PHASES_OBF: 'app:phases_obf',
   SALT: 'app:salt',
   VAULT: 'app:vault',
-  EXPORT_BACKUP: 'app:export_backup',
 };
 
 // ---- Meta (plain text JSON + integrity hash) ----

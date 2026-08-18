@@ -10,7 +10,7 @@ A aplicação opera exclusivamente no lado do cliente, sem qualquer comunicaçã
 ---
 
 ## 2. Persistência de Dados (LocalStorage)
-A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em quatro chaves ativas (uma quinta, `app:export_backup`, existe apenas na declaração de constantes — o backup é construído em memória e nunca a escreve), cada uma com um propósito e nível de proteção específico:
+A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em quatro chaves ativas, cada uma com um propósito e nível de proteção específico:
 
 | Chave | Estrutura | Proteção | Descrição |
 | :--- | :--- | :--- | :--- |
@@ -18,7 +18,6 @@ A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado e
 | **`app:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
 | **`app:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
 | **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
-| **`app:export_backup`** | — | — (não usado) | **Reservada/orfã:** declarada em `storage.js`, mas nunca escrita nem lida. A importação/exportação é 100% em memória (seção 7) e só gera um download `.json`. |
 
 ---
 

@@ -88,18 +88,6 @@
   min-height: 70px;
 }
 
-.input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.input-group__label {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
 .input-group__hint {
   font-size: 0.75rem;
   color: var(--color-text-muted);
