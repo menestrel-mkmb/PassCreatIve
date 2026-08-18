@@ -211,6 +211,7 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
   meta.lastAttemptDate = today;
   meta.maxUnlockedPhase = meta.totalPhases - 1;
   sessionAttemptCount = 0; // fresh pool for a future re-lock session
+  capStartCount = null;
 
   // Check if can advance step
   let advanced = false;

@@ -217,6 +217,7 @@ async function performImport(file) {
     sessionPassword = null;
     sessionVault = null;
     sessionAttemptCount = 0;
+    capStartCount = null;
     window._sessionLog = [];
 
     showToast('Cofre importado com sucesso! Faça o desbloqueio para continuar.', 'success');
@@ -273,6 +274,7 @@ async function handleDelete() {
   sessionPassword = null;
   sessionVault = null;
   sessionAttemptCount = 0;
+  capStartCount = null;
   window._sessionLog = [];
 
   showToast('Cofre excluído com sucesso.', 'info');
@@ -335,6 +337,7 @@ function handleRelock() {
   sessionPassword = null;
   sessionVault = null;
   sessionAttemptCount = 0; // fresh attempt pool for the new locked session
+  capStartCount = null;
   window._sessionLog = [];
 
   showToast('Sessão bloqueada. Fases bloqueadas novamente.', 'info');
