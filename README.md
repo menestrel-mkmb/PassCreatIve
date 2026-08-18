@@ -10,15 +10,14 @@ A aplicação opera exclusivamente no lado do cliente, sem qualquer comunicaçã
 ---
 
 ## 2. Persistência de Dados (LocalStorage)
-A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em cinco chaves distintas, cada uma com um propósito e nível de proteção específico:
+A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em quatro chaves ativas, cada uma com um propósito e nível de proteção específico:
 
 | Chave | Estrutura | Proteção | Descrição |
 | :--- | :--- | :--- | :--- |
-| **`app:meta`** | `{ persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças e o controle de falhas consecutivas. |
+| **`app:meta`** | `{ persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas e o hash `integrity` (SHA-256) que autentica as outras chaves. |
 | **`app:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
 | **`app:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
-| **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [] }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). |
-| **`app:export_backup`** | `{ meta, phases, salt, vault }` | **Idêntico à origem** | Utilizado exclusivamente durante o fluxo de importação/exportação para transferência entre navegadores. |
+| **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
 
 ---
 
@@ -38,12 +37,11 @@ O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediá
 
 1.  **Entrada:** Usuário digita uma tentativa no campo único (fase intermediária ou senha final).
 2.  **Processamento:** O sistema desofusca as fases intermediárias e calcula a **razão de similaridade de Levenshtein** entre o input e cada uma delas.
-3.  **Critério de Treino:** Se a similaridade com uma fase intermediária for **igual ou superior a 75%**:
-    - O sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente.
-    - A UI passa a exibir visualmente todas as fases da `0` até a `maxUnlockedPhase`.
-    - **O Step permanece inalterado** (acertos de treino não geram penalidade).
-    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente ≥75% similar a ela na criação, então pode ser ela; (c) nenhuma fase atinge 75% (entrada irreconhecível → tratada como tentativa de senha).
-4.  **Critério de Falha:** Se nenhuma fase atingir 75% **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4).
+3.  **Critério de Treino:**
+    - **Match forte (≥ 80%):** o sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente e a UI passa a exibir todas as fases da `0` até `maxUnlockedPhase`. **O Step permanece inalterado** (acertos de treino não geram penalidade).
+    - **Match perto (75% a < 80%):** a fase é reconhecida, mas permanece bloqueada — sem revelação e **sem penalidade**; o usuário só avança quando a entrada chega a ≥ 80%.
+    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente ≥ 75% similar a ela na criação (seção 6), então pode ser ela; (c) nenhuma fase atinge **75%** (entrada irreconhecível → tratada como tentativa de senha).
+4.  **Critério de Falha:** Se a entrada for irreconhecível (abaixo de 75%) **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
 5.  **Custo:** toda e qualquer tentativa (treino ou senha) consome 1 slot do pool de 10 da sessão — erro de digitação é erro, afinal o propósito é digitar senhas.
 
 ---
@@ -80,7 +78,7 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 
 ### 5.4. Pool de Tentativas e Ações em Caso de Erro
 - **Pool de 10 tentativas por sessão:** toda e qualquer tentativa (treino ou senha) consome 1 slot. O pool reinicia ao recarregar a página ou após um desbloqueio bem-sucedido.
-- **Teto da senha final:** a partir do momento em que a última fase intermediária (`N-2`) é liberada (por treino ou por falha), o pool restante é limitado a `min(tentativas_restantes, 3)` — só resta acertar a senha, não há mais o que treinar.
+- **Teto da senha final:** a partir do momento em que a última fase intermediária (`N-2`) é liberada (por treino ou por desistência), o pool restante é limitado a `min(tentativas_restantes, 3)` — só resta acertar a senha, não há mais o que treinar.
 - **Falha por pool esgotado:** quando o pool chega a **0**, o usuário **perdeu**: a UI revela todas as fases intermediárias, aplica `step - 1` (nunca abaixo de 0) e recomenda deletar o cofre se o Step for 0. As tentativas permanecem em 0 — não há mais tentativas nesta sessão (recarregar a página inicia uma nova sessão).
 
 1.  `maxUnlockedPhase` é definido como `N-2` (exibe todas as fases **exceto a última**) para auxiliar na revisão — e o teto de 3 tentativas passa a valer.
@@ -136,7 +134,7 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
     - **Bloqueado:** apenas as **Fases Visíveis** (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o **campo único de input** — sem seletor; o sistema detecta treino × senha final automaticamente. Contador de tentativas e botão "Desistir e revelar fases" visíveis.
     - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/importar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão "🔒 Bloquear" no header rebloqueia a sessão sem recarregar a página.
 3.  **Painel de Ajuda (Feedback):**
-    - Ao errar a senha, exibe as fases de 0 a N-2.
+    - Ao errar a senha, informa que a tentativa não foi reconhecida (as fases intermediárias **nunca** são reveladas por tentativa errada — apenas por treino de ≥ 80% ou pela desistência).
     - Ao acertar, exibe todas as fases de 0 a N-1.
 4.  **Histórico:** Tabela com logs de tentativas (data, modo utilizado, similaridade e se houve mudança de Step).
 5.  **Ações Avançadas:** Botões de "Exportar", "Importar" e "Excluir Cofre" (exclusão exige a digitação exata da Fase 0 como confirmação).

@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
 | Treino com match exato | Similaridade 100% → libera fase |
 | Treino com match parcial | Similaridade 80% → libera, 70% → não libera |
 | Desbloqueio com senha correta | Vault descriptografa, Step avança se calendário permitir |
-| Desbloqueio com senha errada | Mostra Fase 0..N-2, gerencia falhas consecutivas |
+| Desbloqueio com senha errada | Não revela fases, gerencia falhas consecutivas |
 | Penalidade ativada | 2 falhas consecutivas em dias distintos → Step degrada |
 | Penalidade no Step 0 | Modal "recomende deletar" |
 | Falha no mesmo dia | Não incrementa consecutiveFailures (reset para 1) |

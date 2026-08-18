@@ -4,9 +4,18 @@
 const SIMILARITY_THRESHOLD = 0.75;
 const MAX_ATTEMPTS_BEFORE_REVEAL = 10; // total attempt pool per session
 const FINAL_ATTEMPTS_CAP = 3;          // max final-password tries once the last intermediate is released
+const SIMILARITY_BLOCK_THRESHOLD = 0.8; // creation-time: previous phases must not resemble the password this much
 
 // Session-level attempt counter (consumed by every attempt; resets on page reload or unlock)
 let sessionAttemptCount = 0;
+
+// Throws an error that also carries the phase index, so the UI can highlight
+// the exact input that was rejected.
+function phaseError(phaseIndex, message) {
+  const err = new Error(message);
+  err.phaseIndex = phaseIndex;
+  return err;
+}
 
 // ---- Session log helper (kept in memory until a successful unlock persists it) ----
 
@@ -39,9 +48,10 @@ function getRemainingAttempts(meta) {
 // ---- Create Vault ----
 
 async function createVault(persona, phases) {
-  // Validate
-  if (!Array.isArray(phases) || phases.length < 3 || phases.length > 10) {
-    throw new Error('O cofre precisa ter entre 3 e 10 fases.');
+  // Validate: phases always include Fase 0 (story) plus the count the user
+  // picked (3 to 10), so the array holds 4 to 11 entries.
+  if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
+    throw new Error('O cofre precisa ter entre 3 e 10 fases além da Fase 0 (história).');
   }
   const lastPhase = phases[phases.length - 1];
   if (!lastPhase || lastPhase.trim().length === 0) {
@@ -49,7 +59,7 @@ async function createVault(persona, phases) {
   }
   for (let i = 0; i < phases.length; i++) {
     if (!phases[i] || phases[i].trim().length === 0) {
-      throw new Error(`A fase ${i} não pode ser vazia.`);
+      throw phaseError(i, `A fase ${i} não pode ser vazia.`);
     }
   }
 
@@ -57,15 +67,34 @@ async function createVault(persona, phases) {
   // 1. The final password must NOT appear inside any previous stage.
   // 2. The last intermediate (N-2) must be >= 75% similar to the final password,
   //    so typing the password is recognized as "the last stage" and triggers decryption.
+  // 3. Every other previous stage (0 to N-3) must NOT strongly resemble the
+  //    final password — otherwise typing an abbreviation would be confused with
+  //    a password attempt. The last intermediate (N-2) is the exception, since
+  //    it is required to be >= 75% similar by design.
   const final = phases[phases.length - 1];
   const lastIntermediate = phases[phases.length - 2];
   for (let i = 0; i < phases.length - 1; i++) {
     if (phases[i].includes(final)) {
-      throw new Error('A senha final não pode estar contida em nenhuma fase anterior (fases devem ser abreviações, não repetições).');
+      throw phaseError(
+        i,
+        `A Fase ${i} contém a senha final (Fase ${phases.length - 1}) como parte do texto. ` +
+          'Fases anteriores devem ser abreviações, não repetições da senha.'
+      );
+    }
+  }
+  for (let i = 0; i < phases.length - 2; i++) {
+    const ratio = similarity(phases[i], final);
+    if (ratio >= SIMILARITY_BLOCK_THRESHOLD) {
+      throw phaseError(
+        i,
+        `A Fase ${i} se parece demais com a senha final (${formatPercent(ratio)} de similaridade). ` +
+          'As fases anteriores precisam ser bem diferentes da senha — use uma abreviação mais curta ou palavras distintas.'
+      );
     }
   }
   if (similarity(lastIntermediate, final) < SIMILARITY_THRESHOLD) {
-    throw new Error(
+    throw phaseError(
+      phases.length - 2,
       'A última fase intermediária precisa ter ao menos 75% de similaridade com a senha final (ex.: remover espaços/pontuação mantém alta similaridade).'
     );
   }
@@ -121,7 +150,7 @@ async function createVault(persona, phases) {
 // after surrendering there are no more attempts this session.
 // The final phase remains encrypted — zero-knowledge preserved.
 
-function revealIntermediatePhases() {
+async function revealIntermediatePhases() {
   const meta = loadMeta();
   if (!meta) throw new Error('Nenhum cofre encontrado.');
 
@@ -140,7 +169,8 @@ function revealIntermediatePhases() {
     shouldRecommendDelete = true;
   }
 
-  saveMeta(meta);
+  // Await the save so the UI re-renders with the revealed phases immediately.
+  await saveMeta(meta);
 
   pushSessionLog({
     date: todayStr(),

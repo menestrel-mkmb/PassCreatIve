@@ -61,12 +61,6 @@ function formatDate(isoStr) {
   return d.toLocaleDateString('pt-BR');
 }
 
-function formatDateTime(isoStr) {
-  if (!isoStr) return '—';
-  const d = new Date(isoStr);
-  return d.toLocaleString('pt-BR');
-}
-
 function formatPercent(ratio) {
   return Math.round(ratio * 100) + '%';
 }
@@ -107,18 +101,23 @@ function renderSurrenderArea() {
   const btn = document.getElementById('btn-attempt');
 
   if (remaining <= 0) {
-    // Surrendered: no more attempts this session
+    // Surrendered: no more attempts this session. The user can only review the
+    // revealed phases or delete the vault — show the delete action here too.
     area.style.display = 'flex';
     counter.textContent = 'Tentativas esgotadas — recarregue a página para uma nova sessão';
     if (input) input.disabled = true;
     if (btn) btn.disabled = true;
+    const deleteBtn = document.getElementById('btn-delete-surrender');
+    if (deleteBtn) deleteBtn.style.display = '';
     return;
   }
 
+  const deleteBtn = document.getElementById('btn-delete-surrender');
+  if (deleteBtn) deleteBtn.style.display = 'none';
   if (input) input.disabled = false;
   if (btn) btn.disabled = false;
   area.style.display = 'flex';
   counter.textContent = capped
-    ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP} (senha final liberada)`
+    ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP}`
     : `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;
 }

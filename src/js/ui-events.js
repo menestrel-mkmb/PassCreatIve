@@ -3,13 +3,36 @@
 
 // ---- Event: Setup Form Submit ----
 
+// Marks the phase input row that failed validation so the user can see at a
+// glance which field was rejected and why.
+function clearPhaseRowErrors() {
+  document.querySelectorAll('.phase-input-row--error').forEach((row) => {
+    row.classList.remove('phase-input-row--error');
+  });
+  document.querySelectorAll('.phase-input-row__error').forEach((el) => el.remove());
+}
+
+function markPhaseRowError(inputEl, message) {
+  const row = inputEl ? inputEl.closest('.phase-input-row') : null;
+  if (!row) return;
+  row.classList.add('phase-input-row--error');
+  const errEl = document.createElement('div');
+  errEl.className = 'phase-input-row__error';
+  errEl.textContent = message;
+  row.appendChild(errEl);
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (inputEl.focus) inputEl.focus();
+}
+
 async function handleSetupSubmit(e) {
   e.preventDefault();
+  clearPhaseRowErrors();
 
   const count = parseInt(document.getElementById('setup-phase-count').value);
   const phases = [];
 
-  for (let i = 0; i < count; i++) {
+  // The count excludes Fase 0, so the fields go from Fase 0 to Fase count.
+  for (let i = 0; i <= count; i++) {
     const el = document.getElementById(`setup-phase-${i}`);
     if (!el) continue;
     phases.push(el.value.trim());
@@ -21,6 +44,7 @@ async function handleSetupSubmit(e) {
   // Validate last phase matches confirmation
   const lastPhase = phases[phases.length - 1];
   if (lastPhase !== confirmValue) {
+    markPhaseRowError(confirmEl, 'A senha final e a confirmação não conferem.');
     showToast('A senha final e a confirmação não conferem.', 'error');
     return;
   }
@@ -33,6 +57,10 @@ async function handleSetupSubmit(e) {
     renderApp();
   } catch (err) {
     hideLoading();
+    if (err.phaseIndex !== undefined) {
+      const el = document.getElementById(`setup-phase-${err.phaseIndex}`);
+      if (el) markPhaseRowError(el, err.message);
+    }
     showToast(err.message, 'error');
   }
 }
@@ -92,7 +120,13 @@ async function handleAttempt() {
     } else if (result.training) {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
-          ✓ Fase ${result.matchedPhase + 1} reconhecida — ${formatPercent(result.ratio)} similaridade
+          ✓ Fase ${result.matchedPhase + 1} liberada — ${formatPercent(result.ratio)} similaridade
+        </span>
+      `;
+    } else if (result.close) {
+      feedbackEl.innerHTML = `
+        <span class="feedback-badge feedback-badge--warn">
+          ✗ Fase ${result.matchedPhase + 1} se aproxima (${formatPercent(result.ratio)}) — precisa de ≥${Math.round(SIMILARITY_RELEASE_THRESHOLD * 100)}% para liberar
         </span>
       `;
     } else {
@@ -223,23 +257,14 @@ async function handleImport(file) {
 }
 
 // ---- Event: Delete ----
+// Two-step flow: the destroy confirmation (retype Fase 0) opens as its own
+// modal, following the delete-recommendation step.
 
 async function handleDelete() {
   const meta = loadMeta();
   if (!meta) return;
 
-  // Require typing phase 0 exactly
-  const phase0Input = prompt('Para excluir o cofre, digite exatamente a Fase 0 (história):');
-  if (phase0Input !== meta.phase0) {
-    showToast('Texto não confere. Exclusão cancelada.', 'warning');
-    return;
-  }
-
-  const confirmed = await showConfirm(
-    'Excluir Cofre',
-    'Todos os dados serão perdidos permanentemente. Esta ação é IRREVERSÍVEL. Continuar?'
-  );
-
+  const confirmed = await showDestroyConfirmModal(meta.phase0);
   if (!confirmed) return;
 
   clearAll();
@@ -271,7 +296,7 @@ async function handleSurrender() {
   if (!confirmed) return;
 
   try {
-    const result = revealIntermediatePhases();
+    const result = await revealIntermediatePhases();
 
     // Show feedback
     const feedbackEl = document.getElementById('attempt-feedback');
@@ -323,8 +348,16 @@ function attachEventHandlers() {
   document.getElementById('setup-form').addEventListener('submit', handleSetupSubmit);
 
   // Phase count change → regenerate fields (preserving typed values)
-  document.getElementById('setup-phase-count').addEventListener('change', generatePhaseFields);
-  document.getElementById('setup-phase-count').addEventListener('input', generatePhaseFields);
+  const countInput = document.getElementById('setup-phase-count');
+  const countStepper = (delta) => {
+    const next = Math.min(10, Math.max(3, (parseInt(countInput.value) || 3) + delta));
+    countInput.value = next;
+    generatePhaseFields();
+  };
+  document.getElementById('setup-phase-count-minus').addEventListener('click', () => countStepper(-1));
+  document.getElementById('setup-phase-count-plus').addEventListener('click', () => countStepper(1));
+  countInput.addEventListener('change', generatePhaseFields);
+  countInput.addEventListener('input', generatePhaseFields);
 
   // Import on the setup screen
   document.getElementById('import-file-input-setup').addEventListener('change', (e) => {
@@ -351,6 +384,7 @@ function attachEventHandlers() {
 
   // Delete
   document.getElementById('btn-delete').addEventListener('click', handleDelete);
+  document.getElementById('btn-delete-surrender').addEventListener('click', handleDelete);
 
   // Surrender
   document.getElementById('btn-surrender').addEventListener('click', handleSurrender);

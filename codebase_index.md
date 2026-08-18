@@ -9,7 +9,7 @@ Esta pasta contém a "inteligência" da aplicação, dividida por domínios:
 
 *   **`crypto.js`**: **Camada de Segurança.** Implementa as APIs de `crypto.subtle` para derivação de chaves via PBKDF2 (600k iterações) e criptografia/descriptografia AES-GCM do cofre (`app:vault`).
 *   **`storage.js`**: **Camada de Persistência.** Gerencia a leitura e escrita no `localStorage`, manipulando as chaves `app:meta`, `app:phases_obf`, `app:salt` e `app:vault`.
-*   **`similarity.js`**: **Algoritmo de Comparação.** Implementa a distância de Levenshtein para calcular a similaridade entre a tentativa do usuário e as fases intermediárias (limite de 75% para desbloqueio).
+*   **`similarity.js`**: **Algoritmo de Comparação.** Implementa a distância de Levenshtein para calcular a similaridade entre a tentativa do usuário e as fases intermediárias (limite de 80% para liberar uma fase; 75% para reconhecê-la sem penalidade e para a regra de criação da última intermediária).
 *   **`schedule.js`**: **Motor de Progressão.** Contém a matriz de intervalos de dias e a lógica para validar se o usuário pode avançar de um Step para outro.
 *   **`services.js`**: **Serviços Gerais.** Lógica de negócio comum, como a ofuscação XOR + Base64 das fases intermediárias e validações básicas.
 *   **`services-unlock.js`**: **Orquestrador de Desbloqueio.** Gerencia o fluxo crítico: verifica se é "Modo Treino" ou "Senha Final", coordena com `crypto.js` para abrir o cofre e aplica as regras de penalidade/avanço de Step.

@@ -67,16 +67,10 @@ body {
   padding: 20px;
 }
 
-.card--flat {
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-
 .card__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 14px;
 }
 

@@ -59,8 +59,27 @@
     </div>
   </div>
 
+  <!-- Destroy Confirmation Modal (step 2 of delete: retype Fase 0) -->
+  <div id="modal-destroy" class="modal-backdrop">
+    <div class="modal">
+      <h3 class="modal__title">Destruir Cofre</h3>
+      <div class="modal__body">
+        <p style="margin:0 0 8px">
+          Para remover o cofre, por favor, reinsira a frase da história para confirmar a ação:
+        </p>
+        <strong id="modal-destroy-phase0" class="destroy-phrase"></strong>
+      </div>
+      <input type="text" id="modal-destroy-input" class="input input--mono"
+             placeholder="Reinsira a Fase 0 (história)…" autocomplete="off" spellcheck="false">
+      <div class="modal__actions" style="margin-top:16px">
+        <button class="btn btn--outline" id="modal-destroy-cancel">Cancelar</button>
+        <button class="btn btn--danger" id="modal-destroy-ok">Destruir Cofre</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ APP CONTAINER ============ -->
-  <div class="app-container" id="app-container">
+  <div class="app-container">
 
     <!-- Header -->
     <header class="app-header">
@@ -92,15 +111,19 @@
 
         <form id="setup-form" autocomplete="off">
           <!-- Number of phases -->
-          <div class="input-group" style="margin-bottom:16px">
-            <label class="input-group__label" for="setup-phase-count">
-              Quantas fases (incluindo a história e a senha final)?
+          <div class="phase-input-row" style="margin-bottom:16px">
+            <label class="phase-input-row__number" for="setup-phase-count">
+              Quantas fases?
             </label>
-            <div style="display:flex;gap:8px;align-items:center">
-              <input type="number" id="setup-phase-count" class="input"
-                     min="3" max="10" value="3" style="max-width:80px" required>
-              <span class="input-group__hint">Mín 3, máx 10</span>
+            <div class="count-stepper">
+              <button type="button" class="count-stepper__btn" id="setup-phase-count-minus"
+                      aria-label="Diminuir número de fases" tabindex="-1">−</button>
+              <input type="number" id="setup-phase-count" class="input count-stepper__input"
+                     min="3" max="10" value="3" required>
+              <button type="button" class="count-stepper__btn" id="setup-phase-count-plus"
+                      aria-label="Aumentar número de fases" tabindex="-1">+</button>
             </div>
+            <span class="input-group__hint">Mín 3, máx 10</span>
           </div>
 
           <!-- Dynamic phases container -->
@@ -131,7 +154,7 @@
     <section id="dashboard" class="section">
 
       <!-- Visible Phases (sempre visível; colapsa após o desbloqueio) -->
-      <div class="card" id="phases-card">
+      <div class="card">
         <div class="card__header">
           <h3 class="card__title">Fases Visíveis</h3>
           <span id="phases-unlocked-count" style="font-size:0.8rem;color:var(--color-text-muted)"></span>
@@ -165,6 +188,9 @@
             <button id="btn-surrender" class="btn btn--outline btn--sm" style="color:var(--color-warning);border-color:var(--color-warning)">
               Desistir e revelar fases
             </button>
+            <button id="btn-delete-surrender" class="btn btn--danger btn--sm" style="display:none">
+              Deletar esse cofre
+            </button>
           </div>
         </div>
       </div>
@@ -196,12 +222,12 @@
         <!-- Panels: History + Advanced -->
         <div class="panel-grid">
           <!-- History Panel -->
-          <div class="card" id="history-panel">
+          <div class="card">
             <div class="card__header">
               <h3 class="card__title">Histórico</h3>
             </div>
             <div class="table-wrapper">
-              <table class="table" id="history-table">
+              <table class="table">
                 <thead>
                   <tr>
                     <th>Data</th>
@@ -220,7 +246,7 @@
           </div>
 
           <!-- Advanced Panel -->
-          <div class="card" id="advanced-panel">
+          <div class="card">
             <div class="card__header">
               <h3 class="card__title">Ações Avançadas</h3>
             </div>
