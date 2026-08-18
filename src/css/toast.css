@@ -31,7 +31,7 @@
 }
 
 .toast--info {
-  background: #1e3a5f;
+  background: rgba(136, 192, 208, 0.12);
   color: var(--color-accent);
   border-color: var(--color-accent);
 }
