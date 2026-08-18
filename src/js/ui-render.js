@@ -235,6 +235,8 @@ function renderHistory() {
 function generatePhaseFields() {
   const countInput = document.getElementById('setup-phase-count');
   const container = document.getElementById('setup-phases-container');
+  // The count input represents the phases from 1 to N (the chain of
+  // intermediates + final password). Fase 0 (the story) is outside the count.
   const count = Math.min(10, Math.max(3, parseInt(countInput.value) || 3));
   countInput.value = count;
 
@@ -246,16 +248,16 @@ function generatePhaseFields() {
   });
 
   let html = '';
-  for (let i = 0; i < count; i++) {
-    let label, placeholder;
+  for (let i = 0; i <= count; i++) {
+    let numberHtml, placeholder;
     if (i === 0) {
-      label = 'Fase 0 — História / Contexto';
+      numberHtml = `História`;
       placeholder = 'A história ou frase completa…';
-    } else if (i === count - 1) {
-      label = `Fase ${i} — Senha Final`;
+    } else if (i === count) {
+      numberHtml = `Fase ${i}`;
       placeholder = 'A senha final (será confirmada abaixo)…';
     } else {
-      label = `Fase ${i} — Intermediária`;
+      numberHtml = `Fase ${i}`;
       placeholder = `Digite a abreviação/substituição da fase anterior…`;
     }
 
@@ -263,7 +265,7 @@ function generatePhaseFields() {
     const isTextarea = (i === 0);
     html += `
       <div class="phase-input-row">
-        <span class="phase-input-row__number">Fase ${i}</span>
+        <span class="phase-input-row__number">${numberHtml}</span>
         ${isTextarea ? `
           <textarea class="input input--textarea"
                     id="setup-phase-${i}"
@@ -279,10 +281,10 @@ function generatePhaseFields() {
     `;
   }
 
-  // Confirmation field for last phase
+  // Confirmation field for the final password (must match Fase count)
   html += `
     <div class="phase-input-row">
-      <span class="phase-input-row__number">Confirmar</span>
+      <span class="phase-input-row__number">Confirmar senha</span>
       <input type="text" class="input input--mono"
              id="setup-phase-confirm"
              placeholder="Digite novamente a senha final…"
@@ -291,6 +293,16 @@ function generatePhaseFields() {
   `;
 
   container.innerHTML = html;
+
+  // Block pasting into the confirmation field: the goal is to force the user
+  // to actually retype the final password (offline-first SPA, no issue).
+  const confirmInput = document.getElementById('setup-phase-confirm');
+  if (confirmInput) {
+    confirmInput.addEventListener('paste', (e) => {
+      e.preventDefault();
+      showToast('Colar não é permitido neste campo — digite a senha final novamente.', 'warning');
+    });
+  }
 
   // Restore preserved values (only fields that still exist keep their value)
   container.querySelectorAll('input, textarea').forEach((el) => {

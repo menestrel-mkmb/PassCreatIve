@@ -237,6 +237,7 @@
 
 .phase-input-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: flex-start;
 }
@@ -251,6 +252,30 @@
   min-width: 52px;
   padding-top: 10px;
   font-size: 0.85rem;
+}
+
+.phase-input-row__number small {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+/* ---- Form validation error (marks the rejected phase input) ---- */
+.phase-input-row--error .input {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-bg);
+}
+
+.phase-input-row__error {
+  flex-basis: 100%;
+  color: var(--color-error);
+  font-size: 0.78rem;
+  margin-top: 4px;
+  word-break: break-word;
 }
 
 /* ---- Collapsible phases (unlocked view) ---- */

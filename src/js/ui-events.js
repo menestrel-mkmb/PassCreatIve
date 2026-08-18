@@ -3,13 +3,36 @@
 
 // ---- Event: Setup Form Submit ----
 
+// Marks the phase input row that failed validation so the user can see at a
+// glance which field was rejected and why.
+function clearPhaseRowErrors() {
+  document.querySelectorAll('.phase-input-row--error').forEach((row) => {
+    row.classList.remove('phase-input-row--error');
+  });
+  document.querySelectorAll('.phase-input-row__error').forEach((el) => el.remove());
+}
+
+function markPhaseRowError(inputEl, message) {
+  const row = inputEl ? inputEl.closest('.phase-input-row') : null;
+  if (!row) return;
+  row.classList.add('phase-input-row--error');
+  const errEl = document.createElement('div');
+  errEl.className = 'phase-input-row__error';
+  errEl.textContent = message;
+  row.appendChild(errEl);
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (inputEl.focus) inputEl.focus();
+}
+
 async function handleSetupSubmit(e) {
   e.preventDefault();
+  clearPhaseRowErrors();
 
   const count = parseInt(document.getElementById('setup-phase-count').value);
   const phases = [];
 
-  for (let i = 0; i < count; i++) {
+  // The count excludes Fase 0, so the fields go from Fase 0 to Fase count.
+  for (let i = 0; i <= count; i++) {
     const el = document.getElementById(`setup-phase-${i}`);
     if (!el) continue;
     phases.push(el.value.trim());
@@ -21,6 +44,7 @@ async function handleSetupSubmit(e) {
   // Validate last phase matches confirmation
   const lastPhase = phases[phases.length - 1];
   if (lastPhase !== confirmValue) {
+    markPhaseRowError(confirmEl, 'A senha final e a confirmação não conferem.');
     showToast('A senha final e a confirmação não conferem.', 'error');
     return;
   }
@@ -33,6 +57,10 @@ async function handleSetupSubmit(e) {
     renderApp();
   } catch (err) {
     hideLoading();
+    if (err.phaseIndex !== undefined) {
+      const el = document.getElementById(`setup-phase-${err.phaseIndex}`);
+      if (el) markPhaseRowError(el, err.message);
+    }
     showToast(err.message, 'error');
   }
 }
