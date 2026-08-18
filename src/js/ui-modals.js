@@ -56,6 +56,53 @@ function showPasswordPrompt(title, body) {
   });
 }
 
+// ---- Destroy Confirmation Modal (retype Fase 0; danger-zone input) ----
+
+function showDestroyConfirmModal(phase0) {
+  return new Promise((resolve) => {
+    const backdrop = document.getElementById('modal-destroy');
+    document.getElementById('modal-destroy-phase0').textContent = phase0;
+    const input = document.getElementById('modal-destroy-input');
+    input.value = '';
+    backdrop.classList.add('modal-backdrop--visible');
+    setTimeout(() => input.focus(), 60);
+
+    const cleanup = (result) => {
+      backdrop.classList.remove('modal-backdrop--visible');
+      document.getElementById('modal-destroy-cancel').removeEventListener('click', onCancel);
+      document.getElementById('modal-destroy-ok').removeEventListener('click', onOk);
+      input.removeEventListener('keydown', onKey);
+      input.removeEventListener('paste', onPaste);
+      input.removeEventListener('input', onInput);
+      resolve(result);
+    };
+    const onCancel = () => cleanup(false);
+    const onOk = () => {
+      if (input.value.trim() !== phase0) {
+        input.classList.add('destroy-input--error');
+        showToast('Texto não confere. Exclusão cancelada.', 'warning');
+        return;
+      }
+      cleanup(true);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Enter') onOk();
+      else if (e.key === 'Escape') onCancel();
+    };
+    const onPaste = (e) => {
+      e.preventDefault();
+      showToast('Colar não é permitido neste campo — digite a Fase 0 novamente.', 'warning');
+    };
+    const onInput = () => input.classList.remove('destroy-input--error');
+
+    document.getElementById('modal-destroy-cancel').addEventListener('click', onCancel);
+    document.getElementById('modal-destroy-ok').addEventListener('click', onOk);
+    input.addEventListener('keydown', onKey);
+    input.addEventListener('paste', onPaste);
+    input.addEventListener('input', onInput);
+  });
+}
+
 // ---- Delete Recommend Modal ----
 
 function showDeleteRecommendModal() {

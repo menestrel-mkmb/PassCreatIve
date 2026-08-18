@@ -59,6 +59,25 @@
     </div>
   </div>
 
+  <!-- Destroy Confirmation Modal (step 2 of delete: retype Fase 0) -->
+  <div id="modal-destroy" class="modal-backdrop">
+    <div class="modal">
+      <h3 class="modal__title">Destruir Cofre</h3>
+      <div class="modal__body">
+        <p style="margin:0 0 8px">
+          Para remover o cofre, por favor, reinsira a frase da história para confirmar a ação:
+        </p>
+        <strong id="modal-destroy-phase0" class="destroy-phrase"></strong>
+      </div>
+      <input type="text" id="modal-destroy-input" class="input input--mono"
+             placeholder="Reinsira a Fase 0 (história)…" autocomplete="off" spellcheck="false">
+      <div class="modal__actions" style="margin-top:16px">
+        <button class="btn btn--outline" id="modal-destroy-cancel">Cancelar</button>
+        <button class="btn btn--danger" id="modal-destroy-ok">Destruir Cofre</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ APP CONTAINER ============ -->
   <div class="app-container" id="app-container">
 
