@@ -10,15 +10,15 @@ A aplicação opera exclusivamente no lado do cliente, sem qualquer comunicaçã
 ---
 
 ## 2. Persistência de Dados (LocalStorage)
-A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em cinco chaves distintas, cada uma com um propósito e nível de proteção específico:
+A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em quatro chaves ativas (uma quinta, `app:export_backup`, existe apenas na declaração de constantes — o backup é construído em memória e nunca a escreve), cada uma com um propósito e nível de proteção específico:
 
 | Chave | Estrutura | Proteção | Descrição |
 | :--- | :--- | :--- | :--- |
-| **`app:meta`** | `{ persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças e o controle de falhas consecutivas. |
+| **`app:meta`** | `{ persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas e o hash `integrity` (SHA-256) que autentica as outras chaves. |
 | **`app:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
 | **`app:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
-| **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [] }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). |
-| **`app:export_backup`** | `{ meta, phases, salt, vault }` | **Idêntico à origem** | Utilizado exclusivamente durante o fluxo de importação/exportação para transferência entre navegadores. |
+| **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
+| **`app:export_backup`** | — | — (não usado) | **Reservada/orfã:** declarada em `storage.js`, mas nunca escrita nem lida. A importação/exportação é 100% em memória (seção 7) e só gera um download `.json`. |
 
 ---
 
@@ -38,12 +38,11 @@ O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediá
 
 1.  **Entrada:** Usuário digita uma tentativa no campo único (fase intermediária ou senha final).
 2.  **Processamento:** O sistema desofusca as fases intermediárias e calcula a **razão de similaridade de Levenshtein** entre o input e cada uma delas.
-3.  **Critério de Treino:** Se a similaridade com uma fase intermediária for **igual ou superior a 80%**:
-    - O sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente.
-    - A UI passa a exibir visualmente todas as fases da `0` até a `maxUnlockedPhase`.
-    - **O Step permanece inalterado** (acertos de treino não geram penalidade).
-    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente 80% similar a ela na criação, então pode ser ela; (c) nenhuma fase atinge 80% (entrada irreconhecível → tratada como tentativa de senha).
-4.  **Critério de Falha:** Se nenhuma fase atingir 80% **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4).
+3.  **Critério de Treino:**
+    - **Match forte (≥ 80%):** o sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente e a UI passa a exibir todas as fases da `0` até `maxUnlockedPhase`. **O Step permanece inalterado** (acertos de treino não geram penalidade).
+    - **Match perto (75% a < 80%):** a fase é reconhecida, mas permanece bloqueada — sem revelação e **sem penalidade**; o usuário só avança quando a entrada chega a ≥ 80%.
+    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente ≥ 75% similar a ela na criação (seção 6), então pode ser ela; (c) nenhuma fase atinge **75%** (entrada irreconhecível → tratada como tentativa de senha).
+4.  **Critério de Falha:** Se a entrada for irreconhecível (abaixo de 75%) **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
 5.  **Custo:** toda e qualquer tentativa (treino ou senha) consome 1 slot do pool de 10 da sessão — erro de digitação é erro, afinal o propósito é digitar senhas.
 
 ---
@@ -102,7 +101,7 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 2.  O sistema valida que a última fase (senha) foi digitada corretamente duas vezes.
 3.  **Validações de inferência** (o fluxo fuzzy de desbloqueio depende delas):
     - A senha final **não pode estar contida** em nenhuma fase anterior (fases são abreviações, não repetições).
-    - A última fase intermediária (`N-2`) deve ter **≥ 80% de similaridade** com a senha final — é o que permite reconhecer "cheguei à última etapa" e disparar a tentativa de descriptografia.
+    - A última fase intermediária (`N-2`) deve ter **≥ 75% de similaridade** com a senha final — é o que permite reconhecer "cheguei à última etapa" e disparar a tentativa de descriptografia.
 4.  Gera-se o `salt` aleatório.
 5.  As fases intermediárias são ofuscadas (XOR + Base64).
 6.  Cria-se o objeto `vault` vazio (com `createdAt`).
