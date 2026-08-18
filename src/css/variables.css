@@ -1,47 +1,48 @@
-/* === Design Tokens & Custom Properties === */
+/* === Design Tokens & Custom Properties (Nord Theme) === */
+/* Palette: https://www.nordtheme.com/ */
 
 :root {
-  /* Background palette */
-  --color-bg-primary: #0f172a;
-  --color-bg-card: #1e293b;
-  --color-bg-card-hover: #273548;
-  --color-bg-input: #0f172a;
-  --color-bg-overlay: rgba(15, 23, 42, 0.85);
-
-  /* Text palette */
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-
-  /* Accent colors */
-  --color-accent: #38bdf8;
-  --color-accent-hover: #7dd3fc;
-  --color-success: #22c55e;
-  --color-success-bg: rgba(34, 197, 94, 0.12);
-  --color-warning: #f59e0b;
-  --color-warning-bg: rgba(245, 158, 11, 0.12);
-  --color-error: #ef4444;
-  --color-error-bg: rgba(239, 68, 68, 0.12);
-
-  /* Borders */
-  --color-border: #334155;
-  --color-border-focus: #38bdf8;
+  /* Background palette - Polar Night */
+  --color-bg-primary: #2e3440;      /* nord0 */
+  --color-bg-card: #3b4252;         /* nord1 */
+  --color-bg-card-hover: #434c5e;   /* nord2 */
+  --color-bg-input: #2e3440;        /* nord0 */
+  --color-bg-overlay: rgba(46, 52, 64, 0.9); /* nord0 + alpha */
+  
+  /* Text palette - Snow Storm */
+  --color-text-primary: #eceff4;    /* nord6 */
+  --color-text-secondary: #d8dee9;  /* nord5 */
+  --color-text-muted: #4c566a;      /* nord3 */
+  
+  /* Accent colors - Frost */
+  --color-accent: #88c0d0;          /* nord8 (cyan) */
+  --color-accent-hover: #81a1c1;    /* nord9 (blue) */
+  --color-success: #a3be8c;         /* nord14 (green) */
+  --color-success-bg: rgba(163, 190, 140, 0.15);
+  --color-warning: #ebcb8b;         /* nord13 (yellow) */
+  --color-warning-bg: rgba(235, 203, 139, 0.15);
+  --color-error: #bf616a;           /* nord11 (red) */
+  --color-error-bg: rgba(191, 97, 106, 0.15);
+  
+  /* Borders - Polar Night */
+  --color-border: #4c566a;          /* nord3 */
+  --color-border-focus: #88c0d0;    /* nord8 */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
-
+  
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
-
-  /* Shadows */
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 8px 40px rgba(0, 0, 0, 0.5);
-
+  
+  /* Shadows - adjusted for dark theme */
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4);
+  --shadow-modal: 0 8px 40px rgba(0, 0, 0, 0.6);
+  
   /* Transitions */
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
-
+  
   /* Layout */
   --max-width: 680px;
   --header-height: 56px;
