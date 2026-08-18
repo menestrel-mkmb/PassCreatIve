@@ -143,7 +143,33 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 
 ---
 
-## 9. Restrições Técnicas e Operacionais
+## 9. Exemplos Visuais (Screenshots)
+
+Capturas de tela dos principais fluxos da aplicação (as imagens estão em `docs/`).
+
+### Criação do Cofre
+
+Tela de criação do cofre (Setup Screen), onde o usuário define a quantidade de fases e preenche todos os campos, com a confirmação da senha final:
+
+![Criação do Cofre](docs/Creation.png)
+
+### Estado Bloqueado (Treino de Fases Ofuscadas)
+
+Com o cofre bloqueado, apenas as Fases Visíveis (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o campo único de input são exibidos. Aqui o usuário treina as fases intermediárias (ofuscadas) enquanto tenta acertar a senha:
+
+![Bloqueado — Treino de Fases](docs/Blocked.png)
+
+![Bloqueado 2 — Treino de Fases](docs/Blocked2.png)
+
+### Estado Desbloqueado (Após Acertar a Senha)
+
+Após acertar exatamente a senha final, a descriptografia do vault é bem-sucedida: o input some, as fases são colapsadas e aparecem o Progresso do Calendário, o Histórico e as Ações Avançadas:
+
+![Desbloqueado — Estado após acertar a senha](docs/Unblocked.png)
+
+---
+
+## 10. Restrições Técnicas e Operacionais
 - **Arquitetura:** Single Page Application (SPA) compilada em um único arquivo `.html`.
 - **Dependências:** Nenhuma biblioteca externa. Utiliza APIs nativas: `crypto.subtle` (PBKDF2, AES-GCM), `TextEncoder`, `localStorage` e algoritmo de Levenshtein implementado inline.
 - **Performance:** O PBKDF2 é executado com 600.000 iterações em um **Web Worker** (Blob, com fallback para a thread principal), podendo levar até 1 segundo em dispositivos móveis — a interface permanece responsiva e o botão exibe "Verificando…" durante a operação.
