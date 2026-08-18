@@ -12,14 +12,17 @@ function renderApp() {
   const lockedView = document.getElementById('locked-view');
   const unlockedView = document.getElementById('unlocked-view');
   const relockBtn = document.getElementById('btn-relock');
+  const corruptionWarn = document.getElementById('corruption-warning');
 
-  if (!meta) {
+  if (!meta || corruptedVault) {
     setupScreen.classList.add('section--visible');
     dashboard.classList.remove('section--visible');
     updateHeaderBadge(false);
+    if (corruptionWarn) corruptionWarn.style.display = corruptedVault ? 'block' : 'none';
     return;
   }
 
+  if (corruptionWarn) corruptionWarn.style.display = 'none';
   setupScreen.classList.remove('section--visible');
   dashboard.classList.add('section--visible');
 

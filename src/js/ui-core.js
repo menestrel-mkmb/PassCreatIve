@@ -5,6 +5,7 @@
 let sessionUnlocked = false;
 let sessionPassword = null;   // only held in memory during unlocked session
 let sessionVault = null;      // decrypted vault data
+let corruptedVault = false;   // set when the stored data fails the integrity check
 
 // ---- Toast ----
 

@@ -94,20 +94,23 @@ async function createVault(persona, phases) {
     lastAttemptDate: null,
   };
 
-  // Create vault
+  // Create vault (exportToken lives inside the encrypted vault: it only
+  // becomes reachable after a successful unlock and keys the backup HMAC).
   const vault = {
     stepLog: [],
     successfulUnlockTimestamps: [],
+    exportToken: generateTokenB64(),
   };
 
   // Encrypt vault with final phase (worker-backed, falls back to main thread)
   const vaultEncrypted = await encryptVaultAsync(vault, final, salt);
 
-  // Persist
-  saveMeta(meta);
+  // Persist order matters: phases/salt/vault BEFORE meta, because
+  // meta.integrity hashes the stored values of the other three keys.
   savePhasesObfRaw(obfuscated);
   saveSalt(salt);
   saveVaultRaw(vaultEncrypted);
+  await saveMeta(meta);
 
   return { meta, intermediates };
 }

@@ -112,6 +112,54 @@ function generateSalt() {
   return bytesToBase64(salt);
 }
 
+// ---- Integrity & export-token helpers ----
+// Fast primitives (SHA-256 / HMAC) used for local integrity checks and the
+// tamper-evident backup bundle. These run on the main thread (no PBKDF2 here).
+
+function bytesToHex(bytes) {
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+async function sha256Hex(input) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+// The date that keys the backup JSON is used as a second salt for the meta:
+// PBKDF2(senha, metaSalt) — so the date is authenticated by the encryption
+// itself (change the date → salt changes → meta does not decrypt).
+async function deriveMetaSaltB64(dataKey) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode('passcreative:meta:' + dataKey)
+  );
+  return bytesToBase64(new Uint8Array(digest));
+}
+
+async function hmacSha256Hex(keyB64, message) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    base64ToBytes(keyB64),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return bytesToHex(new Uint8Array(sig));
+}
+
+// Random export token (32 bytes), stored INSIDE the encrypted vault — it only
+// exists after a successful unlock and is used to HMAC the backup bundle.
+// Deliberately NOT derived from the password: a derived verifier would be an
+// offline brute-force oracle for the dumped localStorage.
+function generateTokenB64() {
+  return bytesToBase64(crypto.getRandomValues(new Uint8Array(32)));
+}
+
 // ---- Base64 helpers (no padding, URL-safe-ish) ----
 
 function bytesToBase64(bytes) {

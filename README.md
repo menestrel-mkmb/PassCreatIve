@@ -112,12 +112,19 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 ---
 
 ## 7. Funcionalidade de Importação e Exportação (Backup)
-Para permitir a migração segura do cofre entre navegadores ou dispositivos, a aplicação oferece rotinas de exportação e importação, porém com uma restrição crítica de segurança.
+Para permitir a migração segura do cofre entre navegadores ou dispositivos, a aplicação oferece rotinas de exportação e importação com um formato **selado e tamper-evident**.
 
-- **Pré-requisito para Exposição:** Os botões e as opções de "Exportar" e "Importar" **só são exibidos e habilitados** após o usuário ter realizado com sucesso uma tentativa de desbloqueio (ou seja, após ter digitado corretamente a última fase na seção de "Senha Final" da sessão atual).
-- **Justificativa:** Esta trava força o usuário a demonstrar que conhece a senha mestra antes de poder manipular os dados brutos. Embora não impeça um ataque offline sofisticado (pois a última fase não está no backup), elimina a vetorização mais simples: a extração do JSON e tentativa de engenharia reversa apenas com as fases ofuscadas.
-- **Formato do Backup:** Um arquivo `.json` contendo as cinco chaves brutas do `localStorage` (`meta`, `phases_obf`, `salt`, `vault` e a flag de metadados).
-- **Importação:** O usuário seleciona o arquivo `.json`; a aplicação valida a estrutura e sobrescreve as chaves no `localStorage`. A restrição de desbloqueio prévio também se aplica à importação.
+- **Pré-requisito para Exposição:** os botões de "Exportar" e "Importar" do dashboard só aparecem após um desbloqueio bem-sucedido na sessão (a senha é necessária para selar/liberar o backup). A tela de criação oferece "Importar" direto, para um computador/navegador novo, sem precisar criar um cofre primeiro.
+- **Formato do Backup:** um arquivo `.json` com **uma única chave** — a data de criação do cofre (`meta.createdAt`) — cujo valor é uma **string opaca** com segmentos criptografados no início e prefixos de comprimento (6 hex) para o parse:
+
+  `[len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
+
+  - **vault:** criptografado com `PBKDF2(senha, salt_original)` (AES-GCM), como no formato local.
+  - **meta e fases:** criptografados com `PBKDF2(senha, metaSalt)`, onde `metaSalt = SHA-256("passcreative:meta:" + data)`. A data que chaveia o JSON funciona como um **segundo salt** — e fica **autenticada pela criptografia**: alterar a data muda o salt e o arquivo não decripta.
+  - **HMAC:** `HMAC-SHA256(exportToken, conteúdo)`, onde `exportToken` é um valor **aleatório** gerado na criação e guardado **dentro do vault criptografado** — só é obtido decriptando com a senha. Qualquer alteração/mistura de segmentos invalida a importação.
+- **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha + HMAC, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). Senha errada, data adulterada ou HMAC divergente → importação recusada.
+- **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é verificado no primeiro carregamento; qualquer alteração **invalida o cofre** (tela de criação com aviso; nada é apagado automaticamente).
+- **Justificativa:** o dump do localStorage sozinho **não permite replicar um export válido** — sem a senha não há como selar meta/fases (chave derivada da data) nem recomputar o HMAC (o token só existe após decriptar o vault). A extração offline do ciphertext do vault para brute-force permanece possível — inerente ao modelo zero-knowledge (a senha final nunca é armazenada).
 
 ---
 

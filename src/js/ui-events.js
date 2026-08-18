@@ -127,20 +127,20 @@ async function handleAttempt() {
 
 // ---- Event: Export ----
 
-function handleExport() {
+async function handleExport() {
   if (!sessionUnlocked) {
     showToast('Desbloqueie o cofre primeiro para exportar.', 'warning');
     return;
   }
 
   try {
-    const data = exportVault();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const { dataKey, json } = await exportBackup();
+    const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');
     a.href = url;
-    a.download = `cofre-senhas-backup-${todayStr()}.json`;
+    a.download = `cofre-senhas-backup-${dataKey}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -152,7 +152,60 @@ function handleExport() {
   }
 }
 
-// ---- Event: Import ----
+// ---- Shared Import (setup screen and dashboard) ----
+// The backup is sealed: the password is required to decrypt meta/fases and to
+// obtain the export token for the tamper-evident HMAC check.
+
+async function performImport(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const keys = Object.keys(data);
+    if (keys.length !== 1) throw new Error('Formato de backup inválido.');
+    const dataKey = keys[0];
+    const value = String(data[dataKey]);
+
+    const password = await showPasswordPrompt(
+      'Importar Cofre',
+      'Digite a senha final deste cofre para liberar o backup.'
+    );
+    if (!password) return; // cancelled
+
+    showLoading();
+    try {
+      await importBackup(value, dataKey, password);
+    } finally {
+      hideLoading();
+    }
+
+    corruptedVault = false;
+    sessionUnlocked = false;
+    sessionPassword = null;
+    sessionVault = null;
+    sessionAttemptCount = 0;
+    window._sessionLog = [];
+
+    showToast('Cofre importado com sucesso! Faça o desbloqueio para continuar.', 'success');
+    renderApp();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ---- Event: Import on the Setup screen (fresh computer / new browser) ----
+
+async function handleSetupImport(file) {
+  if (loadMeta()) {
+    const confirmed = await showConfirm(
+      'Importar Cofre',
+      'Já existe um cofre salvo. Importar substituirá TODOS os dados atuais por este backup. Continuar?'
+    );
+    if (!confirmed) return;
+  }
+  await performImport(file);
+}
+
+// ---- Event: Import (dashboard, after unlock) ----
 
 async function handleImport(file) {
   if (!sessionUnlocked) {
@@ -160,29 +213,13 @@ async function handleImport(file) {
     return;
   }
 
-  try {
-    const text = await file.text();
-    const data = JSON.parse(text);
+  const confirmed = await showConfirm(
+    'Importar Cofre',
+    'Isso substituirá TODOS os dados atuais pelo backup importado. Esta ação não pode ser desfeita. Continuar?'
+  );
+  if (!confirmed) return;
 
-    const confirmed = await showConfirm(
-      'Importar Cofre',
-      'Isso substituirá TODOS os dados atuais pelo backup importado. Esta ação não pode ser desfeita. Continuar?'
-    );
-
-    if (!confirmed) return;
-
-    importVault(data);
-    sessionUnlocked = false;
-    sessionPassword = null;
-    sessionVault = null;
-    sessionAttemptCount = 0;
-    window._sessionLog = [];
-
-    showToast('Cofre importado com sucesso! Faça o desbloqueio novamente.', 'success');
-    renderApp();
-  } catch (err) {
-    showToast('Erro ao importar: ' + err.message, 'error');
-  }
+  await performImport(file);
 }
 
 // ---- Event: Delete ----
@@ -206,6 +243,7 @@ async function handleDelete() {
   if (!confirmed) return;
 
   clearAll();
+  corruptedVault = false;
   sessionUnlocked = false;
   sessionPassword = null;
   sessionVault = null;
@@ -276,36 +314,6 @@ function handleRelock() {
 
   showToast('Sessão bloqueada. Fases bloqueadas novamente.', 'info');
   renderApp();
-}
-
-// ---- Event: Import on the Setup screen (fresh computer / new browser) ----
-
-async function handleSetupImport(file) {
-  try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-
-    // Only ask for confirmation if a vault would actually be replaced
-    if (loadMeta()) {
-      const confirmed = await showConfirm(
-        'Importar Cofre',
-        'Já existe um cofre salvo. Importar substituirá TODOS os dados atuais por este backup. Continuar?'
-      );
-      if (!confirmed) return;
-    }
-
-    importVault(data);
-    sessionUnlocked = false;
-    sessionPassword = null;
-    sessionVault = null;
-    sessionAttemptCount = 0;
-    window._sessionLog = [];
-
-    showToast('Cofre importado com sucesso! Faça o desbloqueio para continuar.', 'success');
-    renderApp();
-  } catch (err) {
-    showToast('Erro ao importar: ' + err.message, 'error');
-  }
 }
 
 // ---- Attach All Event Handlers ----
