@@ -235,6 +235,13 @@ function generatePhaseFields() {
   const count = Math.min(10, Math.max(3, parseInt(countInput.value) || 3));
   countInput.value = count;
 
+  // Preserve typed values when the phase count changes (less destructive:
+  // increasing the count keeps everything already filled in).
+  const existing = {};
+  container.querySelectorAll('input, textarea').forEach((el) => {
+    if (el.id) existing[el.id] = el.value;
+  });
+
   let html = '';
   for (let i = 0; i < count; i++) {
     let label, placeholder;
@@ -281,4 +288,11 @@ function generatePhaseFields() {
   `;
 
   container.innerHTML = html;
+
+  // Restore preserved values (only fields that still exist keep their value)
+  container.querySelectorAll('input, textarea').forEach((el) => {
+    if (el.id && existing[el.id] !== undefined) {
+      el.value = existing[el.id];
+    }
+  });
 }

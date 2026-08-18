@@ -261,14 +261,51 @@ async function handleSurrender() {
 // ---- Event: Re-lock session (after unlock, without reloading) ----
 
 function handleRelock() {
+  // Re-lock obfuscates the phases again: only Fase 0 stays visible.
+  const meta = loadMeta();
+  if (meta) {
+    meta.maxUnlockedPhase = 0;
+    saveMeta(meta);
+  }
+
   sessionUnlocked = false;
   sessionPassword = null;
   sessionVault = null;
   sessionAttemptCount = 0; // fresh attempt pool for the new locked session
   window._sessionLog = [];
 
-  showToast('Sessão bloqueada.', 'info');
+  showToast('Sessão bloqueada. Fases bloqueadas novamente.', 'info');
   renderApp();
+}
+
+// ---- Event: Import on the Setup screen (fresh computer / new browser) ----
+
+async function handleSetupImport(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+
+    // Only ask for confirmation if a vault would actually be replaced
+    if (loadMeta()) {
+      const confirmed = await showConfirm(
+        'Importar Cofre',
+        'Já existe um cofre salvo. Importar substituirá TODOS os dados atuais por este backup. Continuar?'
+      );
+      if (!confirmed) return;
+    }
+
+    importVault(data);
+    sessionUnlocked = false;
+    sessionPassword = null;
+    sessionVault = null;
+    sessionAttemptCount = 0;
+    window._sessionLog = [];
+
+    showToast('Cofre importado com sucesso! Faça o desbloqueio para continuar.', 'success');
+    renderApp();
+  } catch (err) {
+    showToast('Erro ao importar: ' + err.message, 'error');
+  }
 }
 
 // ---- Attach All Event Handlers ----
@@ -277,9 +314,16 @@ function attachEventHandlers() {
   // Setup form
   document.getElementById('setup-form').addEventListener('submit', handleSetupSubmit);
 
-  // Phase count change → regenerate fields
+  // Phase count change → regenerate fields (preserving typed values)
   document.getElementById('setup-phase-count').addEventListener('change', generatePhaseFields);
   document.getElementById('setup-phase-count').addEventListener('input', generatePhaseFields);
+
+  // Import on the setup screen
+  document.getElementById('import-file-input-setup').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) handleSetupImport(file);
+    e.target.value = ''; // reset so same file can be re-selected
+  });
 
   // Unified attempt button
   document.getElementById('btn-attempt').addEventListener('click', handleAttempt);
