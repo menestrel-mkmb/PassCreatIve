@@ -24,6 +24,38 @@ function showConfirm(title, body) {
   });
 }
 
+// ---- Password Prompt Modal (used by the sealed backup import) ----
+
+function showPasswordPrompt(title, body) {
+  return new Promise((resolve) => {
+    const backdrop = document.getElementById('modal-password');
+    document.getElementById('modal-password-title').textContent = title || 'Senha do cofre';
+    document.getElementById('modal-password-body').textContent = body || 'Digite a senha final para continuar.';
+    const input = document.getElementById('modal-password-input');
+    input.value = '';
+    backdrop.classList.add('modal-backdrop--visible');
+    setTimeout(() => input.focus(), 60);
+
+    const cleanup = (result) => {
+      backdrop.classList.remove('modal-backdrop--visible');
+      document.getElementById('modal-password-cancel').removeEventListener('click', onCancel);
+      document.getElementById('modal-password-ok').removeEventListener('click', onOk);
+      input.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+    const onCancel = () => cleanup(null);
+    const onOk = () => cleanup(input.value || null);
+    const onKey = (e) => {
+      if (e.key === 'Enter') onOk();
+      else if (e.key === 'Escape') onCancel();
+    };
+
+    document.getElementById('modal-password-cancel').addEventListener('click', onCancel);
+    document.getElementById('modal-password-ok').addEventListener('click', onOk);
+    input.addEventListener('keydown', onKey);
+  });
+}
+
 // ---- Delete Recommend Modal ----
 
 function showDeleteRecommendModal() {

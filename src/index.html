@@ -29,6 +29,20 @@
     </div>
   </div>
 
+  <!-- Password Prompt Modal (sealed backup import) -->
+  <div id="modal-password" class="modal-backdrop">
+    <div class="modal">
+      <h3 class="modal__title" id="modal-password-title">Senha do cofre</h3>
+      <div class="modal__body" id="modal-password-body">Digite a senha final para continuar.</div>
+      <input type="password" id="modal-password-input" class="input input--mono"
+             placeholder="Senha final…" autocomplete="off" spellcheck="false">
+      <div class="modal__actions" style="margin-top:16px">
+        <button class="btn btn--outline" id="modal-password-cancel">Cancelar</button>
+        <button class="btn btn--primary" id="modal-password-ok">Importar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Delete Recommendation Modal -->
   <div id="modal-delete-recommend" class="modal-backdrop">
     <div class="modal">
@@ -63,6 +77,14 @@
 
     <!-- ===== SETUP SCREEN ===== -->
     <section id="setup-screen" class="section">
+      <!-- Shown when the stored data fails the integrity check -->
+      <div id="corruption-warning" style="display:none;background:var(--color-error-bg);border:1px solid var(--color-error);border-radius:var(--radius-md);padding:16px 20px">
+        <h3 style="margin:0 0 8px;color:var(--color-error)">⚠️ Cofre corrompido ou adulterado</h3>
+        <p style="margin:0 0 12px;color:var(--color-text-secondary);font-size:0.9rem">
+          Os dados salvos não passaram na verificação de integridade (foram alterados ou corrompidos).
+          Nada foi apagado: você pode importar um backup válido ou criar um novo cofre.
+        </p>
+      </div>
       <div class="card">
         <div class="card__header">
           <h2 class="card__title">Criar Novo Cofre</h2>

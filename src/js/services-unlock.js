@@ -180,7 +180,11 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
     advanced = true;
   }
 
-  saveMeta(meta);
+  // Migrate: vaults created before the export token existed get one generated
+  // on the first successful unlock (the vault is about to be re-encrypted).
+  if (!vault.exportToken) {
+    vault.exportToken = generateTokenB64();
+  }
 
   // Update vault
   vault.successfulUnlockTimestamps.push(new Date().toISOString());
@@ -197,8 +201,11 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
     window._sessionLog = [];
   }
 
+  // Persist order matters: the vault ciphertext must be written BEFORE meta,
+  // because meta.integrity hashes the stored vault raw.
   const vaultEncrypted = await encryptVaultAsync(vault, password, loadSalt());
   saveVaultRaw(vaultEncrypted);
+  await saveMeta(meta);
 
   return {
     success: true,
@@ -218,12 +225,107 @@ async function loadVaultDecrypted(password) {
   return decryptVaultAsync(vaultRaw, password, salt);
 }
 
-// ---- Export / Import ----
+// ---- Sealed Backup Bundle ----
+// JSON value layout (everything after the single date key):
+//   [6 hex: len(vault)][vault_ct][6 hex: len(meta)][meta_ct][6 hex: len(fases)][fases_ct][salt][HMAC(64 hex)]
+// Encrypted segments come first (as requested); the salt is public by design;
+// the HMAC is keyed by the export token living inside the encrypted vault.
 
-function exportVault() {
-  return exportAll();
+function hexLenPrefix(length) {
+  return length.toString(16).padStart(6, '0');
 }
 
-function importVault(jsonData) {
-  importAll(jsonData);
+function parseBackupBundle(value) {
+  let pos = 0;
+  const read = (n) => {
+    if (pos + n > value.length) throw new Error('bundle curto');
+    const s = value.slice(pos, pos + n);
+    pos += n;
+    return s;
+  };
+  const readLen = () => {
+    const hex = read(6);
+    const n = parseInt(hex, 16);
+    if (!isFinite(n)) throw new Error('prefixo inválido');
+    return n;
+  };
+
+  const vaultCt = read(readLen());
+  const metaCt = read(readLen());
+  const fasesCt = read(readLen());
+  const salt = read(24);  // base64 of the 16-byte salt
+  const hmac = read(64);  // hex HMAC-SHA256
+
+  return { vaultCt, metaCt, fasesCt, salt, hmac };
+}
+
+// ---- Export (requires an unlocked session: sessionPassword + sessionVault) ----
+
+async function exportBackup() {
+  const meta = loadMeta();
+  if (!meta || !sessionUnlocked || !sessionPassword || !sessionVault) {
+    throw new Error('Desbloqueie o cofre para exportar.');
+  }
+
+  const dataKey = meta.createdAt; // day the vault was created (stable key)
+  const metaSaltB64 = await deriveMetaSaltB64(dataKey);
+
+  const metaCt = await encryptVaultAsync(meta, sessionPassword, metaSaltB64);
+
+  const obfRaw = loadPhasesObfRaw();
+  const fases = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
+  const fasesCt = await encryptVaultAsync(fases, sessionPassword, metaSaltB64);
+
+  const vaultCt = loadVaultRaw(); // exact current ciphertext (matches meta.integrity)
+  const salt = loadSalt();
+
+  const content =
+    hexLenPrefix(vaultCt.length) + vaultCt +
+    hexLenPrefix(metaCt.length) + metaCt +
+    hexLenPrefix(fasesCt.length) + fasesCt +
+    salt;
+
+  const hmac = await hmacSha256Hex(sessionVault.exportToken, content);
+
+  return { dataKey, json: { [dataKey]: content + hmac } };
+}
+
+// ---- Import (password required: meta/fases are sealed with the date-derived salt) ----
+
+async function importBackup(value, dataKey, password) {
+  let segments;
+  try {
+    segments = parseBackupBundle(value);
+  } catch {
+    throw new Error('Formato de backup inválido ou incompatível.');
+  }
+  const { vaultCt, metaCt, fasesCt, salt, hmac } = segments;
+
+  const metaSaltB64 = await deriveMetaSaltB64(dataKey);
+
+  let meta, vault, fases;
+  try {
+    meta = await decryptVaultAsync(metaCt, password, metaSaltB64);
+    vault = await decryptVaultAsync(vaultCt, password, salt);
+    fases = await decryptVaultAsync(fasesCt, password, metaSaltB64);
+  } catch {
+    throw new Error('Senha incorreta ou arquivo corrompido.');
+  }
+
+  // Tamper-evident check: the export token is only obtainable by decrypting
+  // the vault — a dumped localStorage cannot re-forge the HMAC.
+  const content = value.slice(0, value.length - 64);
+  const expected = await hmacSha256Hex(vault.exportToken, content);
+  if (expected !== hmac) {
+    throw new Error('Arquivo adulterado: a verificação de integridade falhou.');
+  }
+
+  // Persist in the local format (meta plaintext, phases XOR-obfuscated,
+  // vault reusing the exact ciphertext from the bundle — same key material).
+  savePhasesObfRaw(obfuscate(JSON.stringify(fases)));
+  saveSalt(salt);
+  saveVaultRaw(vaultCt);
+  await saveMeta(meta);
+
+  return meta;
 }

@@ -9,7 +9,7 @@ const KEYS = {
   EXPORT_BACKUP: 'app:export_backup',
 };
 
-// ---- Meta (plain text JSON) ----
+// ---- Meta (plain text JSON + integrity hash) ----
 
 function loadMeta() {
   const raw = localStorage.getItem(KEYS.META);
@@ -21,8 +21,56 @@ function loadMeta() {
   }
 }
 
+// Serialized save chain: saves run one after another so concurrent calls never
+// interleave hash computation with setItem (stale meta could otherwise win).
+let _metaSaveChain = Promise.resolve();
+
 function saveMeta(meta) {
+  _metaSaveChain = _metaSaveChain
+    .then(() => doSaveMeta(meta))
+    .catch(() => {});
+  return _metaSaveChain;
+}
+
+async function doSaveMeta(meta) {
+  // Integrity: SHA-256 over the canonical meta (without the integrity field)
+  // concatenated with the other three keys. Recomputed on every save so it
+  // tracks legitimate changes (step, failures, reveal reset, etc.).
+  try {
+    const phases = loadPhasesObfRaw() || '';
+    const salt = loadSalt() || '';
+    const vault = loadVaultRaw() || '';
+    const keys = Object.keys(meta).filter((k) => k !== 'integrity').sort();
+    const canonical = JSON.stringify(meta, keys);
+    meta.integrity = await sha256Hex(canonical + phases + salt + vault);
+  } catch {
+    // no crypto available: persist without the integrity field
+  }
   localStorage.setItem(KEYS.META, JSON.stringify(meta));
+}
+
+// Verifies the stored integrity on first load. Returns true when the vault is
+// intact; adopts (computes + saves) when the field is missing so pre-refactor
+// vaults transition smoothly; returns false when the data was tampered with.
+async function verifyVaultIntegrity() {
+  const meta = loadMeta();
+  if (!meta) return true;
+  const stored = meta.integrity;
+  const phases = loadPhasesObfRaw() || '';
+  const salt = loadSalt() || '';
+  const vault = loadVaultRaw() || '';
+  const keys = Object.keys(meta).filter((k) => k !== 'integrity').sort();
+  const canonical = JSON.stringify(meta, keys);
+  const hash = await sha256Hex(canonical + phases + salt + vault);
+
+  if (stored && stored !== hash) {
+    return false; // corrupted / adulterated
+  }
+  if (!stored) {
+    meta.integrity = hash;
+    localStorage.setItem(KEYS.META, JSON.stringify(meta));
+  }
+  return true;
 }
 
 // ---- Phases (obfuscated) ----
@@ -62,45 +110,4 @@ function saveVaultRaw(b64) {
 
 function clearAll() {
   Object.values(KEYS).forEach(k => localStorage.removeItem(k));
-}
-
-// ---- Backup / Restore ----
-
-function exportAll() {
-  return {
-    meta: loadMeta(),
-    phases_obf: loadPhasesObfRaw(),
-    salt: loadSalt(),
-    vault: loadVaultRaw(),
-  };
-}
-
-function importAll(json) {
-  if (!json || typeof json !== 'object') {
-    throw new Error('Formato inválido: objeto esperado.');
-  }
-  if (!json.meta || !json.phases_obf || !json.salt || !json.vault) {
-    throw new Error('Arquivo incompleto: faltam chaves obrigatórias (meta, phases_obf, salt, vault).');
-  }
-  if (typeof json.meta !== 'object' || typeof json.phases_obf !== 'string' ||
-      typeof json.salt !== 'string' || typeof json.vault !== 'string') {
-    throw new Error('Tipos inválidos nas chaves do backup.');
-  }
-  // Validate meta structure minimally
-  if (typeof json.meta.totalPhases !== 'number' || typeof json.meta.currentStep !== 'number') {
-    throw new Error('Meta corrompida no backup.');
-  }
-
-  saveMeta(json.meta);
-  savePhasesObfRaw(json.phases_obf);
-  saveSalt(json.salt);
-  saveVaultRaw(json.vault);
-
-  // Imported vault starts fully locked: phase reveal progress is never
-  // carried over — only Fase 0 stays visible on first load.
-  const importedMeta = loadMeta();
-  if (importedMeta) {
-    importedMeta.maxUnlockedPhase = 0;
-    saveMeta(importedMeta);
-  }
 }
