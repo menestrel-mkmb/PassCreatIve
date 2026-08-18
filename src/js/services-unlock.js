@@ -362,6 +362,10 @@ async function importBackup(value, dataKey, password) {
 
   // Persist in the local format (meta plaintext, phases XOR-obfuscated,
   // vault reusing the exact ciphertext from the bundle — same key material).
+  // Phase reveal progress (maxUnlockedPhase) is session-scoped, never stored
+  // across sessions — a fresh import must start fully locked, the same state
+  // a page reload produces (see main.js reset-on-load).
+  meta.maxUnlockedPhase = 0;
   savePhasesObfRaw(obfuscate(JSON.stringify(fases)));
   saveSalt(salt);
   saveVaultRaw(vaultCt);
