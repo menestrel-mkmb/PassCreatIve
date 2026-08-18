@@ -258,22 +258,81 @@ async function handleImport(file) {
 
 // ---- Event: Delete ----
 
-async function handleDelete() {
+// Inline "confirm to destroy" panel (Nord themed, no native prompt/browser
+// dialog). Rendered right below the delete button action. The user must retype
+// Fase 0 exactly; paste is blocked on this danger-zone input.
+function showDestroyConfirm(container, phase0) {
+  return new Promise((resolve) => {
+    const existing = container.querySelector('.destroy-confirm');
+    if (existing) existing.remove();
+
+    const panel = document.createElement('div');
+    panel.className = 'destroy-confirm';
+    panel.innerHTML = `
+      <p class="destroy-confirm__text">
+        Para remover o cofre, por favor, reinsira a frase da história para confirmar a ação:
+      </p>
+      <strong class="destroy-confirm__phrase">${escapeHtml(phase0)}</strong>
+      <input type="text" class="input input--mono destroy-confirm__input"
+             placeholder="Reinsira a Fase 0 (história)…" autocomplete="off" spellcheck="false">
+      <div class="destroy-confirm__actions">
+        <button type="button" class="btn btn--outline destroy-confirm__cancel">Cancelar</button>
+        <button type="button" class="btn btn--danger destroy-confirm__ok">Destruir Cofre</button>
+      </div>
+    `;
+
+    const input = panel.querySelector('.destroy-confirm__input');
+    const cancelBtn = panel.querySelector('.destroy-confirm__cancel');
+    const okBtn = panel.querySelector('.destroy-confirm__ok');
+
+    input.addEventListener('paste', (e) => {
+      e.preventDefault();
+      showToast('Colar não é permitido neste campo — digite a Fase 0 novamente.', 'warning');
+    });
+
+    const cleanup = (result) => {
+      panel.remove();
+      cancelBtn.removeEventListener('click', onCancel);
+      okBtn.removeEventListener('click', onOk);
+      input.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+    const onCancel = () => cleanup(false);
+    const onOk = () => {
+      if (input.value.trim() !== phase0) {
+        panel.classList.add('destroy-confirm--error');
+        showToast('Texto não confere. Exclusão cancelada.', 'warning');
+        return;
+      }
+      cleanup(true);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Enter') onOk();
+      else if (e.key === 'Escape') onCancel();
+    };
+
+    cancelBtn.addEventListener('click', onCancel);
+    okBtn.addEventListener('click', onOk);
+    input.addEventListener('keydown', onKey);
+
+    container.appendChild(panel);
+    input.focus();
+  });
+}
+
+async function handleDelete(container) {
   const meta = loadMeta();
   if (!meta) return;
 
-  // Require typing phase 0 exactly
-  const phase0Input = prompt('Para excluir o cofre, digite exatamente a Fase 0 (história):');
-  if (phase0Input !== meta.phase0) {
-    showToast('Texto não confere. Exclusão cancelada.', 'warning');
-    return;
+  // The panel is rendered below the delete button in whichever view is visible.
+  // An event object (from a click listener) is not a container — fall back.
+  if (!container || typeof container.nodeType !== 'number') {
+    container = sessionUnlocked
+      ? document.getElementById('advanced-panel')
+      : document.getElementById('surrender-area');
   }
 
-  const confirmed = await showConfirm(
-    'Excluir Cofre',
-    'Todos os dados serão perdidos permanentemente. Esta ação é IRREVERSÍVEL. Continuar?'
-  );
-
+  const confirmed = await showDestroyConfirm(container, meta.phase0);
   if (!confirmed) return;
 
   clearAll();
@@ -385,6 +444,9 @@ function attachEventHandlers() {
 
   // Delete
   document.getElementById('btn-delete').addEventListener('click', handleDelete);
+  document.getElementById('btn-delete-surrender').addEventListener('click', () => {
+    handleDelete(document.getElementById('surrender-area'));
+  });
 
   // Surrender
   document.getElementById('btn-surrender').addEventListener('click', handleSurrender);

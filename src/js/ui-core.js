@@ -107,14 +107,19 @@ function renderSurrenderArea() {
   const btn = document.getElementById('btn-attempt');
 
   if (remaining <= 0) {
-    // Surrendered: no more attempts this session
+    // Surrendered: no more attempts this session. The user can only review the
+    // revealed phases or delete the vault — show the delete action here too.
     area.style.display = 'flex';
     counter.textContent = 'Tentativas esgotadas — recarregue a página para uma nova sessão';
     if (input) input.disabled = true;
     if (btn) btn.disabled = true;
+    const deleteBtn = document.getElementById('btn-delete-surrender');
+    if (deleteBtn) deleteBtn.style.display = '';
     return;
   }
 
+  const deleteBtn = document.getElementById('btn-delete-surrender');
+  if (deleteBtn) deleteBtn.style.display = 'none';
   if (input) input.disabled = false;
   if (btn) btn.disabled = false;
   area.style.display = 'flex';
