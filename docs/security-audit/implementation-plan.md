@@ -32,37 +32,37 @@ Commit: `fix(security): fix unlock detection, relock state and storage errors`
 
 ## Phase 2 - Should fix
 
-- [ ] Use local calendar dates for the schedule and consecutive-failure checks.
+- [x] Use local calendar dates for the schedule and consecutive-failure checks.
   - Add one local `YYYY-MM-DD` helper and an `isYesterday` helper.
   - Compare calendar day numbers, not millisecond floors.
   - Make `todayStr`, `canAdvance`, and `getNextAdvanceDate` accept an optional clock for tests.
   - Regression test: 20:00 and 22:00 in UTC-3 are the same local day.
-- [ ] Fix corruption recovery.
+- [x] Fix corruption recovery.
   - If meta is missing but phases/salt/vault exist, show the corruption warning.
   - Clear `corruptedVault` after a successful create.
   - Confirm before replacing existing keys.
   - Regression test: the storage helper reports leftover data.
-- [ ] Serialize async UI actions.
+- [x] Serialize async UI actions.
   - Add one busy flag around attempt, surrender, setup, export, delete, and import.
   - Make `showConfirm` ignore a second concurrent call.
   - Regression test: a second surrender call is ignored.
-- [ ] Persist attempt history.
+- [x] Persist attempt history.
   - Move session logs into a bounded `meta.attemptLog`.
   - Merge it into the vault on a successful unlock and clear it.
   - Remove `window._sessionLog`.
   - Regression test: a failed attempt remains in meta after a reload.
-- [ ] Escape history details.
+- [x] Escape history details.
   - Use `escapeHtml(detail)` in `renderHistory`.
   - Regression test: an HTML payload in `newStep` is rendered as text.
-- [ ] Version and validate the backup/local format.
+- [x] Version and validate the backup/local format.
   - Store `version` and `kdfIterations` in meta.
   - Add a `v2` backup header with iterations; keep reading the old format as 600k.
   - Validate `fases`, `meta`, and `vault` shapes and the phase count before writing.
   - Tests: v2 parse, legacy parse, malformed import rejection.
-- [ ] Reuse the decrypted vault after a successful unlock.
+- [x] Reuse the decrypted vault after a successful unlock.
   - Return `vault` from `applyUnlockSuccess`; remove `loadVaultDecrypted`.
   - Test: the success path calls decrypt once.
-- [ ] Add the test harness.
+- [x] Add the test harness.
   - `package.json` with `npm test` -> `node --test`.
   - Small VM-based tests for the pure/browser files; no runtime dependency.
 

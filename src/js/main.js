@@ -38,6 +38,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // the vault is marked as corrupted (nothing is deleted automatically —
   // the user can import a valid backup or create a new vault).
   const meta = loadMeta();
+  if (!meta && hasAnyVaultData()) {
+    // meta is missing/corrupt but phases/salt/vault remain: warn instead of
+    // offering a normal setup that would overwrite the only recoverable copy.
+    corruptedVault = true;
+  }
   if (meta) {
     const intact = await verifyVaultIntegrity();
     corruptedVault = !intact;
@@ -45,7 +50,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Any fresh page load starts fully locked: phase reveal progress is
       // session-scoped, never persisted — only Fase 0 stays visible.
       meta.maxUnlockedPhase = 0;
-      await saveMeta(meta);
+      try {
+        await saveMeta(meta);
+      } catch {
+        // Could not persist the locked state: fail closed instead of rendering
+        // stale revealed phases from the old meta.
+        corruptedVault = true;
+      }
     }
   }
 

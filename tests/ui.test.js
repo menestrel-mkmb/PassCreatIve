@@ -1,0 +1,140 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createApp } = require('./helpers');
+
+function historyDocument() {
+  const tbody = { innerHTML: '' };
+  const elements = new Map([['history-tbody', tbody]]);
+  return {
+    tbody,
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      createElement: () => {
+        let text = '';
+        return {
+          set textContent(value) {
+            text = String(value);
+          },
+          get innerHTML() {
+            return text
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+          },
+        };
+      },
+    },
+  };
+}
+
+test('history details from the vault are escaped', () => {
+  const { document, tbody } = historyDocument();
+  const app = createApp(['ui-core.js', 'ui-render.js'], { document });
+
+  app.run('sessionUnlocked = true');
+  app.run(
+    `sessionVault = ${JSON.stringify({
+      stepLog: [
+        {
+          date: '2026-01-01',
+          mode: 'unlock',
+          success: true,
+          newStep: '<img src=x onerror=alert(1)>',
+        },
+      ],
+    })}`
+  );
+
+  app.sandbox.renderHistory();
+
+  assert.equal(tbody.innerHTML.includes('<img'), false);
+  assert.equal(tbody.innerHTML.includes('&lt;img'), true);
+});
+
+test('handleRelock saves before rendering and keeps the normal pool', async () => {
+  const app = createApp(['ui-core.js', 'ui-events.js']);
+  const meta = { maxUnlockedPhase: 3, totalPhases: 5 };
+
+  let saved = false;
+  let rendered = false;
+  app.sandbox.loadMeta = () => meta;
+  app.sandbox.saveMeta = async (value) => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    saved = value.maxUnlockedPhase === 0;
+  };
+  app.sandbox.renderApp = () => {
+    rendered = true;
+    assert.equal(saved, true, 'render ran before the re-lock save completed');
+  };
+  app.sandbox.showToast = () => {};
+  app.run('sessionUnlocked = true; sessionPassword = "pw"; sessionVault = {}');
+
+  await app.sandbox.handleRelock();
+
+  assert.equal(meta.maxUnlockedPhase, 0);
+  assert.equal(saved, true);
+  assert.equal(rendered, true);
+  assert.equal(app.run('sessionUnlocked'), false);
+  assert.equal(app.run('sessionPassword'), null);
+  assert.equal(app.run('sessionVault'), null);
+});
+
+test('serializeAction ignores a second action while the first is running', async () => {
+  const app = createApp(['ui-events.js']);
+  let calls = 0;
+  const action = app.sandbox.serializeAction(async () => {
+    calls++;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+  await Promise.all([action(), action()]);
+
+  assert.equal(calls, 1);
+});
+
+function modalDocument() {
+  const elements = {};
+  const listeners = {};
+  for (const id of [
+    'modal-confirm',
+    'modal-confirm-title',
+    'modal-confirm-body',
+    'modal-confirm-cancel',
+    'modal-confirm-ok',
+  ]) {
+    elements[id] = {
+      classList: { add() {}, remove() {} },
+      textContent: '',
+      addEventListener: (type, fn) => {
+        listeners[`${id}:${type}`] = fn;
+      },
+      removeEventListener: (type) => {
+        delete listeners[`${id}:${type}`];
+      },
+    };
+  }
+  return {
+    document: { getElementById: (id) => elements[id] || null },
+    click: (id) => listeners[`${id}:click`]?.(),
+  };
+}
+
+test('showConfirm ignores a second concurrent call', async () => {
+  const { document, click } = modalDocument();
+  const app = createApp(['ui-modals.js'], { document });
+
+  const first = app.sandbox.showConfirm('first', 'body');
+  const second = await app.sandbox.showConfirm('second', 'body');
+
+  assert.equal(second, false);
+
+  click('modal-confirm-ok');
+  assert.equal(await first, true);
+
+  // The guard is released: a new confirm can open.
+  const third = app.sandbox.showConfirm('third', 'body');
+  click('modal-confirm-cancel');
+  assert.equal(await third, false);
+});

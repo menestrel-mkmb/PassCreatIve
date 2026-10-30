@@ -10,7 +10,7 @@ const OBF_SEED = 's3cr3t_k3y_2024_offline_vault';
 
 // ---- Key Derivation ----
 
-async function deriveKey(password, saltBase64) {
+async function deriveKey(password, saltBase64, iterations = PBKDF2_ITERATIONS) {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
@@ -26,7 +26,7 @@ async function deriveKey(password, saltBase64) {
     {
       name: 'PBKDF2',
       salt: saltBytes,
-      iterations: PBKDF2_ITERATIONS,
+      iterations,
       hash: 'SHA-256',
     },
     keyMaterial,
@@ -38,8 +38,8 @@ async function deriveKey(password, saltBase64) {
 
 // ---- AES-GCM Encrypt ----
 
-async function encryptVault(vaultObj, password, saltBase64) {
-  const key = await deriveKey(password, saltBase64);
+async function encryptVault(vaultObj, password, saltBase64, iterations = PBKDF2_ITERATIONS) {
+  const key = await deriveKey(password, saltBase64, iterations);
   const iv = crypto.getRandomValues(new Uint8Array(AES_GCM_IV_LENGTH));
   const enc = new TextEncoder();
   const plaintext = enc.encode(JSON.stringify(vaultObj));
@@ -60,8 +60,8 @@ async function encryptVault(vaultObj, password, saltBase64) {
 
 // ---- AES-GCM Decrypt ----
 
-async function decryptVault(ciphertextB64, password, saltBase64) {
-  const key = await deriveKey(password, saltBase64);
+async function decryptVault(ciphertextB64, password, saltBase64, iterations = PBKDF2_ITERATIONS) {
+  const key = await deriveKey(password, saltBase64, iterations);
   const combined = base64ToBytes(ciphertextB64);
 
   const iv = combined.slice(0, AES_GCM_IV_LENGTH);

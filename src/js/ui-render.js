@@ -224,7 +224,7 @@ function renderHistory() {
         <td>${formatDate(entry.date)}</td>
         <td>${modeLabel}</td>
         <td><span class="feedback-badge ${resultClass}">${successIcon}</span></td>
-        <td>${detail}</td>
+        <td>${escapeHtml(detail)}</td>
       </tr>
     `;
   }).join('');

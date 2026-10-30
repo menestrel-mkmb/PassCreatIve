@@ -38,7 +38,12 @@ async function attemptCombined(input) {
   // password first, then fall back to training when it fails.
   let vault = null;
   try {
-    vault = await decryptVaultAsync(vaultRaw, input, salt);
+    vault = await decryptVaultAsync(
+      vaultRaw,
+      input,
+      salt,
+      meta.kdfIterations || PBKDF2_ITERATIONS
+    );
   } catch {
     vault = null;
   }
@@ -60,14 +65,14 @@ async function attemptCombined(input) {
     // Await the save: renderApp() reloads meta from storage right after this
     // promise resolves, so a fire-and-forget write would make the UI lag by one
     // attempt (phase unlocked in feedback but still shown blocked on the cards).
-    await saveMeta(meta);
-    pushSessionLog({
+    pushMetaLog(meta, {
       date: todayStr(),
       mode: 'train',
       success: true,
       similarity: best.ratio,
       phaseMatched: best.index,
     });
+    await saveMeta(meta);
 
     const end = await finalizeAttempt();
     return {
@@ -88,14 +93,14 @@ async function attemptCombined(input) {
   // Not a password failure: no reveal and no penalty — the phase just stays
   // blocked until the input reaches >=80% similarity.
   if (best.ratio >= SIMILARITY_THRESHOLD && best.index >= 0) {
-    await saveMeta(meta);
-    pushSessionLog({
+    pushMetaLog(meta, {
       date: todayStr(),
       mode: 'train',
       success: false,
       similarity: best.ratio,
       phaseMatched: best.index,
     });
+    await saveMeta(meta);
 
     const end = await finalizeAttempt();
     return {
@@ -119,22 +124,14 @@ async function attemptCombined(input) {
   // must never reveal everything at once — the pool and penalties still apply.
 
   const today = todayStr();
-  if (meta.lastAttemptDate) {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().slice(0, 10);
-    if (meta.lastAttemptDate === yesterdayStr) {
-      meta.consecutiveFailures++;
-    } else {
-      meta.consecutiveFailures = 1;
-    }
+  if (meta.lastAttemptDate && isYesterday(meta.lastAttemptDate)) {
+    meta.consecutiveFailures++;
   } else {
     meta.consecutiveFailures = 1;
   }
   meta.lastAttemptDate = today;
+  pushMetaLog(meta, { date: today, mode: 'unlock', success: false });
   await saveMeta(meta);
-
-  pushSessionLog({ date: today, mode: 'unlock', success: false });
 
   const end = await finalizeAttempt();
   if (end.surrendered) {
@@ -202,6 +199,12 @@ async function finalizeAttempt() {
 async function applyUnlockSuccess(vault, password, meta, intermediates) {
   const today = todayStr();
 
+  // Legacy vaults predate the stored KDF parameters: they used the 600k default.
+  if (!meta.version) meta.version = 2;
+  if (!Number.isInteger(meta.kdfIterations) || meta.kdfIterations <= 0) {
+    meta.kdfIterations = PBKDF2_ITERATIONS;
+  }
+
   meta.consecutiveFailures = 0;
   meta.lastAttemptDate = today;
   meta.maxUnlockedPhase = meta.totalPhases - 1;
@@ -231,15 +234,21 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
     newStep: meta.currentStep,
   });
 
-  // Merge any session logs into vault
-  if (window._sessionLog && window._sessionLog.length > 0) {
-    vault.stepLog.push(...window._sessionLog);
-    window._sessionLog = [];
+  // Move the bounded pre-unlock log (failures included) into the encrypted
+  // vault now that it can be opened.
+  if (Array.isArray(meta.attemptLog) && meta.attemptLog.length > 0) {
+    vault.stepLog.push(...meta.attemptLog);
   }
+  meta.attemptLog = [];
 
   // The vault ciphertext is written before meta (meta.integrity hashes it);
   // persistVault rolls both back if any write fails.
-  const vaultEncrypted = await encryptVaultAsync(vault, password, loadSalt());
+  const vaultEncrypted = await encryptVaultAsync(
+    vault,
+    password,
+    loadSalt(),
+    meta.kdfIterations
+  );
   await persistVault(meta, { vaultRaw: vaultEncrypted });
 
   return {
@@ -248,33 +257,44 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
     advanced,
     allPhases: [meta.phase0, ...intermediates, password],
     maxUnlockedPhase: meta.maxUnlockedPhase,
+    vault,
   };
-}
-
-// ---- Full Vault Load (requires session unlock) ----
-
-async function loadVaultDecrypted(password) {
-  const salt = loadSalt();
-  const vaultRaw = loadVaultRaw();
-  if (!salt || !vaultRaw) throw new Error('Dados ausentes.');
-  return decryptVaultAsync(vaultRaw, password, salt);
 }
 
 // ---- Sealed Backup Bundle ----
 // JSON value layout (everything after the single date key):
-//   [6 hex: len(vault)][vault_ct][6 hex: len(meta)][meta_ct][6 hex: len(fases)][fases_ct][salt][HMAC(64 hex)]
+//   legacy: [6 hex: len(vault)][vault_ct][6 hex: len(meta)][meta_ct]
+//           [6 hex: len(fases)][fases_ct][salt][HMAC(64 hex)]
+//   v2:     "v2:" [6 hex: PBKDF2 iterations] + the legacy layout above
 // Encrypted segments come first (as requested); the salt is public by design;
 // the HMAC is keyed by the export token living inside the encrypted vault.
+// Legacy backups used 600k iterations; the header lets future counts stay readable.
 
 function hexLenPrefix(length) {
   return length.toString(16).padStart(6, '0');
 }
 
+const MIN_KDF_ITERATIONS = 100_000; // reject crafted v2 headers that weaken the KDF
+
 function parseBackupBundle(value) {
+  if (typeof value !== 'string') throw new Error('bundle inválido');
+
+  let iterations = PBKDF2_ITERATIONS;
+  let body = value;
+  if (value.startsWith('v2:')) {
+    const hex = value.slice(3, 9);
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) throw new Error('versão inválida');
+    iterations = parseInt(hex, 16);
+    if (!Number.isInteger(iterations) || iterations < MIN_KDF_ITERATIONS) {
+      throw new Error('iterações inválidas');
+    }
+    body = value.slice(9);
+  }
+
   let pos = 0;
   const read = (n) => {
-    if (pos + n > value.length) throw new Error('bundle curto');
-    const s = value.slice(pos, pos + n);
+    if (pos + n > body.length) throw new Error('bundle curto');
+    const s = body.slice(pos, pos + n);
     pos += n;
     return s;
   };
@@ -291,7 +311,37 @@ function parseBackupBundle(value) {
   const salt = read(24);  // base64 of the 16-byte salt
   const hmac = read(64);  // hex HMAC-SHA256
 
-  return { vaultCt, metaCt, fasesCt, salt, hmac };
+  return { vaultCt, metaCt, fasesCt, salt, hmac, iterations };
+}
+
+// Rejects decryptable but malformed backups before they overwrite a working vault.
+function validateImportedData(meta, vault, fases) {
+  if (!meta || typeof meta !== 'object') throw new Error('Backup sem metadados válidos.');
+  if (typeof meta.phase0 !== 'string' || !meta.phase0.trim()) {
+    throw new Error('Backup com Fase 0 inválida.');
+  }
+  if (!Number.isInteger(meta.totalPhases) || meta.totalPhases < 4 || meta.totalPhases > 11) {
+    throw new Error('Backup com número de fases inválido.');
+  }
+  if (!Number.isInteger(meta.currentStep) || meta.currentStep < MIN_STEP || meta.currentStep > MAX_STEP) {
+    throw new Error('Backup com Step inválido.');
+  }
+  if (typeof meta.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(meta.createdAt)) {
+    throw new Error('Backup com data de criação inválida.');
+  }
+  if (!Array.isArray(fases) || fases.length !== meta.totalPhases - 2) {
+    throw new Error('Backup com fases intermediárias inconsistentes.');
+  }
+  if (!fases.every((fase) => typeof fase === 'string' && fase.trim())) {
+    throw new Error('Backup com fase intermediária vazia.');
+  }
+  if (!vault || typeof vault !== 'object') throw new Error('Backup sem cofre válido.');
+  if (!Array.isArray(vault.stepLog) || !Array.isArray(vault.successfulUnlockTimestamps)) {
+    throw new Error('Backup com histórico inválido.');
+  }
+  if (typeof vault.exportToken !== 'string' || !vault.exportToken) {
+    throw new Error('Backup sem token de exportação.');
+  }
 }
 
 // ---- Export (requires an unlocked session: sessionPassword + sessionVault) ----
@@ -302,19 +352,24 @@ async function exportBackup() {
     throw new Error('Desbloqueie o cofre para exportar.');
   }
 
+  const iterations =
+    Number.isInteger(meta.kdfIterations) && meta.kdfIterations >= MIN_KDF_ITERATIONS
+      ? meta.kdfIterations
+      : PBKDF2_ITERATIONS;
   const dataKey = meta.createdAt; // day the vault was created (stable key)
   const metaSaltB64 = await deriveMetaSaltB64(dataKey);
 
-  const metaCt = await encryptVaultAsync(meta, sessionPassword, metaSaltB64);
+  const metaCt = await encryptVaultAsync(meta, sessionPassword, metaSaltB64, iterations);
 
   const obfRaw = loadPhasesObfRaw();
   const fases = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
-  const fasesCt = await encryptVaultAsync(fases, sessionPassword, metaSaltB64);
+  const fasesCt = await encryptVaultAsync(fases, sessionPassword, metaSaltB64, iterations);
 
   const vaultCt = loadVaultRaw(); // exact current ciphertext (matches meta.integrity)
   const salt = loadSalt();
 
   const content =
+    'v2:' + hexLenPrefix(iterations) +
     hexLenPrefix(vaultCt.length) + vaultCt +
     hexLenPrefix(metaCt.length) + metaCt +
     hexLenPrefix(fasesCt.length) + fasesCt +
@@ -334,18 +389,20 @@ async function importBackup(value, dataKey, password) {
   } catch {
     throw new Error('Formato de backup inválido ou incompatível.');
   }
-  const { vaultCt, metaCt, fasesCt, salt, hmac } = segments;
+  const { vaultCt, metaCt, fasesCt, salt, hmac, iterations } = segments;
 
   const metaSaltB64 = await deriveMetaSaltB64(dataKey);
 
   let meta, vault, fases;
   try {
-    meta = await decryptVaultAsync(metaCt, password, metaSaltB64);
-    vault = await decryptVaultAsync(vaultCt, password, salt);
-    fases = await decryptVaultAsync(fasesCt, password, metaSaltB64);
+    meta = await decryptVaultAsync(metaCt, password, metaSaltB64, iterations);
+    vault = await decryptVaultAsync(vaultCt, password, salt, iterations);
+    fases = await decryptVaultAsync(fasesCt, password, metaSaltB64, iterations);
   } catch {
     throw new Error('Senha incorreta ou arquivo corrompido.');
   }
+
+  validateImportedData(meta, vault, fases);
 
   // Tamper-evident check: the export token is only obtainable by decrypting
   // the vault — a dumped localStorage cannot re-forge the HMAC.
@@ -360,6 +417,9 @@ async function importBackup(value, dataKey, password) {
   // Phase reveal progress (maxUnlockedPhase) is session-scoped, never stored
   // across sessions — a fresh import must start fully locked, the same state
   // a page reload produces (see main.js reset-on-load).
+  meta.version = 2;
+  meta.kdfIterations = iterations;
+  if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
   meta.maxUnlockedPhase = 0;
   await persistVault(meta, {
     phasesObf: obfuscate(JSON.stringify(fases)),

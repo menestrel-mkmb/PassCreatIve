@@ -3,14 +3,25 @@
 
 // ---- Confirm Modal ----
 
+// A second concurrent confirm would add a second pair of listeners and resolve
+// twice (the old double-click bug). One modal at a time.
+let _confirmOpen = false;
+
 function showConfirm(title, body) {
   return new Promise((resolve) => {
+    if (_confirmOpen) {
+      resolve(false);
+      return;
+    }
+    _confirmOpen = true;
+
     const backdrop = document.getElementById('modal-confirm');
     document.getElementById('modal-confirm-title').textContent = title;
     document.getElementById('modal-confirm-body').textContent = body;
     backdrop.classList.add('modal-backdrop--visible');
 
     const cleanup = () => {
+      _confirmOpen = false;
       backdrop.classList.remove('modal-backdrop--visible');
       document.getElementById('modal-confirm-cancel').removeEventListener('click', onCancel);
       document.getElementById('modal-confirm-ok').removeEventListener('click', onOk);

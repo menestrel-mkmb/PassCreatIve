@@ -1,0 +1,134 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createApp } = require('./helpers');
+
+const FILES = [
+  'storage.js',
+  'crypto.js',
+  'similarity.js',
+  'schedule.js',
+  'services.js',
+  'services-unlock.js',
+];
+
+function baseMeta(overrides = {}) {
+  return {
+    version: 2,
+    kdfIterations: 750_000,
+    phase0: 'história',
+    totalPhases: 4,
+    currentStep: 0,
+    lastStepChangeDate: '2026-10-29',
+    createdAt: '2026-10-01',
+    maxUnlockedPhase: 0,
+    consecutiveFailures: 0,
+    lastAttemptDate: null,
+    attemptLog: [],
+    ...overrides,
+  };
+}
+
+function seedVault(app, meta, intermediates) {
+  app.store.set('app:meta', JSON.stringify(meta));
+  app.store.set('app:salt', 'c2FsdA==');
+  app.store.set('app:vault', 'Y3Q=');
+  app.store.set(
+    'app:phases_obf',
+    app.sandbox.obfuscate(JSON.stringify(intermediates))
+  );
+}
+
+test('a valid password is decrypted even when an earlier phase ties the last one', async () => {
+  const app = createApp(FILES);
+  // Audit case: password and both phases all score 76.9%; the earlier phase
+  // wins the tie. The old code refused to decrypt and locked the vault out.
+  seedVault(app, baseMeta(), ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']);
+
+  const calls = [];
+  app.sandbox.decryptVaultAsync = async (...args) => {
+    calls.push(args);
+    throw new Error('wrong password');
+  };
+
+  const result = await app.sandbox.attemptCombined('MinhaSenha123');
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1], 'MinhaSenha123');
+  assert.equal(calls[0][3], 750_000);
+  assert.equal(result.success, false);
+  assert.equal(result.close, true); // recognized as a near match, still no unlock
+});
+
+test('a failed password attempt is persisted in meta and survives a reload', async () => {
+  const app = createApp(FILES);
+  seedVault(app, baseMeta(), ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']);
+  app.sandbox.decryptVaultAsync = async () => {
+    throw new Error('wrong password');
+  };
+
+  await app.sandbox.attemptCombined('zzzzzzzzzzzz');
+
+  const saved = JSON.parse(app.store.get('app:meta'));
+  assert.equal(saved.attemptLog.length, 1);
+  assert.equal(saved.attemptLog[0].mode, 'unlock');
+  assert.equal(saved.attemptLog[0].success, false);
+  assert.equal(saved.consecutiveFailures, 1);
+  assert.equal(saved.lastAttemptDate, app.sandbox.todayStr());
+});
+
+test('the final-password cap only engages after the last intermediate', async () => {
+  const app = createApp(FILES);
+  seedVault(app, baseMeta(), ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']);
+  app.sandbox.decryptVaultAsync = async () => {
+    throw new Error('wrong password');
+  };
+
+  const result = await app.sandbox.attemptCombined('zzzzzzzzzzzz');
+
+  assert.equal(result.remaining, 9);
+  assert.equal(result.capped, false);
+});
+
+test('applyUnlockSuccess returns the vault and merges the attempt log once', async () => {
+  const app = createApp(FILES);
+  app.store.set('app:salt', 'c2FsdA==');
+
+  const encryptArgs = [];
+  app.sandbox.encryptVaultAsync = async (...args) => {
+    encryptArgs.push(args);
+    return 'new-ciphertext';
+  };
+  const persisted = [];
+  app.sandbox.persistVault = async (meta, writes) => {
+    persisted.push({ meta, writes });
+  };
+
+  const meta = baseMeta({
+    consecutiveFailures: 1,
+    attemptLog: [{ date: '2026-10-29', mode: 'unlock', success: false }],
+  });
+  const vault = {
+    stepLog: [{ date: '2026-10-01', mode: 'unlock', success: true, newStep: 1 }],
+    successfulUnlockTimestamps: [],
+    exportToken: 'token',
+  };
+
+  const result = await app.sandbox.applyUnlockSuccess(vault, 'pw', meta, ['a', 'b']);
+
+  assert.equal(result.vault, vault);
+  assert.equal(meta.attemptLog.length, 0);
+  assert.equal(vault.stepLog.length, 3); // existing + success + merged failure
+  assert.equal(encryptArgs[0][3], 750_000);
+  assert.equal(persisted.length, 1);
+  assert.equal(persisted[0].writes.vaultRaw, 'new-ciphertext');
+});
+
+test('the attempt log is bounded', () => {
+  const app = createApp(['services.js']);
+  const meta = {};
+  for (let i = 0; i < 60; i++) app.sandbox.pushMetaLog(meta, { i });
+
+  assert.equal(meta.attemptLog.length, 50);
+  assert.equal(meta.attemptLog[0].i, 10);
+  assert.equal(meta.attemptLog[49].i, 59);
+});

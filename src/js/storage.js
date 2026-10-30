@@ -20,6 +20,12 @@ function loadMeta() {
   }
 }
 
+// True when any of the four vault keys exists. Distinguishes a fresh install
+// (nothing to lose) from an orphaned or corrupt vault whose meta is unreadable.
+function hasAnyVaultData() {
+  return Object.values(KEYS).some((key) => localStorage.getItem(key) !== null);
+}
+
 // Serialized save chain: saves run one after another so concurrent calls never
 // interleave hash computation with setItem (stale meta could otherwise win).
 let _metaSaveChain = Promise.resolve();

@@ -14,7 +14,7 @@ A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado e
 
 | Chave | Estrutura | Proteção | Descrição |
 | :--- | :--- | :--- | :--- |
-| **`app:meta`** | `{ persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas e o hash `integrity` (SHA-256) que autentica as outras chaves. |
+| **`app:meta`** | `{ version, kdfIterations, persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, attemptLog, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas, o log limitado de tentativas (`attemptLog`, sem o texto digitado) e o hash `integrity` (SHA-256) que detecta corrupção das outras chaves. |
 | **`app:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
 | **`app:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
 | **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
@@ -115,12 +115,13 @@ Para permitir a migração segura do cofre entre navegadores ou dispositivos, a 
 - **Pré-requisito para Exposição:** os botões de "Exportar" e "Importar" do dashboard só aparecem após um desbloqueio bem-sucedido na sessão (a senha é necessária para selar/liberar o backup). A tela de criação oferece "Importar" direto, para um computador/navegador novo, sem precisar criar um cofre primeiro.
 - **Formato do Backup:** um arquivo `.json` com **uma única chave** — a data de criação do cofre (`meta.createdAt`) — cujo valor é uma **string opaca** com segmentos criptografados no início e prefixos de comprimento (6 hex) para o parse:
 
-  `[len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
+  `v2:[6 hex: iterações PBKDF2][len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
 
+  - **Cabeçalho v2:** backups gerados antes desta versão não têm o prefixo `v2:` e usam 600.000 iterações. O cabeçalho mantém o backup legível se o custo do PBKDF2 mudar no futuro; o valor entra no HMAC, então não pode ser adulterado sem invalidar o arquivo.
   - **vault:** criptografado com `PBKDF2(senha, salt_original)` (AES-GCM), como no formato local.
   - **meta e fases:** criptografados com `PBKDF2(senha, metaSalt)`, onde `metaSalt = SHA-256("passcreative:meta:" + data)`. A data que chaveia o JSON funciona como um **segundo salt** — e fica **autenticada pela criptografia**: alterar a data muda o salt e o arquivo não decripta.
   - **HMAC:** `HMAC-SHA256(exportToken, conteúdo)`, onde `exportToken` é um valor **aleatório** gerado na criação e guardado **dentro do vault criptografado** — só é obtido decriptando com a senha. Qualquer alteração/mistura de segmentos invalida a importação.
-- **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha + HMAC, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). Senha errada, data adulterada ou HMAC divergente → importação recusada.
+- **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha, formato, HMAC e a consistência das fases, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). Senha errada, data adulterada, HMAC divergente ou dados com forma inválida → importação recusada.
 - **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é verificado no primeiro carregamento; qualquer alteração **invalida o cofre** (tela de criação com aviso; nada é apagado automaticamente).
 - **Justificativa:** o dump do localStorage sozinho **não permite replicar um export válido** — sem a senha não há como selar meta/fases (chave derivada da data) nem recomputar o HMAC (o token só existe após decriptar o vault). A extração offline do ciphertext do vault para brute-force permanece possível — inerente ao modelo zero-knowledge (a senha final nunca é armazenada).
 
@@ -136,7 +137,7 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 3.  **Painel de Ajuda (Feedback):**
     - Ao errar a senha, informa que a tentativa não foi reconhecida (as fases intermediárias **nunca** são reveladas por tentativa errada — apenas por treino de ≥ 80% ou pela desistência).
     - Ao acertar, exibe todas as fases de 0 a N-1.
-4.  **Histórico:** Tabela com logs de tentativas (data, modo utilizado, similaridade e se houve mudança de Step).
+4.  **Histórico:** Tabela com logs de tentativas (data, modo utilizado, similaridade e se houve mudança de Step). Tentativas — inclusive falhas — ficam em `meta.attemptLog` (limitado a 50) e são fundidas no cofre criptografado no próximo desbloqueio.
 5.  **Ações Avançadas:** Botões de "Exportar", "Importar" e "Excluir Cofre" (exclusão exige a digitação exata da Fase 0 como confirmação).
 
 ---

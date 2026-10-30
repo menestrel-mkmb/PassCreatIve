@@ -1,6 +1,23 @@
 // === UI EVENTS MODULE ===
 // All event handlers and the main attach function.
 
+// One top-level async action at a time: a double-click must never run a reveal,
+// delete, import or attempt twice. Nested calls (e.g. attempt → delete) stay
+// allowed because only the event bindings are serialized.
+let uiActionBusy = false;
+
+function serializeAction(handler) {
+  return async (event) => {
+    if (uiActionBusy) return;
+    uiActionBusy = true;
+    try {
+      return await handler(event);
+    } finally {
+      uiActionBusy = false;
+    }
+  };
+}
+
 // ---- Event: Setup Form Submit ----
 
 // Marks the phase input row that failed validation so the user can see at a
@@ -50,8 +67,16 @@ async function handleSetupSubmit(e) {
   }
 
   try {
+    if (hasAnyVaultData()) {
+      const confirmed = await showConfirm(
+        'Substituir cofre existente?',
+        'Já existe um cofre (ou dados corrompidos) neste navegador. Criar um novo apagará todos os dados atuais. Continuar?'
+      );
+      if (!confirmed) return;
+    }
     showLoading();
     await createVault(phases[0], phases);
+    corruptedVault = false;
     hideLoading();
     showToast('Cofre criado com sucesso!', 'success');
     renderApp();
@@ -90,13 +115,9 @@ async function handleAttempt() {
     if (result.success) {
       sessionUnlocked = true;
       sessionPassword = input;
-
-      // Load decrypted vault for history
-      try {
-        sessionVault = await loadVaultDecrypted(input);
-      } catch {
-        sessionVault = { stepLog: [], successfulUnlockTimestamps: [] };
-      }
+      // The vault was already decrypted and re-encrypted by applyUnlockSuccess;
+      // reusing it avoids a second PBKDF2 derivation and keeps exportToken.
+      sessionVault = result.vault;
 
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
@@ -218,7 +239,6 @@ async function performImport(file) {
     sessionVault = null;
     sessionAttemptCount = 0;
     capStartCount = null;
-    window._sessionLog = [];
 
     showToast('Cofre importado com sucesso! Faça o desbloqueio para continuar.', 'success');
     renderApp();
@@ -230,10 +250,10 @@ async function performImport(file) {
 // ---- Event: Import on the Setup screen (fresh computer / new browser) ----
 
 async function handleSetupImport(file) {
-  if (loadMeta()) {
+  if (hasAnyVaultData()) {
     const confirmed = await showConfirm(
       'Importar Cofre',
-      'Já existe um cofre salvo. Importar substituirá TODOS os dados atuais por este backup. Continuar?'
+      'Já existe um cofre salvo (ou dados corrompidos). Importar substituirá TODOS os dados atuais por este backup. Continuar?'
     );
     if (!confirmed) return;
   }
@@ -275,7 +295,6 @@ async function handleDelete() {
   sessionVault = null;
   sessionAttemptCount = 0;
   capStartCount = null;
-  window._sessionLog = [];
 
   showToast('Cofre excluído com sucesso.', 'info');
   renderApp();
@@ -345,7 +364,6 @@ async function handleRelock() {
   sessionVault = null;
   sessionAttemptCount = 0; // fresh attempt pool for the new locked session
   capStartCount = null;
-  window._sessionLog = [];
 
   showToast('Sessão bloqueada. Fases bloqueadas novamente.', 'info');
   renderApp();
@@ -355,7 +373,7 @@ async function handleRelock() {
 
 function attachEventHandlers() {
   // Setup form
-  document.getElementById('setup-form').addEventListener('submit', handleSetupSubmit);
+  document.getElementById('setup-form').addEventListener('submit', serializeAction(handleSetupSubmit));
 
   // Phase count change → regenerate fields (preserving typed values)
   const countInput = document.getElementById('setup-phase-count');
@@ -370,35 +388,35 @@ function attachEventHandlers() {
   countInput.addEventListener('input', generatePhaseFields);
 
   // Import on the setup screen
-  document.getElementById('import-file-input-setup').addEventListener('change', (e) => {
+  document.getElementById('import-file-input-setup').addEventListener('change', serializeAction(async (e) => {
     const file = e.target.files[0];
-    if (file) handleSetupImport(file);
+    if (file) await handleSetupImport(file);
     e.target.value = ''; // reset so same file can be re-selected
-  });
+  }));
 
   // Unified attempt button
-  document.getElementById('btn-attempt').addEventListener('click', handleAttempt);
-  document.getElementById('attempt-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') handleAttempt();
-  });
+  document.getElementById('btn-attempt').addEventListener('click', serializeAction(handleAttempt));
+  document.getElementById('attempt-input').addEventListener('keydown', serializeAction((e) => {
+    if (e.key === 'Enter') return handleAttempt();
+  }));
 
   // Export
-  document.getElementById('btn-export').addEventListener('click', handleExport);
+  document.getElementById('btn-export').addEventListener('click', serializeAction(handleExport));
 
   // Import
-  document.getElementById('import-file-input').addEventListener('change', (e) => {
+  document.getElementById('import-file-input').addEventListener('change', serializeAction(async (e) => {
     const file = e.target.files[0];
-    if (file) handleImport(file);
+    if (file) await handleImport(file);
     e.target.value = ''; // reset so same file can be re-selected
-  });
+  }));
 
   // Delete
-  document.getElementById('btn-delete').addEventListener('click', handleDelete);
-  document.getElementById('btn-delete-surrender').addEventListener('click', handleDelete);
+  document.getElementById('btn-delete').addEventListener('click', serializeAction(handleDelete));
+  document.getElementById('btn-delete-surrender').addEventListener('click', serializeAction(handleDelete));
 
   // Surrender
-  document.getElementById('btn-surrender').addEventListener('click', handleSurrender);
+  document.getElementById('btn-surrender').addEventListener('click', serializeAction(handleSurrender));
 
   // Re-lock (unlocked session → locked session)
-  document.getElementById('btn-relock').addEventListener('click', handleRelock);
+  document.getElementById('btn-relock').addEventListener('click', serializeAction(handleRelock));
 }

@@ -22,13 +22,17 @@ function phaseError(phaseIndex, message) {
   return err;
 }
 
-// ---- Session log helper (kept in memory until a successful unlock persists it) ----
+// ---- Attempt log (bounded, plaintext meta; merged into the vault on unlock) ----
+// Meta is not encrypted, so entries must stay non-sensitive: date, mode,
+// similarity and step data only — never the typed input.
+const MAX_ATTEMPT_LOG = 50;
 
-function pushSessionLog(entry) {
-  if (typeof _sessionLog === 'undefined') {
-    window._sessionLog = [];
+function pushMetaLog(meta, entry) {
+  if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
+  meta.attemptLog.push(entry);
+  if (meta.attemptLog.length > MAX_ATTEMPT_LOG) {
+    meta.attemptLog.splice(0, meta.attemptLog.length - MAX_ATTEMPT_LOG);
   }
-  window._sessionLog.push(entry);
 }
 
 // ---- Remaining attempts ----
@@ -131,6 +135,8 @@ async function createVault(persona, phases) {
   // Create meta
   const today = todayStr();
   const meta = {
+    version: 2,
+    kdfIterations: PBKDF2_ITERATIONS,
     persona,
     phase0,
     totalPhases,
@@ -140,6 +146,7 @@ async function createVault(persona, phases) {
     maxUnlockedPhase: 0,
     consecutiveFailures: 0,
     lastAttemptDate: null,
+    attemptLog: [],
   };
 
   // Create vault (exportToken lives inside the encrypted vault: it only
@@ -151,7 +158,7 @@ async function createVault(persona, phases) {
   };
 
   // Encrypt vault with final phase (worker-backed, falls back to main thread)
-  const vaultEncrypted = await encryptVaultAsync(vault, final, salt);
+  const vaultEncrypted = await encryptVaultAsync(vault, final, salt, meta.kdfIterations);
 
   // Persist order matters: phases/salt/vault BEFORE meta, because
   // meta.integrity hashes the stored values of the other three keys.
@@ -190,15 +197,17 @@ async function revealIntermediatePhases() {
     shouldRecommendDelete = true;
   }
 
-  // Await the save so the UI re-renders with the revealed phases immediately.
-  await saveMeta(meta);
-
-  pushSessionLog({
+  // Record the surrender before saving so it survives a reload even if the
+  // user never unlocks again.
+  pushMetaLog(meta, {
     date: todayStr(),
     mode: 'surrender',
     success: false,
     attemptCount: sessionAttemptCount,
   });
+
+  // Await the save so the UI re-renders with the revealed phases immediately.
+  await saveMeta(meta);
 
   // Pool exhausted: stays at 0, no more attempts this session.
   sessionAttemptCount = MAX_ATTEMPTS_BEFORE_REVEAL;
