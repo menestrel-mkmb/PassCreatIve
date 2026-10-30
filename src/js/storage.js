@@ -25,10 +25,11 @@ function loadMeta() {
 let _metaSaveChain = Promise.resolve();
 
 function saveMeta(meta) {
-  _metaSaveChain = _metaSaveChain
-    .then(() => doSaveMeta(meta))
-    .catch(() => {});
-  return _metaSaveChain;
+  const save = _metaSaveChain.then(() => doSaveMeta(meta));
+  // Keep the chain fulfilled so one failed save does not poison the next one,
+  // but hand the real rejection back to the caller.
+  _metaSaveChain = save.catch(() => {});
+  return save;
 }
 
 async function doSaveMeta(meta) {
@@ -103,6 +104,41 @@ function loadVaultRaw() {
 
 function saveVaultRaw(b64) {
   localStorage.setItem(KEYS.VAULT, b64);
+}
+
+// ---- Full-vault write (all keys, rolled back on failure) ----
+// Phases/salt/vault are written before meta because meta.integrity hashes the
+// stored values. If any write fails, every key returns to its previous value so
+// a failed create/import/unlock never leaves a half-replaced vault.
+async function persistVault(meta, writes = {}) {
+  const snapshot = {
+    meta: localStorage.getItem(KEYS.META),
+    phases: localStorage.getItem(KEYS.PHASES_OBF),
+    salt: localStorage.getItem(KEYS.SALT),
+    vault: localStorage.getItem(KEYS.VAULT),
+  };
+  try {
+    if (writes.phasesObf !== undefined) savePhasesObfRaw(writes.phasesObf);
+    if (writes.salt !== undefined) saveSalt(writes.salt);
+    if (writes.vaultRaw !== undefined) saveVaultRaw(writes.vaultRaw);
+    await saveMeta(meta);
+  } catch (err) {
+    const restore = [
+      [KEYS.META, snapshot.meta],
+      [KEYS.PHASES_OBF, snapshot.phases],
+      [KEYS.SALT, snapshot.salt],
+      [KEYS.VAULT, snapshot.vault],
+    ];
+    for (const [key, value] of restore) {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch {
+        // storage itself is failing: keep restoring the other keys
+      }
+    }
+    throw err;
+  }
 }
 
 // ---- Clear all ----

@@ -4,13 +4,13 @@
 
 // ---- Unified Attempt (single input, no mode selector) ----
 // Every submission consumes one slot of the session attempt pool.
-// The app decides automatically what the input is:
+// The input is always tried as the final password first: a successful decrypt
+// is the only reliable proof. If decryption fails, the input falls back to
+// training:
 //   * strong match (>=80%) → release the matched intermediate AND every phase
 //     before it (already released phases stay released until reload/relock);
 //   * near match (75% to <80%) → phase recognized but stays blocked (no penalty);
-//   * fuzzy hit on the LAST intermediate (>=75%) → could be the final password → decrypt;
-//   * strong match (>80%) → worth a decrypt attempt;
-//   * no fuzzy hit → password attempt → decrypt.
+//   * no fuzzy hit → not recognized.
 // Once the last intermediate (N-2) is released, remaining attempts cap at
 // FINAL_ATTEMPTS_CAP. When the pool reaches 0 the user lost: surrender.
 
@@ -27,26 +27,20 @@ async function attemptCombined(input) {
 
   // Every attempt (training or password) consumes one slot.
   sessionAttemptCount++;
+  engageFinalCap(meta);
 
   const obfRaw = loadPhasesObfRaw();
   const intermediates = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
-  const lastInterIndex = intermediates.length - 1;
 
   const best = findBestMatch(input, intermediates);
-  const isLastInter = best.index === lastInterIndex;
 
-  const needsDecrypt =
-    best.ratio < SIMILARITY_THRESHOLD ||                  // no fuzzy hit → password attempt
-    (best.ratio >= SIMILARITY_THRESHOLD && isLastInter) || // last intermediate → maybe the password
-    best.ratio > SIMILARITY_RELEASE_THRESHOLD;             // strong match → worth decrypting
-
+  // Decryption is the only reliable proof: always try the input as the final
+  // password first, then fall back to training when it fails.
   let vault = null;
-  if (needsDecrypt) {
-    try {
-      vault = await decryptVaultAsync(vaultRaw, input, salt);
-    } catch {
-      vault = null;
-    }
+  try {
+    vault = await decryptVaultAsync(vaultRaw, input, salt);
+  } catch {
+    vault = null;
   }
 
   if (vault) {
@@ -62,6 +56,7 @@ async function attemptCombined(input) {
     if (newMax !== meta.maxUnlockedPhase) {
       meta.maxUnlockedPhase = newMax;
     }
+    engageFinalCap(meta);
     // Await the save: renderApp() reloads meta from storage right after this
     // promise resolves, so a fire-and-forget write would make the UI lag by one
     // attempt (phase unlocked in feedback but still shown blocked on the cards).
@@ -74,7 +69,7 @@ async function attemptCombined(input) {
       phaseMatched: best.index,
     });
 
-    const end = await finalizeAttempt(meta);
+    const end = await finalizeAttempt();
     return {
       success: false,
       training: true,
@@ -102,7 +97,7 @@ async function attemptCombined(input) {
       phaseMatched: best.index,
     });
 
-    const end = await finalizeAttempt(meta);
+    const end = await finalizeAttempt();
     return {
       success: false,
       training: false,
@@ -141,7 +136,7 @@ async function attemptCombined(input) {
 
   pushSessionLog({ date: today, mode: 'unlock', success: false });
 
-  const end = await finalizeAttempt(meta);
+  const end = await finalizeAttempt();
   if (end.surrendered) {
     return {
       success: false,
@@ -157,7 +152,7 @@ async function attemptCombined(input) {
   let stepDegraded = false;
   if (meta.consecutiveFailures >= 2) {
     const penalty = applyPenalty(meta);
-    saveMeta(meta);
+    await saveMeta(meta);
     stepDegraded = true;
     return {
       success: false,
@@ -187,8 +182,8 @@ async function attemptCombined(input) {
 
 // ---- Post-accounting: cap remaining attempts, surrender when pool hits 0 ----
 
-async function finalizeAttempt(meta) {
-  const { remaining, capped } = getRemainingAttempts(meta);
+async function finalizeAttempt() {
+  const { remaining, capped } = getRemainingAttempts();
   if (remaining > 0) {
     return { surrendered: false, remaining, capped };
   }
@@ -242,11 +237,10 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
     window._sessionLog = [];
   }
 
-  // Persist order matters: the vault ciphertext must be written BEFORE meta,
-  // because meta.integrity hashes the stored vault raw.
+  // The vault ciphertext is written before meta (meta.integrity hashes it);
+  // persistVault rolls both back if any write fails.
   const vaultEncrypted = await encryptVaultAsync(vault, password, loadSalt());
-  saveVaultRaw(vaultEncrypted);
-  await saveMeta(meta);
+  await persistVault(meta, { vaultRaw: vaultEncrypted });
 
   return {
     success: true,
@@ -367,10 +361,11 @@ async function importBackup(value, dataKey, password) {
   // across sessions — a fresh import must start fully locked, the same state
   // a page reload produces (see main.js reset-on-load).
   meta.maxUnlockedPhase = 0;
-  savePhasesObfRaw(obfuscate(JSON.stringify(fases)));
-  saveSalt(salt);
-  saveVaultRaw(vaultCt);
-  await saveMeta(meta);
+  await persistVault(meta, {
+    phasesObf: obfuscate(JSON.stringify(fases)),
+    salt,
+    vaultRaw: vaultCt,
+  });
 
   return meta;
 }

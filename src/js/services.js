@@ -33,23 +33,24 @@ function pushSessionLog(entry) {
 
 // ---- Remaining attempts ----
 // The pool starts at MAX_ATTEMPTS_BEFORE_REVEAL. Once the last intermediate
-// phase (N-2) has been released, the remaining pool is capped at FINAL_ATTEMPTS_CAP:
-// there is nothing left to train, only the final password remains.
+// phase (N-2) has been released, the remaining pool is capped at
+// FINAL_ATTEMPTS_CAP: there is nothing left to train, only the final password.
+// getRemainingAttempts is a pure read; engageFinalCap is the only place that
+// starts the cap, so rendering can never change session state.
 
-function getRemainingAttempts(meta) {
+function engageFinalCap(meta) {
   const lastReleased = !!(
     meta &&
     typeof meta.totalPhases === 'number' &&
     meta.totalPhases >= 2 &&
     meta.maxUnlockedPhase >= meta.totalPhases - 2
   );
-  // The moment the last intermediate (N-2) is released only the final password
-  // remains: freeze the budget at min(pool_restante, FINAL_ATTEMPTS_CAP) so the
-  // counter drops 3 → 2 → 1 → 0 with each guess instead of clamping a stale "3".
   if (lastReleased && capStartCount === null) {
     capStartCount = sessionAttemptCount;
   }
+}
 
+function getRemainingAttempts() {
   let remaining;
   if (capStartCount === null) {
     remaining = MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount;
@@ -60,7 +61,7 @@ function getRemainingAttempts(meta) {
     );
     remaining = capBudget - (sessionAttemptCount - capStartCount);
   }
-  return { remaining: Math.max(0, remaining), capped: lastReleased };
+  return { remaining: Math.max(0, remaining), capped: capStartCount !== null };
 }
 
 // ---- Create Vault ----
@@ -154,10 +155,12 @@ async function createVault(persona, phases) {
 
   // Persist order matters: phases/salt/vault BEFORE meta, because
   // meta.integrity hashes the stored values of the other three keys.
-  savePhasesObfRaw(obfuscated);
-  saveSalt(salt);
-  saveVaultRaw(vaultEncrypted);
-  await saveMeta(meta);
+  // persistVault rolls all keys back if any write fails.
+  await persistVault(meta, {
+    phasesObf: obfuscated,
+    salt,
+    vaultRaw: vaultEncrypted,
+  });
 
   return { meta, intermediates };
 }

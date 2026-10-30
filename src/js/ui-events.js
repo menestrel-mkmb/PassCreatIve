@@ -287,7 +287,7 @@ async function handleSurrender() {
   const meta = loadMeta();
   if (!meta || sessionUnlocked) return;
 
-  const { remaining } = getRemainingAttempts(meta);
+  const { remaining } = getRemainingAttempts();
   if (remaining <= 0) return;
 
   const confirmed = await showConfirm(
@@ -325,12 +325,19 @@ async function handleSurrender() {
 
 // ---- Event: Re-lock session (after unlock, without reloading) ----
 
-function handleRelock() {
+async function handleRelock() {
   // Re-lock obfuscates the phases again: only Fase 0 stays visible.
   const meta = loadMeta();
   if (meta) {
     meta.maxUnlockedPhase = 0;
-    saveMeta(meta);
+    try {
+      // Await the save: renderApp() reloads meta from storage, and unlocking
+      // the session must not leave every phase visible.
+      await saveMeta(meta);
+    } catch (err) {
+      showToast('Não foi possível bloquear a sessão: ' + err.message, 'error');
+      return;
+    }
   }
 
   sessionUnlocked = false;

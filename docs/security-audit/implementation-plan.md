@@ -12,16 +12,16 @@ Branch: `misc/security-audit`
 
 ## Phase 1 - Must fix
 
-- [ ] Always try to decrypt the final password before treating an input as training.
+- [x] Always try to decrypt the final password before treating an input as training.
   - Remove `needsDecrypt`; a failed decrypt is the only reason to fall back to training.
   - Update the README model (section 4).
   - Regression test: earlier phase at 76.9% and last intermediate at 76.9% still calls decrypt.
-- [ ] Await every `saveMeta` call that is followed by a render.
+- [x] Await every `saveMeta` call that is followed by a render.
   - Make `handleRelock` async and await the save.
   - Await the save after a step penalty.
   - Remove the cap side effect from `getRemainingAttempts`; engage the cap when the last intermediate is released.
   - Regression test: re-lock leaves `maxUnlockedPhase = 0` and the counter at 10.
-- [ ] Stop swallowing storage write errors.
+- [x] Stop swallowing storage write errors.
   - Keep the save chain alive but return the real rejection to the caller.
   - Create/import must not show success after a failed meta write.
   - Regression test: a throwing `localStorage.setItem` rejects `saveMeta`.

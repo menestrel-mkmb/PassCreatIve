@@ -96,7 +96,7 @@ function renderSurrenderArea() {
     return;
   }
 
-  const { remaining, capped } = getRemainingAttempts(meta);
+  const { remaining, capped } = getRemainingAttempts();
   const input = document.getElementById('attempt-input');
   const btn = document.getElementById('btn-attempt');
 

@@ -36,12 +36,12 @@ A arquitetura separa rigidamente o conteúdo da senha (Fases) do calendário de 
 O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediária (1 a N-2) no **campo único de input**. Não existe mais seletor de modo: o sistema decide automaticamente se a entrada é treino ou tentativa de senha final.
 
 1.  **Entrada:** Usuário digita uma tentativa no campo único (fase intermediária ou senha final).
-2.  **Processamento:** O sistema desofusca as fases intermediárias e calcula a **razão de similaridade de Levenshtein** entre o input e cada uma delas.
-3.  **Critério de Treino:**
+2.  **Processamento:** Toda entrada é testada **primeiro como senha final**: o sistema tenta derivar a chave PBKDF2 e descriptografar o `app:vault`. A descriptografia é a única prova confiável de acerto; se falhar, a entrada volta para o treino de fases.
+3.  **Critério de Treino (somente após falha na descriptografia):**
     - **Match forte (≥ 80%):** o sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente e a UI passa a exibir todas as fases da `0` até `maxUnlockedPhase`. **O Step permanece inalterado** (acertos de treino não geram penalidade).
     - **Match perto (75% a < 80%):** a fase é reconhecida, mas permanece bloqueada — sem revelação e **sem penalidade**; o usuário só avança quando a entrada chega a ≥ 80%.
-    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente ≥ 75% similar a ela na criação (seção 6), então pode ser ela; (c) nenhuma fase atinge **75%** (entrada irreconhecível → tratada como tentativa de senha).
-4.  **Critério de Falha:** Se a entrada for irreconhecível (abaixo de 75%) **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
+    - **Sem match (abaixo de 75%):** a entrada não é reconhecida como fase e não revela nada.
+4.  **Critério de Falha:** Se a descriptografia falhar **e** a entrada não atingir **75%** de similaridade com nenhuma fase, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
 5.  **Custo:** toda e qualquer tentativa (treino ou senha) consome 1 slot do pool de 10 da sessão — erro de digitação é erro, afinal o propósito é digitar senhas.
 
 ---
