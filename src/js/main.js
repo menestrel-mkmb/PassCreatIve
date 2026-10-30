@@ -66,6 +66,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Attach all event handlers
   attachEventHandlers();
 
+  // Another tab changed the vault: this tab's session is stale. Drop the
+  // unlocked session, fail closed on corruption and never inherit another
+  // tab's revealed phases into this tab's locked view.
+  window.addEventListener('storage', async (event) => {
+    if (event.key !== null && !Object.values(KEYS).includes(event.key)) return;
+
+    const current = loadMeta();
+    const intact = current ? await verifyVaultIntegrity() : false;
+    corruptedVault = current ? !intact : hasAnyVaultData();
+    sessionUnlocked = false;
+    sessionPassword = null;
+    sessionVault = null;
+    sessionAttemptCount = 0;
+    capStartCount = null;
+
+    if (intact && current.maxUnlockedPhase > 0) {
+      // Re-read right before writing: other storage events from the same
+      // foreign write may have been handled with an older meta snapshot.
+      const latest = loadMeta();
+      if (latest && latest.maxUnlockedPhase > 0) {
+        latest.maxUnlockedPhase = 0;
+        try {
+          await saveMeta(latest);
+        } catch {
+          corruptedVault = true;
+        }
+      }
+    }
+    renderApp();
+  });
+
   // Render the correct screen
   renderApp();
   

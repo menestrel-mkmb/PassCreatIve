@@ -72,22 +72,22 @@ Commit: `fix(security): correct schedule, recovery, history and backup handling`
 
 ## Phase 3 - Nice to have
 
-- [ ] Correct README claims.
+- [x] Correct README claims.
   - Call `integrity` a corruption check, not authentication.
   - Say the password is held in memory only while unlocked.
-- [ ] Derive the build lists from source.
+- [x] Derive the build lists from source.
   - Read script tags from `index.html` and imports from `styles.css`.
   - Remove the hardcoded JS/CSS lists.
-- [ ] Handle external storage changes.
+- [x] Handle external storage changes.
   - Add a `storage` listener that re-locks and re-renders.
-- [ ] Mark old plans as historical and document build/test.
+- [x] Mark old plans as historical and document build/test.
   - Add a header to `docs/Structure.md` and `docs/UXImprovement1.md`.
   - Fix the `main.js` path in `codebase_index.md`.
   - Add Build/Test sections to `README.md`.
-- [ ] Improve modal accessibility.
+- [x] Improve modal accessibility.
   - Remove the paste blockers on confirmation fields.
   - Add dialog roles, labels, Escape handling, focus trap, and focus restore.
-- [ ] Delete dead code and stale UI.
+- [x] Delete dead code and stale UI.
   - Remove `persona`, unused returns, the dead final-card branch, and `loadVaultDecrypted`.
   - Hide the header "Bloquear" button when there is no vault.
 

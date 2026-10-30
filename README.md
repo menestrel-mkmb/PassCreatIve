@@ -4,7 +4,7 @@
 A aplicação opera exclusivamente no lado do cliente, sem qualquer comunicação com servidores, garantindo a total soberania dos dados do usuário. O modelo de segurança é **híbrido e pragmático**, equilibrando a necessidade de treino cognitivo (que exige acesso a partes da senha) com a proteção dos dados sensíveis.
 
 - **Segurança em Camadas:** Os dados são divididos em três níveis de proteção: texto puro (não sensível), ofuscação leve (para impedir leitura casual) e criptografia forte (AES-GCM) para o histórico de desbloqueios.
-- **Chave Mestra:** A última fase (senha final) é a única chave capaz de descriptografar o cofre. Ela **nunca** é persistida em disco ou memória, sendo usada exclusivamente para derivar a chave criptográfica via PBKDF2.
+- **Chave Mestra:** A última fase (senha final) é a única chave capaz de descriptografar o cofre. Ela **nunca** é persistida em disco; fica em memória apenas durante uma sessão desbloqueada (para exibição e exportação) e é usada para derivar a chave criptográfica via PBKDF2.
 - **Isolamento Cognitivo:** As fases intermediárias (abreviações e substituições) servem como andaimes para a memorização, mas não concedem privilégios de avanço no calendário de repetição.
 
 ---
@@ -14,7 +14,7 @@ A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado e
 
 | Chave | Estrutura | Proteção | Descrição |
 | :--- | :--- | :--- | :--- |
-| **`app:meta`** | `{ version, kdfIterations, persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, attemptLog, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas, o log limitado de tentativas (`attemptLog`, sem o texto digitado) e o hash `integrity` (SHA-256) que detecta corrupção das outras chaves. |
+| **`app:meta`** | `{ version, kdfIterations, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, attemptLog, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas, o log limitado de tentativas (`attemptLog`, sem o texto digitado) e o hash `integrity` (SHA-256) que detecta corrupção das outras chaves. |
 | **`app:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
 | **`app:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
 | **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
@@ -122,7 +122,7 @@ Para permitir a migração segura do cofre entre navegadores ou dispositivos, a 
   - **meta e fases:** criptografados com `PBKDF2(senha, metaSalt)`, onde `metaSalt = SHA-256("passcreative:meta:" + data)`. A data que chaveia o JSON funciona como um **segundo salt** — e fica **autenticada pela criptografia**: alterar a data muda o salt e o arquivo não decripta.
   - **HMAC:** `HMAC-SHA256(exportToken, conteúdo)`, onde `exportToken` é um valor **aleatório** gerado na criação e guardado **dentro do vault criptografado** — só é obtido decriptando com a senha. Qualquer alteração/mistura de segmentos invalida a importação.
 - **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha, formato, HMAC e a consistência das fases, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). Senha errada, data adulterada, HMAC divergente ou dados com forma inválida → importação recusada.
-- **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é verificado no primeiro carregamento; qualquer alteração **invalida o cofre** (tela de criação com aviso; nada é apagado automaticamente).
+- **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é uma verificação de **corrupção**, não de autenticação — um editor local pode recalcular o hash. Cofres v2 exigem o campo (ausente = corrompido); apenas dados legados sem `version` recebem o hash automaticamente no primeiro carregamento. Nada é apagado automaticamente: a tela de criação mostra o aviso e permite importar um backup válido ou criar outro cofre.
 - **Justificativa:** o dump do localStorage sozinho **não permite replicar um export válido** — sem a senha não há como selar meta/fases (chave derivada da data) nem recomputar o HMAC (o token só existe após decriptar o vault). A extração offline do ciphertext do vault para brute-force permanece possível — inerente ao modelo zero-knowledge (a senha final nunca é armazenada).
 
 ---
@@ -173,3 +173,10 @@ Após acertar exatamente a senha final, a descriptografia do vault é bem-sucedi
 - **Dependências:** Nenhuma biblioteca externa. Utiliza APIs nativas: `crypto.subtle` (PBKDF2, AES-GCM), `TextEncoder`, `localStorage` e algoritmo de Levenshtein implementado inline.
 - **Performance:** O PBKDF2 é executado com 600.000 iterações em um **Web Worker** (Blob, com fallback para a thread principal), podendo levar até 1 segundo em dispositivos móveis — a interface permanece responsiva e o botão exibe "Verificando…" durante a operação.
 - **Estratégia de Cache:** Recomenda-se que o usuário adicione a página aos favoritos ou utilize o recurso "Salvar página como" para garantir a disponibilidade offline.
+
+---
+
+## 11. Build e Testes
+- **Build single-file:** `node scripts/build.js` (ou `npm run build`) gera `dist/index.html`.
+- **Testes:** `npm test` (Node 18+) usa o runner nativo `node --test`, sem dependências de runtime.
+- As listas de CSS e JS do build são lidas de `src/css/styles.css` e dos `<script>` de `src/index.html`; o build falha se algum arquivo de `src/js` ou `src/css` ficar sem referência.

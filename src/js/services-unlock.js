@@ -50,7 +50,7 @@ async function attemptCombined(input) {
 
   if (vault) {
     // ---- SUCCESS ----
-    return await applyUnlockSuccess(vault, input, meta, intermediates);
+    return await applyUnlockSuccess(vault, input, meta);
   }
 
   // ---- TRAINING: release the matched phase + every phase before it ----
@@ -196,7 +196,7 @@ async function finalizeAttempt() {
 
 // ---- Apply successful unlock (shared by the unified flow) ----
 
-async function applyUnlockSuccess(vault, password, meta, intermediates) {
+async function applyUnlockSuccess(vault, password, meta) {
   const today = todayStr();
 
   // Legacy vaults predate the stored KDF parameters: they used the 600k default.
@@ -255,8 +255,6 @@ async function applyUnlockSuccess(vault, password, meta, intermediates) {
     success: true,
     currentStep: meta.currentStep,
     advanced,
-    allPhases: [meta.phase0, ...intermediates, password],
-    maxUnlockedPhase: meta.maxUnlockedPhase,
     vault,
   };
 }

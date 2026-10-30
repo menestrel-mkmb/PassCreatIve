@@ -56,8 +56,9 @@ async function doSaveMeta(meta) {
 }
 
 // Verifies the stored integrity on first load. Returns true when the vault is
-// intact; adopts (computes + saves) when the field is missing so pre-refactor
-// vaults transition smoothly; returns false when the data was tampered with.
+// intact; returns false when the data was tampered with. Only pre-v2 vaults
+// (no version field) adopt a computed hash — v2 always stores it, so a missing
+// field there means the meta was edited.
 async function verifyVaultIntegrity() {
   const meta = loadMeta();
   if (!meta) return true;
@@ -73,6 +74,7 @@ async function verifyVaultIntegrity() {
     return false; // corrupted / adulterated
   }
   if (!stored) {
+    if (meta.version) return false;
     meta.integrity = hash;
     localStorage.setItem(KEYS.META, JSON.stringify(meta));
   }

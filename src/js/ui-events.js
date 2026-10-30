@@ -75,7 +75,7 @@ async function handleSetupSubmit(e) {
       if (!confirmed) return;
     }
     showLoading();
-    await createVault(phases[0], phases);
+    await createVault(phases);
     corruptedVault = false;
     hideLoading();
     showToast('Cofre criado com sucesso!', 'success');

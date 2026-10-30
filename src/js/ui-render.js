@@ -17,6 +17,7 @@ function renderApp() {
   if (!meta || corruptedVault) {
     setupScreen.classList.add('section--visible');
     dashboard.classList.remove('section--visible');
+    relockBtn.style.display = 'none';
     updateHeaderBadge(false);
     if (corruptionWarn) corruptionWarn.style.display = corruptedVault ? 'block' : 'none';
     return;
@@ -155,22 +156,14 @@ function renderPhases(meta) {
     `;
   }
 
-  // Final phase (N-1) — only if unlocked
-  if (unlockedUpTo >= finalIdx) {
-    html += `
-      <div class="phase-card phase-card--locked">
-        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">Faça o desbloqueio para ver</div>
-      </div>
-    `;
-  } else {
-    html += `
-      <div class="phase-card phase-card--locked">
-        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">Indisponível</div>
-      </div>
-    `;
-  }
+  // Final phase (N-1) — locked view never reaches it: maxUnlockedPhase tops out
+  // at the last intermediate (N-2).
+  html += `
+    <div class="phase-card phase-card--locked">
+      <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
+      <div class="phase-card__content">Indisponível</div>
+    </div>
+  `;
 
   container.innerHTML = html;
   countEl.textContent = `${Math.min(unlockedUpTo + 1, meta.totalPhases)} de ${meta.totalPhases} visíveis`;
@@ -299,16 +292,6 @@ function generatePhaseFields() {
   `;
 
   container.innerHTML = html;
-
-  // Block pasting into the confirmation field: the goal is to force the user
-  // to actually retype the final password (offline-first SPA, no issue).
-  const confirmInput = document.getElementById('setup-phase-confirm');
-  if (confirmInput) {
-    confirmInput.addEventListener('paste', (e) => {
-      e.preventDefault();
-      showToast('Colar não é permitido neste campo — digite a senha final novamente.', 'warning');
-    });
-  }
 
   // Restore preserved values (only fields that still exist keep their value)
   container.querySelectorAll('input, textarea').forEach((el) => {

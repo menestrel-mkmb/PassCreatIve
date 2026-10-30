@@ -70,7 +70,7 @@ function getRemainingAttempts() {
 
 // ---- Create Vault ----
 
-async function createVault(persona, phases) {
+async function createVault(phases) {
   // Validate: phases always include Fase 0 (story) plus the count the user
   // picked (3 to 10), so the array holds 4 to 11 entries.
   if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
@@ -137,7 +137,6 @@ async function createVault(persona, phases) {
   const meta = {
     version: 2,
     kdfIterations: PBKDF2_ITERATIONS,
-    persona,
     phase0,
     totalPhases,
     currentStep: 0,
@@ -168,8 +167,6 @@ async function createVault(persona, phases) {
     salt,
     vaultRaw: vaultEncrypted,
   });
-
-  return { meta, intermediates };
 }
 
 // ---- Reveal Intermediate Phases (surrender / max attempts) ----

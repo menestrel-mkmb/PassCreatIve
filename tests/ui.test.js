@@ -97,6 +97,14 @@ test('serializeAction ignores a second action while the first is running', async
 function modalDocument() {
   const elements = {};
   const listeners = {};
+
+  const modalStub = (backdropId) => ({
+    setAttribute() {},
+    querySelector: (selector) =>
+      selector === '.modal__title' ? elements[`${backdropId}-title`] || null : null,
+    querySelectorAll: () => [],
+  });
+
   for (const id of [
     'modal-confirm',
     'modal-confirm-title',
@@ -105,8 +113,10 @@ function modalDocument() {
     'modal-confirm-ok',
   ]) {
     elements[id] = {
+      id,
       classList: { add() {}, remove() {} },
       textContent: '',
+      querySelector: (selector) => (selector === '.modal' ? modalStub(id) : null),
       addEventListener: (type, fn) => {
         listeners[`${id}:${type}`] = fn;
       },
@@ -116,8 +126,12 @@ function modalDocument() {
     };
   }
   return {
-    document: { getElementById: (id) => elements[id] || null },
+    document: {
+      getElementById: (id) => elements[id] || null,
+      activeElement: null,
+    },
     click: (id) => listeners[`${id}:click`]?.(),
+    keydown: (id, event) => listeners[`${id}:keydown`]?.(event),
   };
 }
 
@@ -137,4 +151,14 @@ test('showConfirm ignores a second concurrent call', async () => {
   const third = app.sandbox.showConfirm('third', 'body');
   click('modal-confirm-cancel');
   assert.equal(await third, false);
+});
+
+test('showConfirm closes on Escape through the dialog helper', async () => {
+  const { document, keydown } = modalDocument();
+  const app = createApp(['ui-modals.js'], { document });
+
+  const pending = app.sandbox.showConfirm('escape', 'body');
+  keydown('modal-confirm', { key: 'Escape', preventDefault() {} });
+
+  assert.equal(await pending, false);
 });

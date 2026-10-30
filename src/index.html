@@ -19,7 +19,7 @@
 
   <!-- Generic Confirm Modal -->
   <div id="modal-confirm" class="modal-backdrop">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
       <h3 class="modal__title" id="modal-confirm-title">Confirmação</h3>
       <div class="modal__body" id="modal-confirm-body"></div>
       <div class="modal__actions">
@@ -31,11 +31,11 @@
 
   <!-- Password Prompt Modal (sealed backup import) -->
   <div id="modal-password" class="modal-backdrop">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-password-title">
       <h3 class="modal__title" id="modal-password-title">Senha do cofre</h3>
       <div class="modal__body" id="modal-password-body">Digite a senha final para continuar.</div>
       <input type="password" id="modal-password-input" class="input input--mono"
-             placeholder="Senha final…" autocomplete="off" spellcheck="false">
+             placeholder="Senha final…" aria-label="Senha final" autocomplete="off" spellcheck="false">
       <div class="modal__actions" style="margin-top:16px">
         <button class="btn btn--outline" id="modal-password-cancel">Cancelar</button>
         <button class="btn btn--primary" id="modal-password-ok">Importar</button>
@@ -45,8 +45,8 @@
 
   <!-- Delete Recommendation Modal -->
   <div id="modal-delete-recommend" class="modal-backdrop">
-    <div class="modal">
-      <h3 class="modal__title">Recomendação</h3>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-delete-recommend-title">
+      <h3 class="modal__title" id="modal-delete-recommend-title">Recomendação</h3>
       <div class="modal__body">
         Você voltou ao <strong>Step 0</strong> por falhas consecutivas.
         Isso pode indicar que a senha não está sendo memorizada. Considere
@@ -61,8 +61,8 @@
 
   <!-- Destroy Confirmation Modal (step 2 of delete: retype Fase 0) -->
   <div id="modal-destroy" class="modal-backdrop">
-    <div class="modal">
-      <h3 class="modal__title">Destruir Cofre</h3>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-destroy-title">
+      <h3 class="modal__title" id="modal-destroy-title">Destruir Cofre</h3>
       <div class="modal__body">
         <p style="margin:0 0 8px">
           Para remover o cofre, por favor, reinsira a frase da história para confirmar a ação:
@@ -70,7 +70,7 @@
         <strong id="modal-destroy-phase0" class="destroy-phrase"></strong>
       </div>
       <input type="text" id="modal-destroy-input" class="input input--mono"
-             placeholder="Reinsira a Fase 0 (história)…" autocomplete="off" spellcheck="false">
+             placeholder="Reinsira a Fase 0 (história)…" aria-label="Reinsira a Fase 0 (história)" autocomplete="off" spellcheck="false">
       <div class="modal__actions" style="margin-top:16px">
         <button class="btn btn--outline" id="modal-destroy-cancel">Cancelar</button>
         <button class="btn btn--danger" id="modal-destroy-ok">Destruir Cofre</button>

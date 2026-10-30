@@ -113,7 +113,7 @@ test('applyUnlockSuccess returns the vault and merges the attempt log once', asy
     exportToken: 'token',
   };
 
-  const result = await app.sandbox.applyUnlockSuccess(vault, 'pw', meta, ['a', 'b']);
+  const result = await app.sandbox.applyUnlockSuccess(vault, 'pw', meta);
 
   assert.equal(result.vault, vault);
   assert.equal(meta.attemptLog.length, 0);

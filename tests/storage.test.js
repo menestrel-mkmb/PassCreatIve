@@ -48,3 +48,43 @@ test('hasAnyVaultData detects an orphaned vault', () => {
   app.store.set('app:salt', 'leftover');
   assert.equal(app.sandbox.hasAnyVaultData(), true);
 });
+
+test('a v2 meta without an integrity hash is rejected', async () => {
+  const app = createApp(FILES);
+  app.store.set('app:meta', JSON.stringify({ version: 2, totalPhases: 4 }));
+  app.store.set('app:phases_obf', 'phases');
+  app.store.set('app:salt', 'salt');
+  app.store.set('app:vault', 'vault');
+
+  assert.equal(await app.sandbox.verifyVaultIntegrity(), false);
+  assert.equal(JSON.parse(app.store.get('app:meta')).integrity, undefined);
+});
+
+test('a legacy meta without the hash adopts it once', async () => {
+  const app = createApp(FILES);
+  app.store.set('app:meta', JSON.stringify({ totalPhases: 4 }));
+  app.store.set('app:phases_obf', 'phases');
+  app.store.set('app:salt', 'salt');
+  app.store.set('app:vault', 'vault');
+
+  assert.equal(await app.sandbox.verifyVaultIntegrity(), true);
+  const saved = JSON.parse(app.store.get('app:meta'));
+  assert.match(saved.integrity, /^[0-9a-f]{64}$/);
+  assert.equal(await app.sandbox.verifyVaultIntegrity(), true);
+});
+
+test('an edited v2 meta fails the integrity check', async () => {
+  const app = createApp(FILES);
+  app.store.set('app:phases_obf', 'phases');
+  app.store.set('app:salt', 'salt');
+  app.store.set('app:vault', 'vault');
+  await app.sandbox.saveMeta({ version: 2, totalPhases: 4 });
+
+  assert.equal(await app.sandbox.verifyVaultIntegrity(), true);
+
+  const meta = JSON.parse(app.store.get('app:meta'));
+  meta.totalPhases = 5;
+  app.store.set('app:meta', JSON.stringify(meta));
+
+  assert.equal(await app.sandbox.verifyVaultIntegrity(), false);
+});
