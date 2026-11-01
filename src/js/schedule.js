@@ -24,10 +24,31 @@ function getDaysRequired(currentStep) {
 }
 
 /**
- * Returns today's date as a YYYY-MM-DD string.
+ * Returns a date as a local YYYY-MM-DD string (never UTC: `toISOString` would
+ * shift the day for anyone west of Greenwich in the evening).
  */
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+function todayStr(now = new Date()) {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Whole days since the epoch for a local calendar date. Comparing these
+ * numbers avoids DST/millisecond rounding: a day is a day, not 23 or 25 hours.
+ */
+function dayNumber(date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+}
+
+/**
+ * True when `dateStr` is the calendar day before `now` (local time).
+ */
+function isYesterday(dateStr, now = new Date()) {
+  const date = parseDate(dateStr);
+  if (!date) return false;
+  return dayNumber(now) - dayNumber(date) === 1;
 }
 
 /**
@@ -44,7 +65,7 @@ function parseDate(str) {
  * Checks whether the user can advance to the next step.
  * Returns true if the required days have elapsed since `lastChangeDate`.
  */
-function canAdvance(currentStep, lastChangeDate) {
+function canAdvance(currentStep, lastChangeDate, now = new Date()) {
   if (currentStep >= MAX_STEP) return false;
   const required = getDaysRequired(currentStep);
   if (required === null) return false;
@@ -52,35 +73,26 @@ function canAdvance(currentStep, lastChangeDate) {
   const lastDate = parseDate(lastChangeDate);
   if (!lastDate) return true; // no previous date → allow
 
-  const today = new Date();
-  today.setHours(12, 0, 0, 0);
-
-  const diffMs = today.getTime() - lastDate.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-  return diffDays >= required;
+  return dayNumber(now) - dayNumber(lastDate) >= required;
 }
 
 /**
  * Returns the next date when the user can advance, or null if already available.
  */
-function getNextAdvanceDate(currentStep, lastChangeDate) {
+function getNextAdvanceDate(currentStep, lastChangeDate, now = new Date()) {
   if (currentStep >= MAX_STEP) return null;
 
   const required = getDaysRequired(currentStep);
   if (required === null) return null;
 
   const lastDate = parseDate(lastChangeDate);
-  if (!lastDate) return todayStr();
+  if (!lastDate) return todayStr(now);
 
   const next = new Date(lastDate);
   next.setDate(next.getDate() + required);
 
-  const today = new Date();
-  today.setHours(12, 0, 0, 0);
-
-  if (next <= today) return null; // already available
-  return next.toISOString().slice(0, 10);
+  if (dayNumber(next) <= dayNumber(now)) return null; // already available
+  return todayStr(next);
 }
 
 /**

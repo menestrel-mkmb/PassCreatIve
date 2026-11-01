@@ -112,36 +112,36 @@ function _getCryptoWorker() {
   }
 }
 
-function _cryptoCall(op, payload) {
+function _cryptoCall(op, payload, iterations = PBKDF2_ITERATIONS) {
   const worker = _getCryptoWorker();
   if (!worker) return Promise.reject(new Error('worker-unavailable'));
   return new Promise((resolve, reject) => {
     const id = ++_cryptoWorkerSeq;
     _cryptoWorkerPending.set(id, { resolve, reject });
-    worker.postMessage({ id, op, iterations: PBKDF2_ITERATIONS, ...payload });
+    worker.postMessage({ id, op, iterations, ...payload });
   });
 }
 
 // Async variants used by the service layer. On worker failure they transparently
 // fall back to the main-thread implementations in crypto.js.
 
-async function decryptVaultAsync(ciphertextB64, password, saltBase64) {
+async function decryptVaultAsync(ciphertextB64, password, saltBase64, iterations = PBKDF2_ITERATIONS) {
   try {
-    return await _cryptoCall('decrypt', { ciphertextB64, password, saltBase64 });
+    return await _cryptoCall('decrypt', { ciphertextB64, password, saltBase64 }, iterations);
   } catch (err) {
     if (_cryptoWorkerFailed || err.message === 'worker-unavailable') {
-      return decryptVault(ciphertextB64, password, saltBase64);
+      return decryptVault(ciphertextB64, password, saltBase64, iterations);
     }
     throw err; // real decryption failure (wrong password / tampered vault)
   }
 }
 
-async function encryptVaultAsync(vaultObj, password, saltBase64) {
+async function encryptVaultAsync(vaultObj, password, saltBase64, iterations = PBKDF2_ITERATIONS) {
   try {
-    return await _cryptoCall('encrypt', { vaultObj, password, saltBase64 });
+    return await _cryptoCall('encrypt', { vaultObj, password, saltBase64 }, iterations);
   } catch (err) {
     if (_cryptoWorkerFailed || err.message === 'worker-unavailable') {
-      return encryptVault(vaultObj, password, saltBase64);
+      return encryptVault(vaultObj, password, saltBase64, iterations);
     }
     throw err;
   }

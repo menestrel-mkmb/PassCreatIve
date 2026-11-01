@@ -34,30 +34,42 @@ function scrambleHeaderEffect() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Integrity check on first load: if the stored data was tampered with,
-  // the vault is marked as corrupted (nothing is deleted automatically —
-  // the user can import a valid backup or create a new vault).
-  const meta = loadMeta();
-  if (meta) {
-    const intact = await verifyVaultIntegrity();
-    corruptedVault = !intact;
-    if (intact && meta.maxUnlockedPhase > 0) {
-      // Any fresh page load starts fully locked: phase reveal progress is
-      // session-scoped, never persisted — only Fase 0 stays visible.
-      meta.maxUnlockedPhase = 0;
-      await saveMeta(meta);
-    }
-  }
+  // A reload always starts at the vault list: no vault is active until the
+  // user opens one, so no session state can leak between vaults.
+  activeVaultId = null;
+  currentScreen = 'list';
+  resetAttemptSession();
 
-  // Generate initial phase fields for setup form
+  // Generate initial phase fields for the setup form
   generatePhaseFields();
 
   // Attach all event handlers
   attachEventHandlers();
+
+  // Check every stored vault before painting the list. Corrupt vaults stay
+  // visible with a badge so the user can delete them or import a backup.
+  await refreshVaultIntegrity();
 
   // Render the correct screen
   renderApp();
   
   // Initialize header scramble effect
   scrambleHeaderEffect();
+
+  // Another tab changed the vaults: this tab's session is stale. Drop the
+  // active vault and return to the list, never inheriting another tab's
+  // revealed phases or unlocked session.
+  window.addEventListener('storage', async (event) => {
+    if (!isVaultStorageKey(event.key)) return;
+
+    activeVaultId = null;
+    currentScreen = 'list';
+    sessionUnlocked = false;
+    sessionPassword = null;
+    sessionVault = null;
+    resetAttemptSession();
+
+    await refreshVaultIntegrity();
+    renderApp();
+  });
 });

@@ -1,5 +1,7 @@
 # Plano de Implementação: Utilitário Offline de Treino de Senhas Fortes
 
+> **Documento histórico.** Plano original de implementação, mantido para contexto. Não descreve necessariamente o estado atual do código; consulte `README.md` e `docs/security-audit/`.
+
 ## Visão Geral da Estrutura
 
 O projeto será um único arquivo `index.html` contendo HTML, CSS embutido (`<style>`) e JavaScript embutido (`<script type="module">`). A organização interna do JS será modularizada via namespaces/comentários, já que não podemos usar ES modules com `<script type="module">` para arquivos separados.

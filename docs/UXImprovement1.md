@@ -1,5 +1,7 @@
 # Implementation Plan: UX Improvements for Password Setup
 
+> **Historical document.** Original implementation plan, kept for context. It does not necessarily describe the current code; see `README.md` and `docs/security-audit/`.
+
 ## Updated Objective
 Enhance the password creation workflow with better input handling, password visibility controls, and improved user experience (modularized for maintainability).
 

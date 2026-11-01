@@ -2,29 +2,64 @@
 // Render functions for the dashboard: steps, phases, history, setup fields.
 
 // ---- Render: App Shell ----
-// Locked:  Fases Visíveis + input único (tentativas)
-// Unlocked: Progresso do Calendário + fases colapsadas + histórico + avançadas
+// Three screens: the vault list, the setup form and the active vault
+// dashboard. Locked dashboard: Fases Visíveis + input único (tentativas).
+// Unlocked dashboard: Progresso do Calendário + fases colapsadas + histórico.
+
+function setScreenVisible(el, visible) {
+  if (!el) return;
+  if (visible) el.classList.add('section--visible');
+  else el.classList.remove('section--visible');
+}
 
 function renderApp() {
-  const meta = loadMeta();
+  const listScreen = document.getElementById('vault-list-screen');
   const setupScreen = document.getElementById('setup-screen');
   const dashboard = document.getElementById('dashboard');
   const lockedView = document.getElementById('locked-view');
   const unlockedView = document.getElementById('unlocked-view');
   const relockBtn = document.getElementById('btn-relock');
-  const corruptionWarn = document.getElementById('corruption-warning');
+  const backBtn = document.getElementById('btn-back-list');
+  const vaultNameEl = document.getElementById('header-vault-name');
 
-  if (!meta || corruptedVault) {
-    setupScreen.classList.add('section--visible');
-    dashboard.classList.remove('section--visible');
+  // An active vault without a readable meta can never be rendered safely.
+  if (currentScreen === 'dashboard' && (!activeVaultId || !loadMeta())) {
+    currentScreen = 'list';
+    activeVaultId = null;
+  }
+
+  if (currentScreen === 'list') {
+    activeVaultId = null;
+    setScreenVisible(listScreen, true);
+    setScreenVisible(setupScreen, false);
+    setScreenVisible(dashboard, false);
+    if (relockBtn) relockBtn.style.display = 'none';
+    if (backBtn) backBtn.style.display = 'none';
+    if (vaultNameEl) vaultNameEl.textContent = '';
     updateHeaderBadge(false);
-    if (corruptionWarn) corruptionWarn.style.display = corruptedVault ? 'block' : 'none';
+    renderVaultList();
     return;
   }
 
-  if (corruptionWarn) corruptionWarn.style.display = 'none';
-  setupScreen.classList.remove('section--visible');
-  dashboard.classList.add('section--visible');
+  if (currentScreen === 'setup') {
+    activeVaultId = null;
+    setScreenVisible(listScreen, false);
+    setScreenVisible(setupScreen, true);
+    setScreenVisible(dashboard, false);
+    if (relockBtn) relockBtn.style.display = 'none';
+    if (backBtn) backBtn.style.display = '';
+    if (vaultNameEl) vaultNameEl.textContent = '';
+    updateHeaderBadge(false);
+    generatePhaseFields();
+    return;
+  }
+
+  const meta = loadMeta();
+  setScreenVisible(listScreen, false);
+  setScreenVisible(setupScreen, false);
+  setScreenVisible(dashboard, true);
+  if (backBtn) backBtn.style.display = '';
+  if (vaultNameEl) vaultNameEl.textContent = meta.name || 'Cofre';
 
   if (sessionUnlocked) {
     lockedView.style.display = 'none';
@@ -41,9 +76,53 @@ function renderApp() {
   renderPhases(meta);
   renderHistory();
   renderSurrenderArea();
+}
 
-  // Generate setup phase fields (always keep them ready)
-  generatePhaseFields();
+// ---- Render: Vault List ----
+
+function renderVaultList() {
+  const container = document.getElementById('vault-list');
+  if (!container) return;
+
+  const vaults = listVaults();
+
+  if (vaults.length === 0) {
+    container.innerHTML = `
+      <div class="vault-list__empty">
+        <p>Nenhum cofre ainda. Crie o primeiro para começar a treinar sua senha.</p>
+        <button class="btn btn--primary" data-action="new">Criar meu primeiro cofre</button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = vaults.map(({ id, meta }) => {
+    const corrupt = !meta || vaultStatus.get(id) === false;
+    const name = meta && meta.name ? meta.name : 'Cofre corrompido';
+    const created = meta && meta.createdAt ? formatDate(meta.createdAt) : '—';
+    const step = meta && Number.isInteger(meta.currentStep) ? meta.currentStep : 0;
+    const statusBadge = corrupt
+      ? '<span class="vault-card__badge">Integridade comprometida</span>'
+      : '';
+
+    return `
+      <article class="vault-card ${corrupt ? 'vault-card--corrupt' : ''}"
+               data-vault-id="${escapeHtml(id)}">
+        <div class="vault-card__info">
+          <h3 class="vault-card__name">${escapeHtml(name)}</h3>
+          <p class="vault-card__meta">
+            ${corrupt ? 'Dados ilegíveis' : `Step ${step} de ${MAX_STEP}`}
+            · Criado em ${created}
+          </p>
+          ${statusBadge}
+        </div>
+        <div class="vault-card__actions">
+          ${corrupt ? '' : '<button class="btn btn--primary btn--sm" data-action="open">Abrir</button>'}
+          <button class="btn btn--outline btn--sm" data-action="delete">Excluir</button>
+        </div>
+      </article>
+    `;
+  }).join('');
 }
 
 // ---- Render: Step Progress ----
@@ -155,22 +234,14 @@ function renderPhases(meta) {
     `;
   }
 
-  // Final phase (N-1) — only if unlocked
-  if (unlockedUpTo >= finalIdx) {
-    html += `
-      <div class="phase-card phase-card--locked">
-        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">Faça o desbloqueio para ver</div>
-      </div>
-    `;
-  } else {
-    html += `
-      <div class="phase-card phase-card--locked">
-        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
-        <div class="phase-card__content">Indisponível</div>
-      </div>
-    `;
-  }
+  // Final phase (N-1) — locked view never reaches it: maxUnlockedPhase tops out
+  // at the last intermediate (N-2).
+  html += `
+    <div class="phase-card phase-card--locked">
+      <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
+      <div class="phase-card__content">Indisponível</div>
+    </div>
+  `;
 
   container.innerHTML = html;
   countEl.textContent = `${Math.min(unlockedUpTo + 1, meta.totalPhases)} de ${meta.totalPhases} visíveis`;
@@ -224,7 +295,7 @@ function renderHistory() {
         <td>${formatDate(entry.date)}</td>
         <td>${modeLabel}</td>
         <td><span class="feedback-badge ${resultClass}">${successIcon}</span></td>
-        <td>${detail}</td>
+        <td>${escapeHtml(detail)}</td>
       </tr>
     `;
   }).join('');
@@ -299,16 +370,6 @@ function generatePhaseFields() {
   `;
 
   container.innerHTML = html;
-
-  // Block pasting into the confirmation field: the goal is to force the user
-  // to actually retype the final password (offline-first SPA, no issue).
-  const confirmInput = document.getElementById('setup-phase-confirm');
-  if (confirmInput) {
-    confirmInput.addEventListener('paste', (e) => {
-      e.preventDefault();
-      showToast('Colar não é permitido neste campo — digite a senha final novamente.', 'warning');
-    });
-  }
 
   // Restore preserved values (only fields that still exist keep their value)
   container.querySelectorAll('input, textarea').forEach((el) => {

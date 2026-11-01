@@ -30,20 +30,25 @@ Após acertar exatamente a senha final, a descriptografia do vault é bem-sucedi
 A aplicação opera exclusivamente no lado do cliente, sem qualquer comunicação com servidores, garantindo a total soberania dos dados do usuário. O modelo de segurança é **híbrido e pragmático**, equilibrando a necessidade de treino cognitivo (que exige acesso a partes da senha) com a proteção dos dados sensíveis.
 
 - **Segurança em Camadas:** Os dados são divididos em três níveis de proteção: texto puro (não sensível), ofuscação leve (para impedir leitura casual) e criptografia forte (AES-GCM) para o histórico de desbloqueios.
-- **Chave Mestra:** A última fase (senha final) é a única chave capaz de descriptografar o cofre. Ela **nunca** é persistida em disco ou memória, sendo usada exclusivamente para derivar a chave criptográfica via PBKDF2.
+- **Chave Mestra:** A última fase (senha final) é a única chave capaz de descriptografar o cofre. Ela **nunca** é persistida em disco; fica em memória apenas durante uma sessão desbloqueada (para exibição e exportação) e é usada para derivar a chave criptográfica via PBKDF2.
 - **Isolamento Cognitivo:** As fases intermediárias (abreviações e substituições) servem como andaimes para a memorização, mas não concedem privilégios de avanço no calendário de repetição.
 
 ---
 
 ## 2. Persistência de Dados (LocalStorage)
-A aplicação utiliza exclusivamente o `localStorage` do navegador, organizado em quatro chaves ativas, cada uma com um propósito e nível de proteção específico:
+A aplicação utiliza exclusivamente o `localStorage` e suporta **múltiplos cofres independentes**. Cada cofre recebe um `id` de 16 caracteres hexadecimais na criação e ocupa quatro chaves namespaced:
 
 | Chave | Estrutura | Proteção | Descrição |
 | :--- | :--- | :--- | :--- |
-| **`app:meta`** | `{ persona, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, integrity }` | **Texto Puro** | Contém a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas e o hash `integrity` (SHA-256) que autentica as outras chaves. |
-| **`app:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
-| **`app:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
-| **`app:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
+| **`app:v:<id>:meta`** | `{ version, name, kdfIterations, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, attemptLog, integrity }` | **Texto Puro** | Contém o nome do cofre, a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas, o log limitado de tentativas (`attemptLog`, sem o texto digitado) e o hash `integrity` (SHA-256) que detecta corrupção das outras chaves. |
+| **`app:v:<id>:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
+| **`app:v:<id>:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
+| **`app:v:<id>:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
+
+- **Sem chave de índice:** a lista de cofres é derivada das chaves `app:v:*`. Dados órfãos aparecem como cofre corrompido em vez de desaparecerem.
+- **Um cofre ativo por vez:** `activeVaultId` fica somente em memória. Recarregar a página sempre volta para "Meus Cofres", e abrir/trocar de cofre reinicia o pool de tentativas e as fases reveladas.
+- **Histórico limitado:** `stepLog` e `successfulUnlockTimestamps` mantêm as últimas 500 entradas por cofre; `attemptLog` mantém as últimas 50. Isso limita o crescimento do `localStorage`.
+- **Capacidade:** a maioria dos navegadores oferece cerca de 5 MB por origem. O uso típico de 8 a 20 cofres fica na casa de centenas de KB a ~1 MB, com folga.
 
 ---
 
@@ -62,12 +67,12 @@ A arquitetura separa rigidamente o conteúdo da senha (Fases) do calendário de 
 O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediária (1 a N-2) no **campo único de input**. Não existe mais seletor de modo: o sistema decide automaticamente se a entrada é treino ou tentativa de senha final.
 
 1.  **Entrada:** Usuário digita uma tentativa no campo único (fase intermediária ou senha final).
-2.  **Processamento:** O sistema desofusca as fases intermediárias e calcula a **razão de similaridade de Levenshtein** entre o input e cada uma delas.
-3.  **Critério de Treino:**
+2.  **Processamento:** Toda entrada é testada **primeiro como senha final**: o sistema tenta derivar a chave PBKDF2 e descriptografar o `app:v:<id>:vault` do cofre ativo. A descriptografia é a única prova confiável de acerto; se falhar, a entrada volta para o treino de fases.
+3.  **Critério de Treino (somente após falha na descriptografia):**
     - **Match forte (≥ 80%):** o sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente e a UI passa a exibir todas as fases da `0` até `maxUnlockedPhase`. **O Step permanece inalterado** (acertos de treino não geram penalidade).
     - **Match perto (75% a < 80%):** a fase é reconhecida, mas permanece bloqueada — sem revelação e **sem penalidade**; o usuário só avança quando a entrada chega a ≥ 80%.
-    - **Exceções que também disparam tentativa de descriptografia:** (a) similaridade **> 80%** com qualquer fase; (b) a fase casada é a **última intermediária (N-2)** — a senha final é garantidamente ≥ 75% similar a ela na criação (seção 6), então pode ser ela; (c) nenhuma fase atinge **75%** (entrada irreconhecível → tratada como tentativa de senha).
-4.  **Critério de Falha:** Se a entrada for irreconhecível (abaixo de 75%) **e** a descriptografia falhar, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
+    - **Sem match (abaixo de 75%):** a entrada não é reconhecida como fase e não revela nada.
+4.  **Critério de Falha:** Se a descriptografia falhar **e** a entrada não atingir **75%** de similaridade com nenhuma fase, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
 5.  **Custo:** toda e qualquer tentativa (treino ou senha) consome 1 slot do pool de 10 da sessão — erro de digitação é erro, afinal o propósito é digitar senhas.
 
 ---
@@ -76,7 +81,7 @@ O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediá
 O avanço no calendário de repetição (Steps) é um evento **restrito e binário**, condicionado exclusivamente ao acerto exato da última fase (senha final).
 
 ### 5.1. Verificação da Senha
-- O sistema pega o input do usuário e tenta derivar a chave PBKDF2 (utilizando o `salt` armazenado) para descriptografar o `app:vault` com AES-GCM.
+- O sistema pega o input do usuário e tenta derivar a chave PBKDF2 (utilizando o `salt` armazenado) para descriptografar o `app:v:<id>:vault` com AES-GCM.
 - **Sucesso (Acerto):** A descriptografia ocorre sem exceções.
 - **Falha (Erro):** A descriptografia lança uma exceção (MAC ou padding inválido).
 - **Desempenho:** a derivação PBKDF2 (600k iterações) roda em um **Web Worker** (Blob, sem quebrar o single-file), mantendo a interface responsiva; em contextos restritos (ex.: `file://` sem suporte a worker), há fallback automático para a thread principal.
@@ -103,7 +108,7 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 6.  A UI exibe **todas as fases (0 a N-1)** para que o usuário veja o mapa mental completo.
 
 ### 5.4. Pool de Tentativas e Ações em Caso de Erro
-- **Pool de 10 tentativas por sessão:** toda e qualquer tentativa (treino ou senha) consome 1 slot. O pool reinicia ao recarregar a página ou após um desbloqueio bem-sucedido.
+- **Pool de 10 tentativas por sessão:** toda e qualquer tentativa (treino ou senha) consome 1 slot. O pool reinicia ao recarregar a página, ao abrir/voltar de um cofre ou após um desbloqueio bem-sucedido.
 - **Teto da senha final:** a partir do momento em que a última fase intermediária (`N-2`) é liberada (por treino ou por desistência), o pool restante é limitado a `min(tentativas_restantes, 3)` — só resta acertar a senha, não há mais o que treinar.
 - **Falha por pool esgotado:** quando o pool chega a **0**, o usuário **perdeu**: a UI revela todas as fases intermediárias, aplica `step - 1` (nunca abaixo de 0) e recomenda deletar o cofre se o Step for 0. As tentativas permanecem em 0 — não há mais tentativas nesta sessão (recarregar a página inicia uma nova sessão).
 
@@ -122,48 +127,58 @@ A matriz de avanço é fixa e baseada unicamente na data da última mudança de 
 ---
 
 ## 6. Fluxo de Criação do Cofre
-1.  Usuário define a quantidade de fases (3 a 10) e preenche todos os campos.
+1.  Usuário informa um **nome opcional** (padrão: `Cofre N`), define a quantidade de fases (3 a 10) e preenche todos os campos.
 2.  O sistema valida que a última fase (senha) foi digitada corretamente duas vezes.
 3.  **Validações de inferência** (o fluxo fuzzy de desbloqueio depende delas):
     - A senha final **não pode estar contida** em nenhuma fase anterior (fases são abreviações, não repetições).
     - A última fase intermediária (`N-2`) deve ter **≥ 75% de similaridade** com a senha final — é o que permite reconhecer "cheguei à última etapa" e disparar a tentativa de descriptografia.
-4.  Gera-se o `salt` aleatório.
+4.  Gera-se um `id` livre de 16 caracteres hexadecimais e o `salt` aleatório.
 5.  As fases intermediárias são ofuscadas (XOR + Base64).
-6.  Cria-se o objeto `vault` vazio (com `createdAt`).
+6.  Cria-se o objeto `vault` vazio (com `createdAt` e `exportToken`).
 7.  O `vault` é criptografado utilizando a derivação PBKDF2 da última fase.
-8.  Todos os dados são salvos nas respectivas chaves do `localStorage`.
+8.  Todos os dados são salvos em `app:v:<id>:meta|phases_obf|salt|vault`, e o cofre novo abre no dashboard bloqueado.
 
 ---
 
 ## 7. Funcionalidade de Importação e Exportação (Backup)
 Para permitir a migração segura do cofre entre navegadores ou dispositivos, a aplicação oferece rotinas de exportação e importação com um formato **selado e tamper-evident**.
 
-- **Pré-requisito para Exposição:** os botões de "Exportar" e "Importar" do dashboard só aparecem após um desbloqueio bem-sucedido na sessão (a senha é necessária para selar/liberar o backup). A tela de criação oferece "Importar" direto, para um computador/navegador novo, sem precisar criar um cofre primeiro.
-- **Formato do Backup:** um arquivo `.json` com **uma única chave** — a data de criação do cofre (`meta.createdAt`) — cujo valor é uma **string opaca** com segmentos criptografados no início e prefixos de comprimento (6 hex) para o parse:
+- **Pré-requisito para Exposição:** o botão "Exportar" do dashboard só aparece após um desbloqueio bem-sucedido na sessão (a senha é necessária para selar o backup). A importação fica na tela **"Meus Cofres"**, disponível sem abrir um cofre.
+- **Formato do Backup:** um arquivo `.json` com **uma única chave** — o `id` do cofre — cujo valor é uma **string opaca** com segmentos criptografados no início e prefixos de comprimento (6 hex) para o parse:
 
-  `[len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
+  `v2:[6 hex: iterações PBKDF2][len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
 
+  - **Cabeçalho v2:** backups gerados antes desta versão não têm o prefixo `v2:` e usam 600.000 iterações. O cabeçalho mantém o backup legível se o custo do PBKDF2 mudar no futuro; o valor entra no HMAC, então não pode ser adulterado sem invalidar o arquivo.
   - **vault:** criptografado com `PBKDF2(senha, salt_original)` (AES-GCM), como no formato local.
-  - **meta e fases:** criptografados com `PBKDF2(senha, metaSalt)`, onde `metaSalt = SHA-256("passcreative:meta:" + data)`. A data que chaveia o JSON funciona como um **segundo salt** — e fica **autenticada pela criptografia**: alterar a data muda o salt e o arquivo não decripta.
+  - **meta e fases:** criptografados com `PBKDF2(senha, metaSalt)`, onde `metaSalt = SHA-256("passcreative:meta:" + id)`. O `id` que chaveia o JSON funciona como um **segundo salt** — e fica **autenticado pela criptografia**: alterar a chave muda o salt e o arquivo não decripta.
   - **HMAC:** `HMAC-SHA256(exportToken, conteúdo)`, onde `exportToken` é um valor **aleatório** gerado na criação e guardado **dentro do vault criptografado** — só é obtido decriptando com a senha. Qualquer alteração/mistura de segmentos invalida a importação.
-- **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha + HMAC, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). Senha errada, data adulterada ou HMAC divergente → importação recusada.
-- **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é verificado no primeiro carregamento; qualquer alteração **invalida o cofre** (tela de criação com aviso; nada é apagado automaticamente).
-- **Justificativa:** o dump do localStorage sozinho **não permite replicar um export válido** — sem a senha não há como selar meta/fases (chave derivada da data) nem recomputar o HMAC (o token só existe após decriptar o vault). A extração offline do ciphertext do vault para brute-force permanece possível — inerente ao modelo zero-knowledge (a senha final nunca é armazenada).
+- **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha, formato, HMAC e a consistência das fases, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). A importação **sempre adiciona**, nunca sobrescreve:
+  - chave é um `id` válido e está livre → reutiliza o `id`;
+  - chave é um `id` ocupado → gera um `id` novo;
+  - chave é uma data (backup antigo) → gera um `id` novo;
+  - `meta.name` ausente → `"Cofre importado"`;
+  - `maxUnlockedPhase` sempre zerado.
+
+  Senha errada, `id` adulterado, HMAC divergente ou dados com forma inválida → importação recusada.
+- **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é uma verificação de **corrupção**, não de autenticação — um editor local pode recalcular o hash. Cofres v2 exigem o campo (ausente = corrompido); apenas dados legados sem `version` recebem o hash automaticamente no primeiro carregamento. Nada é apagado automaticamente: a lista mostra o badge "Integridade comprometida" e permite excluir aquele cofre ou importar um backup válido.
+- **Justificativa:** o dump do localStorage sozinho **não permite replicar um export válido** — sem a senha não há como selar meta/fases (chave derivada do id) nem recomputar o HMAC (o token só existe após decriptar o vault). A extração offline do ciphertext do vault para brute-force permanece possível — inerente ao modelo zero-knowledge (a senha final nunca é armazenada).
 
 ---
 
 ## 8. Interface do Usuário (UI)
-A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido em seções modais:
+A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido em três telas:
 
-1.  **Setup Screen:** Formulário dinâmico para criação do cofre.
-2.  **Dashboard Principal (visibilidade por estado):**
+1.  **Meus Cofres (lista):** tela inicial após qualquer reload. Mostra um card por cofre com nome, Step atual, data de criação e badge de integridade. Ações: **Novo Cofre**, **Importar (.json)**, **Abrir** e **Excluir**. Cofres corrompidos aparecem com badge e só podem ser excluídos.
+2.  **Setup Screen:** formulário dinâmico para criação do cofre, com nome opcional e as fases.
+3.  **Dashboard do cofre ativo (visibilidade por estado):**
     - **Bloqueado:** apenas as **Fases Visíveis** (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o **campo único de input** — sem seletor; o sistema detecta treino × senha final automaticamente. Contador de tentativas e botão "Desistir e revelar fases" visíveis.
-    - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/importar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão "🔒 Bloquear" no header rebloqueia a sessão sem recarregar a página.
-3.  **Painel de Ajuda (Feedback):**
+    - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão "🔒 Bloquear" no header rebloqueia a sessão sem recarregar a página.
+    - O header mostra o nome do cofre ativo e o botão **"← Cofres"**, que rebloqueia o cofre e volta para a lista.
+4.  **Painel de Ajuda (Feedback):**
     - Ao errar a senha, informa que a tentativa não foi reconhecida (as fases intermediárias **nunca** são reveladas por tentativa errada — apenas por treino de ≥ 80% ou pela desistência).
     - Ao acertar, exibe todas as fases de 0 a N-1.
-4.  **Histórico:** Tabela com logs de tentativas (data, modo utilizado, similaridade e se houve mudança de Step).
-5.  **Ações Avançadas:** Botões de "Exportar", "Importar" e "Excluir Cofre" (exclusão exige a digitação exata da Fase 0 como confirmação).
+5.  **Histórico:** Tabela com logs de tentativas (data, modo utilizado, similaridade e se houve mudança de Step). Tentativas — inclusive falhas — ficam em `meta.attemptLog` (limitado a 50) e são fundidas no cofre criptografado no próximo desbloqueio; o histórico persistido mantém as últimas 500 entradas por cofre.
+6.  **Ações Avançadas:** Botões de "Exportar Cofre" e "Excluir Cofre" (exclusão exige a digitação exata da Fase 0 como confirmação; cofres corrompidos usam uma confirmação simples).
 
 ---
 
@@ -172,3 +187,10 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 - **Dependências:** Nenhuma biblioteca externa. Utiliza APIs nativas: `crypto.subtle` (PBKDF2, AES-GCM), `TextEncoder`, `localStorage` e algoritmo de Levenshtein implementado inline.
 - **Performance:** O PBKDF2 é executado com 600.000 iterações em um **Web Worker** (Blob, com fallback para a thread principal), podendo levar até 1 segundo em dispositivos móveis — a interface permanece responsiva e o botão exibe "Verificando…" durante a operação.
 - **Estratégia de Cache:** Recomenda-se que o usuário adicione a página aos favoritos ou utilize o recurso "Salvar página como" para garantir a disponibilidade offline.
+
+---
+
+## 11. Build e Testes
+- **Build single-file:** `node scripts/build.js` (ou `npm run build`) gera `dist/index.html`.
+- **Testes:** `npm test` (Node 18+) usa o runner nativo `node --test`, sem dependências de runtime.
+- As listas de CSS e JS do build são lidas de `src/css/styles.css` e dos `<script>` de `src/index.html`; o build falha se algum arquivo de `src/js` ou `src/css` ficar sem referência.

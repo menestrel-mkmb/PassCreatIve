@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 /**
- * build.js — Concatenates all modular CSS/JS files into a single dist/index.html
+ * build.js — Concatenates the referenced CSS/JS into a single dist/index.html
  *
  * Usage: node scripts/build.js
  *
- * Reads:
- *   src/index.html   (HTML template)
- *   src/css/*.css     (all CSS files, concatenated in order)
- *   src/js/*.js       (all JS files, concatenated in order)
+ * Sources:
+ *   src/css/styles.css   (@import order defines the CSS bundle)
+ *   src/index.html       (<script src="js/..."> order defines the JS bundle)
  *
  * Output:
  *   dist/index.html   (monolithic, self-contained file)
@@ -19,33 +18,52 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
+const CSS_DIR = path.join(SRC, 'css');
+const JS_DIR = path.join(SRC, 'js');
 
-// ---- CSS files (order matters for cascade) ----
-const CSS_FILES = [
-  'variables.css',
-  'reset.css',
-  'layout.css',
-  'components.css',
-  'toast.css',
-  'modal.css',
-  'responsive.css',
-];
+// ---- Source-derived file lists ----
 
-// ---- JS files (order matters for dependencies) ----
-const JS_FILES = [
-  'storage.js',
-  'crypto.js',
-  'worker.js',
-  'similarity.js',
-  'schedule.js',
-  'services.js',
-  'services-unlock.js',
-  'ui-core.js',
-  'ui-modals.js',
-  'ui-render.js',
-  'ui-events.js',
-  'main.js',
-];
+function listFiles(dir, ext) {
+  return fs.readdirSync(dir).filter((file) => file.endsWith(ext)).sort();
+}
+
+// A file nobody references would be silently dropped from the bundle.
+function assertNoOrphans(dir, ext, referenced, sourceLabel) {
+  const orphans = listFiles(dir, ext).filter((file) => !referenced.includes(file));
+  if (orphans.length > 0) {
+    console.error(`  ✗ Not referenced by ${sourceLabel}: ${orphans.join(', ')}`);
+    process.exit(1);
+  }
+}
+
+function readCssList() {
+  const stylesPath = path.join(CSS_DIR, 'styles.css');
+  const source = fs.readFileSync(stylesPath, 'utf8');
+  const files = [...source.matchAll(/@import\s+['"]([^'"]+)['"]\s*;/g)].map((m) => m[1]);
+  if (files.length === 0) {
+    console.error(`  ✗ No @import found in ${stylesPath}`);
+    process.exit(1);
+  }
+  assertNoOrphans(
+    CSS_DIR,
+    '.css',
+    ['styles.css', ...files],
+    'styles.css'
+  );
+  return files;
+}
+
+function readJsList() {
+  const htmlPath = path.join(SRC, 'index.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const files = [...html.matchAll(/<script\s+src="js\/([^"]+)"><\/script>/g)].map((m) => m[1]);
+  if (files.length === 0) {
+    console.error(`  ✗ No <script src="js/..."> found in ${htmlPath}`);
+    process.exit(1);
+  }
+  assertNoOrphans(JS_DIR, '.js', files, 'index.html');
+  return files;
+}
 
 // ---- Read and concatenate ----
 
@@ -68,10 +86,10 @@ function readFiles(dir, filenames) {
 
 console.log('\n🔨 Building dist/index.html...\n');
 console.log('CSS:');
-const cssContent = readFiles(path.join(SRC, 'css'), CSS_FILES);
+const cssContent = readFiles(CSS_DIR, readCssList());
 
 console.log('\nJS:');
-const jsContent = readFiles(path.join(SRC, 'js'), JS_FILES);
+const jsContent = readFiles(JS_DIR, readJsList());
 
 // Read HTML template
 const htmlPath = path.join(SRC, 'index.html');

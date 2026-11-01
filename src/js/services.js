@@ -14,6 +14,25 @@ let sessionAttemptCount = 0;
 // remain — the counter actually decrements from that budget.
 let capStartCount = null;
 
+// Switching vaults starts a fresh session for the newly opened vault, the same
+// way a page reload does today.
+function resetAttemptSession() {
+  sessionAttemptCount = 0;
+  capStartCount = null;
+}
+
+function normalizeVaultName(name) {
+  const value = typeof name === 'string' ? name.trim() : '';
+  if (value.length > MAX_VAULT_NAME_LENGTH) {
+    const err = new Error(
+      `O nome do cofre deve ter no máximo ${MAX_VAULT_NAME_LENGTH} caracteres.`
+    );
+    err.field = 'name';
+    throw err;
+  }
+  return value;
+}
+
 // Throws an error that also carries the phase index, so the UI can highlight
 // the exact input that was rejected.
 function phaseError(phaseIndex, message) {
@@ -22,34 +41,39 @@ function phaseError(phaseIndex, message) {
   return err;
 }
 
-// ---- Session log helper (kept in memory until a successful unlock persists it) ----
+// ---- Attempt log (bounded, plaintext meta; merged into the vault on unlock) ----
+// Meta is not encrypted, so entries must stay non-sensitive: date, mode,
+// similarity and step data only — never the typed input.
+const MAX_ATTEMPT_LOG = 50;
 
-function pushSessionLog(entry) {
-  if (typeof _sessionLog === 'undefined') {
-    window._sessionLog = [];
+function pushMetaLog(meta, entry) {
+  if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
+  meta.attemptLog.push(entry);
+  if (meta.attemptLog.length > MAX_ATTEMPT_LOG) {
+    meta.attemptLog.splice(0, meta.attemptLog.length - MAX_ATTEMPT_LOG);
   }
-  window._sessionLog.push(entry);
 }
 
 // ---- Remaining attempts ----
 // The pool starts at MAX_ATTEMPTS_BEFORE_REVEAL. Once the last intermediate
-// phase (N-2) has been released, the remaining pool is capped at FINAL_ATTEMPTS_CAP:
-// there is nothing left to train, only the final password remains.
+// phase (N-2) has been released, the remaining pool is capped at
+// FINAL_ATTEMPTS_CAP: there is nothing left to train, only the final password.
+// getRemainingAttempts is a pure read; engageFinalCap is the only place that
+// starts the cap, so rendering can never change session state.
 
-function getRemainingAttempts(meta) {
+function engageFinalCap(meta) {
   const lastReleased = !!(
     meta &&
     typeof meta.totalPhases === 'number' &&
     meta.totalPhases >= 2 &&
     meta.maxUnlockedPhase >= meta.totalPhases - 2
   );
-  // The moment the last intermediate (N-2) is released only the final password
-  // remains: freeze the budget at min(pool_restante, FINAL_ATTEMPTS_CAP) so the
-  // counter drops 3 → 2 → 1 → 0 with each guess instead of clamping a stale "3".
   if (lastReleased && capStartCount === null) {
     capStartCount = sessionAttemptCount;
   }
+}
 
+function getRemainingAttempts() {
   let remaining;
   if (capStartCount === null) {
     remaining = MAX_ATTEMPTS_BEFORE_REVEAL - sessionAttemptCount;
@@ -60,17 +84,18 @@ function getRemainingAttempts(meta) {
     );
     remaining = capBudget - (sessionAttemptCount - capStartCount);
   }
-  return { remaining: Math.max(0, remaining), capped: lastReleased };
+  return { remaining: Math.max(0, remaining), capped: capStartCount !== null };
 }
 
 // ---- Create Vault ----
 
-async function createVault(persona, phases) {
+async function createVault(phases, name) {
   // Validate: phases always include Fase 0 (story) plus the count the user
   // picked (3 to 10), so the array holds 4 to 11 entries.
   if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
     throw new Error('O cofre precisa ter entre 3 e 10 fases além da Fase 0 (história).');
   }
+  const vaultName = normalizeVaultName(name) || `Cofre ${listVaultIds().length + 1}`;
   const lastPhase = phases[phases.length - 1];
   if (!lastPhase || lastPhase.trim().length === 0) {
     throw new Error('A última fase (senha final) não pode ser vazia.');
@@ -121,6 +146,9 @@ async function createVault(persona, phases) {
   const phase0 = phases[0];
   const intermediates = phases.slice(1, totalPhases - 1);
 
+  // Each vault is an independent set of four localStorage keys.
+  const id = generateVaultId();
+
   // Generate salt
   const salt = generateSalt();
 
@@ -130,7 +158,9 @@ async function createVault(persona, phases) {
   // Create meta
   const today = todayStr();
   const meta = {
-    persona,
+    version: 2,
+    name: vaultName,
+    kdfIterations: PBKDF2_ITERATIONS,
     phase0,
     totalPhases,
     currentStep: 0,
@@ -139,6 +169,7 @@ async function createVault(persona, phases) {
     maxUnlockedPhase: 0,
     consecutiveFailures: 0,
     lastAttemptDate: null,
+    attemptLog: [],
   };
 
   // Create vault (exportToken lives inside the encrypted vault: it only
@@ -150,16 +181,18 @@ async function createVault(persona, phases) {
   };
 
   // Encrypt vault with final phase (worker-backed, falls back to main thread)
-  const vaultEncrypted = await encryptVaultAsync(vault, final, salt);
+  const vaultEncrypted = await encryptVaultAsync(vault, final, salt, meta.kdfIterations);
 
   // Persist order matters: phases/salt/vault BEFORE meta, because
   // meta.integrity hashes the stored values of the other three keys.
-  savePhasesObfRaw(obfuscated);
-  saveSalt(salt);
-  saveVaultRaw(vaultEncrypted);
-  await saveMeta(meta);
+  // persistVault rolls all keys back if any write fails.
+  await persistVault(meta, {
+    phasesObf: obfuscated,
+    salt,
+    vaultRaw: vaultEncrypted,
+  }, id);
 
-  return { meta, intermediates };
+  return id;
 }
 
 // ---- Reveal Intermediate Phases (surrender / max attempts) ----
@@ -187,15 +220,17 @@ async function revealIntermediatePhases() {
     shouldRecommendDelete = true;
   }
 
-  // Await the save so the UI re-renders with the revealed phases immediately.
-  await saveMeta(meta);
-
-  pushSessionLog({
+  // Record the surrender before saving so it survives a reload even if the
+  // user never unlocks again.
+  pushMetaLog(meta, {
     date: todayStr(),
     mode: 'surrender',
     success: false,
     attemptCount: sessionAttemptCount,
   });
+
+  // Await the save so the UI re-renders with the revealed phases immediately.
+  await saveMeta(meta);
 
   // Pool exhausted: stays at 0, no more attempts this session.
   sessionAttemptCount = MAX_ATTEMPTS_BEFORE_REVEAL;
