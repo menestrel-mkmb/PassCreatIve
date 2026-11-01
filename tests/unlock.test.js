@@ -134,3 +134,47 @@ test('the attempt log is bounded', () => {
   assert.equal(meta.attemptLog[0].i, 10);
   assert.equal(meta.attemptLog[49].i, 59);
 });
+
+test('applyUnlockSuccess caps the encrypted history', async () => {
+  const app = createApp(FILES);
+  app.run("activeVaultId = 'v1'");
+  app.store.set('app:v:v1:salt', 'c2FsdA==');
+  app.sandbox.encryptVaultAsync = async () => 'ct';
+  app.sandbox.persistVault = async () => {};
+
+  const meta = baseMeta();
+  const vault = {
+    stepLog: Array.from({ length: 600 }, (_, i) => ({ i })),
+    successfulUnlockTimestamps: Array.from({ length: 600 }, (_, i) => `t${i}`),
+    exportToken: 'token',
+  };
+
+  await app.sandbox.applyUnlockSuccess(vault, 'pw', meta);
+
+  assert.equal(vault.stepLog.length, 500);
+  assert.equal(vault.successfulUnlockTimestamps.length, 500);
+  assert.equal(vault.stepLog[498].i, 599);
+  assert.equal(vault.stepLog[499].mode, 'unlock');
+});
+
+test('createVault stores a name and returns the new vault id', async () => {
+  const app = createApp(FILES);
+  app.sandbox.encryptVaultAsync = async () => 'ct';
+  const persisted = [];
+  app.sandbox.persistVault = async (meta, writes, id) => {
+    persisted.push({ meta, writes, id });
+  };
+
+  const id = await app.sandbox.createVault(
+    ['história', 'MS1', 'MinhaSenha12X', 'MinhaSenha123'],
+    'Trabalho'
+  );
+
+  assert.match(id, /^[0-9a-f]{16}$/);
+  assert.equal(persisted.length, 1);
+  assert.equal(persisted[0].id, id);
+  assert.equal(persisted[0].meta.name, 'Trabalho');
+  assert.equal(persisted[0].writes.vaultRaw, 'ct');
+  assert.ok(persisted[0].writes.salt);
+  assert.ok(persisted[0].writes.phasesObf);
+});

@@ -17,6 +17,11 @@
 // Phases are only released when the input matches them this strongly.
 const SIMILARITY_RELEASE_THRESHOLD = 0.80;
 
+// Keep the encrypted history bounded: every unlock can merge up to 50 training
+// entries, so an unbounded stepLog is the only part of a vault that grows
+// forever. 500 entries keep 20 vaults comfortably inside localStorage quota.
+const MAX_VAULT_LOG = 500;
+
 async function attemptCombined(input) {
   const meta = loadMeta();
   if (!meta) throw new Error('Nenhum cofre encontrado.');
@@ -241,6 +246,16 @@ async function applyUnlockSuccess(vault, password, meta) {
   }
   meta.attemptLog = [];
 
+  if (vault.stepLog.length > MAX_VAULT_LOG) {
+    vault.stepLog.splice(0, vault.stepLog.length - MAX_VAULT_LOG);
+  }
+  if (vault.successfulUnlockTimestamps.length > MAX_VAULT_LOG) {
+    vault.successfulUnlockTimestamps.splice(
+      0,
+      vault.successfulUnlockTimestamps.length - MAX_VAULT_LOG
+    );
+  }
+
   // The vault ciphertext is written before meta (meta.integrity hashes it);
   // persistVault rolls both back if any write fails.
   const vaultEncrypted = await encryptVaultAsync(
@@ -318,6 +333,15 @@ function validateImportedData(meta, vault, fases) {
   if (typeof meta.phase0 !== 'string' || !meta.phase0.trim()) {
     throw new Error('Backup com Fase 0 inválida.');
   }
+  if (meta.name !== undefined) {
+    if (
+      typeof meta.name !== 'string' ||
+      !meta.name.trim() ||
+      meta.name.trim().length > MAX_VAULT_NAME_LENGTH
+    ) {
+      throw new Error('Backup com nome de cofre inválido.');
+    }
+  }
   if (!Number.isInteger(meta.totalPhases) || meta.totalPhases < 4 || meta.totalPhases > 11) {
     throw new Error('Backup com número de fases inválido.');
   }
@@ -346,7 +370,7 @@ function validateImportedData(meta, vault, fases) {
 
 async function exportBackup() {
   const meta = loadMeta();
-  if (!meta || !sessionUnlocked || !sessionPassword || !sessionVault) {
+  if (!meta || !activeVaultId || !sessionUnlocked || !sessionPassword || !sessionVault) {
     throw new Error('Desbloqueie o cofre para exportar.');
   }
 
@@ -354,7 +378,9 @@ async function exportBackup() {
     Number.isInteger(meta.kdfIterations) && meta.kdfIterations >= MIN_KDF_ITERATIONS
       ? meta.kdfIterations
       : PBKDF2_ITERATIONS;
-  const dataKey = meta.createdAt; // day the vault was created (stable key)
+  // The vault id keys the JSON and doubles as the second salt for meta/fases.
+  // Changing it invalidates the encryption, so it is authenticated by design.
+  const dataKey = activeVaultId;
   const metaSaltB64 = await deriveMetaSaltB64(dataKey);
 
   const metaCt = await encryptVaultAsync(meta, sessionPassword, metaSaltB64, iterations);
@@ -375,10 +401,22 @@ async function exportBackup() {
 
   const hmac = await hmacSha256Hex(sessionVault.exportToken, content);
 
-  return { dataKey, json: { [dataKey]: content + hmac } };
+  return {
+    dataKey,
+    createdAt: meta.createdAt,
+    json: { [dataKey]: content + hmac },
+  };
 }
 
-// ---- Import (password required: meta/fases are sealed with the date-derived salt) ----
+// ---- Import (password required: meta/fases are sealed with the data key) ----
+
+// New backups carry the vault id as the JSON key. Reuse it when it is free so
+// restoring a deleted vault keeps its identity; otherwise generate a new id and
+// never overwrite an existing vault.
+function resolveImportId(dataKey) {
+  if (VAULT_ID_PATTERN.test(dataKey) && !vaultExists(dataKey)) return dataKey;
+  return generateVaultId();
+}
 
 async function importBackup(value, dataKey, password) {
   let segments;
@@ -414,16 +452,18 @@ async function importBackup(value, dataKey, password) {
   // vault reusing the exact ciphertext from the bundle — same key material).
   // Phase reveal progress (maxUnlockedPhase) is session-scoped, never stored
   // across sessions — a fresh import must start fully locked, the same state
-  // a page reload produces (see main.js reset-on-load).
+  // a page reload produces.
+  const id = resolveImportId(dataKey);
   meta.version = 2;
   meta.kdfIterations = iterations;
+  meta.name = meta.name ? meta.name.trim() : 'Cofre importado';
   if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
   meta.maxUnlockedPhase = 0;
   await persistVault(meta, {
     phasesObf: obfuscate(JSON.stringify(fases)),
     salt,
     vaultRaw: vaultCt,
-  });
+  }, id);
 
-  return meta;
+  return { id, meta };
 }

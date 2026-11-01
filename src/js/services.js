@@ -14,6 +14,23 @@ let sessionAttemptCount = 0;
 // remain — the counter actually decrements from that budget.
 let capStartCount = null;
 
+// Switching vaults starts a fresh session for the newly opened vault, the same
+// way a page reload does today.
+function resetAttemptSession() {
+  sessionAttemptCount = 0;
+  capStartCount = null;
+}
+
+function normalizeVaultName(name) {
+  const value = typeof name === 'string' ? name.trim() : '';
+  if (value.length > MAX_VAULT_NAME_LENGTH) {
+    throw new Error(
+      `O nome do cofre deve ter no máximo ${MAX_VAULT_NAME_LENGTH} caracteres.`
+    );
+  }
+  return value;
+}
+
 // Throws an error that also carries the phase index, so the UI can highlight
 // the exact input that was rejected.
 function phaseError(phaseIndex, message) {
@@ -70,12 +87,13 @@ function getRemainingAttempts() {
 
 // ---- Create Vault ----
 
-async function createVault(phases) {
+async function createVault(phases, name) {
   // Validate: phases always include Fase 0 (story) plus the count the user
   // picked (3 to 10), so the array holds 4 to 11 entries.
   if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
     throw new Error('O cofre precisa ter entre 3 e 10 fases além da Fase 0 (história).');
   }
+  const vaultName = normalizeVaultName(name) || `Cofre ${listVaultIds().length + 1}`;
   const lastPhase = phases[phases.length - 1];
   if (!lastPhase || lastPhase.trim().length === 0) {
     throw new Error('A última fase (senha final) não pode ser vazia.');
@@ -126,6 +144,9 @@ async function createVault(phases) {
   const phase0 = phases[0];
   const intermediates = phases.slice(1, totalPhases - 1);
 
+  // Each vault is an independent set of four localStorage keys.
+  const id = generateVaultId();
+
   // Generate salt
   const salt = generateSalt();
 
@@ -136,6 +157,7 @@ async function createVault(phases) {
   const today = todayStr();
   const meta = {
     version: 2,
+    name: vaultName,
     kdfIterations: PBKDF2_ITERATIONS,
     phase0,
     totalPhases,
@@ -166,7 +188,9 @@ async function createVault(phases) {
     phasesObf: obfuscated,
     salt,
     vaultRaw: vaultEncrypted,
-  });
+  }, id);
+
+  return id;
 }
 
 // ---- Reveal Intermediate Phases (surrender / max attempts) ----
