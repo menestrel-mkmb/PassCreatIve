@@ -5,7 +5,20 @@
 let sessionUnlocked = false;
 let sessionPassword = null;   // only held in memory during unlocked session
 let sessionVault = null;      // decrypted vault data
-let corruptedVault = false;   // set when the stored data fails the integrity check
+let currentScreen = 'list';   // 'list' | 'setup' | 'dashboard'
+const vaultStatus = new Map(); // vault id -> integrity result
+
+// Verifies every vault shown in the list. Corrupt vaults stay visible with a
+// badge so the user can delete them or import a valid backup.
+async function refreshVaultIntegrity() {
+  const ids = listVaultIds();
+  for (const id of ids) {
+    vaultStatus.set(id, await verifyVaultIntegrity(id));
+  }
+  for (const id of [...vaultStatus.keys()]) {
+    if (!ids.includes(id)) vaultStatus.delete(id);
+  }
+}
 
 // ---- Toast ----
 
@@ -69,7 +82,9 @@ function formatPercent(ratio) {
 
 function updateHeaderBadge(unlocked) {
   const badge = document.getElementById('header-badge');
-  if (!loadMeta()) {
+  if (!badge) return;
+  const meta = currentScreen === 'dashboard' && activeVaultId ? loadMeta() : null;
+  if (!meta) {
     badge.style.display = 'none';
     return;
   }
@@ -88,9 +103,9 @@ function updateHeaderBadge(unlocked) {
 function renderSurrenderArea() {
   const area = document.getElementById('surrender-area');
   const counter = document.getElementById('attempt-counter');
-  const meta = loadMeta();
+  const meta = currentScreen === 'dashboard' && activeVaultId ? loadMeta() : null;
 
-  // Show only when locked and there's a cofre
+  // Show only on the dashboard, locked, with an active vault
   if (!meta || sessionUnlocked) {
     area.style.display = 'none';
     return;

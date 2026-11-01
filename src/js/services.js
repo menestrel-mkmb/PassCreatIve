@@ -24,9 +24,11 @@ function resetAttemptSession() {
 function normalizeVaultName(name) {
   const value = typeof name === 'string' ? name.trim() : '';
   if (value.length > MAX_VAULT_NAME_LENGTH) {
-    throw new Error(
+    const err = new Error(
       `O nome do cofre deve ter no máximo ${MAX_VAULT_NAME_LENGTH} caracteres.`
     );
+    err.field = 'name';
+    throw err;
   }
   return value;
 }
