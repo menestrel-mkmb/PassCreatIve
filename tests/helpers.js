@@ -12,9 +12,13 @@ function createApp(files, extraGlobals = {}) {
   let failMetaWrite = false;
 
   const localStorage = {
+    get length() {
+      return store.size;
+    },
+    key: (index) => [...store.keys()][index] ?? null,
     getItem: (key) => (store.has(key) ? store.get(key) : null),
     setItem: (key, value) => {
-      if (failMetaWrite && key === 'app:meta') throw new Error('quota exceeded');
+      if (failMetaWrite && key.endsWith(':meta')) throw new Error('quota exceeded');
       store.set(key, String(value));
     },
     removeItem: (key) => store.delete(key),

@@ -28,12 +28,13 @@ function baseMeta(overrides = {}) {
   };
 }
 
-function seedVault(app, meta, intermediates) {
-  app.store.set('app:meta', JSON.stringify(meta));
-  app.store.set('app:salt', 'c2FsdA==');
-  app.store.set('app:vault', 'Y3Q=');
+function seedVault(app, meta, intermediates, id = 'v1') {
+  app.run(`activeVaultId = ${JSON.stringify(id)}`);
+  app.store.set(`app:v:${id}:meta`, JSON.stringify(meta));
+  app.store.set(`app:v:${id}:salt`, 'c2FsdA==');
+  app.store.set(`app:v:${id}:vault`, 'Y3Q=');
   app.store.set(
-    'app:phases_obf',
+    `app:v:${id}:phases_obf`,
     app.sandbox.obfuscate(JSON.stringify(intermediates))
   );
 }
@@ -68,7 +69,7 @@ test('a failed password attempt is persisted in meta and survives a reload', asy
 
   await app.sandbox.attemptCombined('zzzzzzzzzzzz');
 
-  const saved = JSON.parse(app.store.get('app:meta'));
+  const saved = JSON.parse(app.store.get('app:v:v1:meta'));
   assert.equal(saved.attemptLog.length, 1);
   assert.equal(saved.attemptLog[0].mode, 'unlock');
   assert.equal(saved.attemptLog[0].success, false);
@@ -91,7 +92,8 @@ test('the final-password cap only engages after the last intermediate', async ()
 
 test('applyUnlockSuccess returns the vault and merges the attempt log once', async () => {
   const app = createApp(FILES);
-  app.store.set('app:salt', 'c2FsdA==');
+  app.run("activeVaultId = 'v1'");
+  app.store.set('app:v:v1:salt', 'c2FsdA==');
 
   const encryptArgs = [];
   app.sandbox.encryptVaultAsync = async (...args) => {
