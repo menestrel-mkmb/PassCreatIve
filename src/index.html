@@ -6,7 +6,19 @@
   <title>PassCreatIve</title>
   <meta name="description" content="Treino de memória para senhas com criptografia local, sem servidor.">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#2E3440">
+  <meta name="theme-color" content="#2E3440" id="meta-theme-color">
+  <script>
+    // Resolve the stored theme before the first paint (no FOUC).
+    (function () {
+      var pref = 'system';
+      try { pref = localStorage.getItem('app:theme') || 'system'; } catch (e) {}
+      if (pref !== 'light' && pref !== 'dark') pref = 'system';
+      var light = pref === 'light' || (pref === 'system' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -311,6 +323,7 @@
   <script src="js/schedule.js"></script>
   <script src="js/services.js"></script>
   <script src="js/services-unlock.js"></script>
+  <script src="js/theme.js"></script>
   <script src="js/ui-core.js"></script>
   <script src="js/ui-modals.js"></script>
   <script src="js/ui-render.js"></script>

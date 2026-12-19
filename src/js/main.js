@@ -34,6 +34,9 @@ function scrambleHeaderEffect() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // Apply the stored theme preference; the inline head boot already painted it.
+  if (typeof initTheme === 'function') initTheme();
+
   // A reload always starts at the vault list: no vault is active until the
   // user opens one, so no session state can leak between vaults.
   activeVaultId = null;

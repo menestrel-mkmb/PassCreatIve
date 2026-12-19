@@ -17,7 +17,7 @@ const css = Object.fromEntries(
 );
 const allCss = cssFiles.map((file) => css[file]).join('\n');
 const html = read('src/index.html');
-const js = ['src/js/ui-core.js', 'src/js/ui-render.js', 'src/js/ui-events.js']
+const js = ['src/js/ui-core.js', 'src/js/ui-render.js', 'src/js/ui-events.js', 'src/js/theme.js']
   .map(read)
   .join('\n');
 
@@ -187,7 +187,16 @@ test('theme, typography, focus and motion rules are present', () => {
   assert.match(token('font-sans'), /system-ui/);
   assert.match(token('font-mono'), /ui-monospace/);
   assert.match(html, /<meta name="color-scheme" content="dark light">/);
-  assert.match(html, /<meta name="theme-color" content="#2E3440">/);
+  assert.match(html, /<meta name="theme-color" content="#2E3440" id="meta-theme-color">/);
+  assert.ok(
+    html.indexOf("localStorage.getItem('app:theme')") < html.indexOf('<link rel="stylesheet"'),
+    'head theme boot must run before the stylesheet'
+  );
+  assert.ok(
+    html.indexOf('src="js/theme.js"') > 0 &&
+      html.indexOf('src="js/theme.js"') < html.indexOf('src="js/main.js"'),
+    'theme.js must load before main.js'
+  );
   assert.match(allCss, /:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--accent\)[^}]*outline-offset:\s*3px/s);
 
   assert.doesNotMatch(allCss, /outline\s*:\s*(none|0)/);
