@@ -301,7 +301,7 @@ test('document semantics, labels and live regions are wired', () => {
   assert.match(html, /id="loading-overlay"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(html, /<button type="button" id="btn-import-list"/);
   assert.match(html, /<input type="file" id="import-file-input-list"[^>]* hidden>/);
-  assert.match(html, /<label class="u-visually-hidden" for="attempt-input">/);
+  assert.match(html, /<label class="u-visually-hidden" for="attempt-input" data-i18n="dashboard\.attemptInputLabel">/);
   assert.doesNotMatch(html, /tabindex="-1"/);
   assert.match(js, /<label class="phase-input-row__number" for="setup-phase-\$\{i\}">/);
   assert.match(js, /for="setup-phase-confirm"/);
