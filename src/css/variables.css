@@ -48,3 +48,38 @@
   /* App layout */
   --max-width: 680px;
 }
+
+/* Light theme — Snow Storm surfaces; Frost/Aurora darkened for AA */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces — Snow Storm */
+  --bg: #eceff4;            /* nord6: page, inputs, state surfaces */
+  --surface: #e5e9f0;       /* nord5: cards */
+  --surface-2: #d8dee9;     /* nord4: hover/state */
+  --overlay: rgba(236, 239, 244, 0.9);
+
+  /* Borders — softened nord3 so cards do not read as text */
+  --border: #6c7586;
+  --border-soft: rgba(108, 117, 134, 0.45);
+
+  /* Text — Polar Night over Snow Storm */
+  --text: #2e3440;          /* nord0: headings, values, labels, state text */
+  --text-2: #3b4252;        /* nord1: body copy */
+  --text-muted: #434c5e;    /* nord2: captions, metadata */
+
+  /* Action — Frost darkened for AA on Snow Storm */
+  --accent: #3f628f;        /* link, focus, active, ghost, info */
+  --accent-2: #325377;      /* primary hover */
+  --accent-deep: #5e81ac;   /* nord10: ghost border / active edge */
+  --accent-wash: rgba(63, 98, 143, 0.10);
+
+  /* States — Aurora darkened; danger stays edge/icon only */
+  --limit: #76581a;
+  --limit-wash: rgba(118, 88, 26, 0.10);
+  --ok: #3d6b4a;
+  --danger: #bf616a;
+
+  /* Elevation — modal is the only window; cards/toasts stay flat */
+  --shadow: 0 28px 70px rgba(46, 52, 64, 0.18);
+}

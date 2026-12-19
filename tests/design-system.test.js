@@ -7,6 +7,8 @@ const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const variables = read('src/css/variables.css');
+const rootBlock = variables.match(/:root\s*\{([\s\S]*?)\n\}/)[1];
+const lightBlock = variables.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/)[1];
 const cssFiles = fs
   .readdirSync(path.join(ROOT, 'src/css'))
   .filter((file) => file.endsWith('.css'));
@@ -19,21 +21,36 @@ const js = ['src/js/ui-core.js', 'src/js/ui-render.js', 'src/js/ui-events.js']
   .map(read)
   .join('\n');
 
-function token(name) {
-  const match = variables.match(new RegExp(`--${name}:\\s*([^;]+);`));
+function tokenIn(block, name) {
+  const match = block.match(new RegExp(`--${name}:\\s*([^;]+);`));
   assert.ok(match, `missing token --${name}`);
   return match[1].trim();
 }
 
-function rgb(hex) {
-  const value = hex.replace('#', '');
-  return [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16));
+const token = (name) => tokenIn(rootBlock, name);
+const lightToken = (name) => tokenIn(lightBlock, name);
+
+function parseColor(value) {
+  if (Array.isArray(value)) return { channels: value, alpha: 1 };
+  const text = value.trim();
+  if (text.startsWith('#')) {
+    const hex = text.slice(1);
+    return {
+      channels: [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)),
+      alpha: 1,
+    };
+  }
+  const match = text.match(/^rgba?\(([^)]+)\)$/i);
+  assert.ok(match, `unsupported color ${value}`);
+  const parts = match[1].split(',').map(Number);
+  return { channels: parts.slice(0, 3), alpha: parts[3] ?? 1 };
 }
 
-function luminance(hex) {
-  const [r, g, b] = rgb(hex).map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+function luminance(value) {
+  const { channels } = parseColor(value);
+  const [r, g, b] = channels.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -44,8 +61,19 @@ function contrast(fg, bg) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+function blendOver(fg, bg) {
+  const top = parseColor(fg);
+  const bottom = parseColor(bg);
+  return top.channels.map((c, i) => c * top.alpha + bottom.channels[i] * (1 - top.alpha));
+}
+
+const themes = [
+  { name: 'dark', t: token },
+  { name: 'light', t: lightToken },
+];
+
 test('Nord semantic tokens are the single source of colors', () => {
-  const expected = {
+  const expectedDark = {
     bg: '#2e3440',
     surface: '#3b4252',
     'surface-2': '#434c5e',
@@ -60,8 +88,26 @@ test('Nord semantic tokens are the single source of colors', () => {
     ok: '#a3be8c',
     danger: '#bf616a',
   };
-  for (const [name, value] of Object.entries(expected)) {
-    assert.equal(token(name).toLowerCase(), value, `--${name}`);
+  const expectedLight = {
+    bg: '#eceff4',
+    surface: '#e5e9f0',
+    'surface-2': '#d8dee9',
+    border: '#6c7586',
+    text: '#2e3440',
+    'text-2': '#3b4252',
+    'text-muted': '#434c5e',
+    accent: '#3f628f',
+    'accent-2': '#325377',
+    'accent-deep': '#5e81ac',
+    limit: '#76581a',
+    ok: '#3d6b4a',
+    danger: '#bf616a',
+  };
+  for (const [name, value] of Object.entries(expectedDark)) {
+    assert.equal(token(name).toLowerCase(), value, `dark --${name}`);
+  }
+  for (const [name, value] of Object.entries(expectedLight)) {
+    assert.equal(lightToken(name).toLowerCase(), value, `light --${name}`);
   }
 
   for (const file of cssFiles) {
@@ -75,7 +121,7 @@ test('Nord semantic tokens are the single source of colors', () => {
   assert.doesNotMatch(js, /#[0-9a-f]{3,8}\b|rgba?\(/i);
 });
 
-test('all required text and state pairs meet WCAG AA', () => {
+test('all required text and state pairs meet WCAG AA in both themes', () => {
   const pairs = [
     ['text', 'bg'],
     ['text', 'surface'],
@@ -94,25 +140,53 @@ test('all required text and state pairs meet WCAG AA', () => {
     ['ok', 'bg'],
     ['ok', 'surface'],
   ];
-  for (const [fg, bg] of pairs) {
-    const ratio = contrast(token(fg), token(bg));
-    assert.ok(ratio >= 4.5, `${fg} on ${bg} is ${ratio.toFixed(2)}:1 (< 4.5)`);
+
+  for (const { name, t } of themes) {
+    for (const [fg, bg] of pairs) {
+      const ratio = contrast(t(fg), t(bg));
+      assert.ok(ratio >= 4.5, `${name}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1 (< 4.5)`);
+    }
+    assert.ok(contrast(t('bg'), t('accent')) >= 4.5, `${name}: primary label on accent`);
+    assert.ok(contrast(t('bg'), t('accent-2')) >= 4.5, `${name}: primary hover label`);
+    assert.ok(contrast(t('text'), t('bg')) >= 4.5, `${name}: state label on --bg`);
+    assert.ok(contrast(t('danger'), t('bg')) >= 3, `${name}: danger edge/icon on --bg`);
+
+    const accentWash = blendOver(t('accent-wash'), t('surface'));
+    assert.ok(
+      contrast(t('text'), accentWash) >= 4.5,
+      `${name}: state text on accent-wash/surface`
+    );
+    const limitWash = blendOver(t('limit-wash'), t('surface'));
+    assert.ok(
+      contrast(t('limit'), limitWash) >= 4.5,
+      `${name}: limit label on limit-wash/surface`
+    );
+    const overlay = blendOver(t('overlay'), t('bg'));
+    assert.ok(
+      contrast(t('text-2'), overlay) >= 4.5,
+      `${name}: loading text on overlay`
+    );
   }
-  assert.ok(contrast(token('bg'), token('accent')) >= 4.5, 'primary label on accent');
-  assert.ok(contrast(token('bg'), token('accent-2')) >= 4.5, 'primary hover label');
-  assert.ok(contrast(token('text'), token('bg')) >= 4.5, 'state label on --bg');
-  assert.ok(contrast(token('danger'), token('bg')) >= 3, 'danger edge/icon on --bg');
-  // The landing rule: these pairings must not be used as small text.
-  assert.ok(contrast(token('accent'), token('surface-2')) < 4.5, 'accent on --surface-2 stays off-limits');
-  assert.ok(contrast(token('ok'), token('surface-2')) < 4.5, 'ok on --surface-2 stays off-limits');
-  assert.ok(contrast(token('danger'), token('surface')) < 3, 'danger is bound to --bg surfaces');
+
+  // Dark theme: these pairings stay off-limits for small text.
+  assert.ok(contrast(token('accent'), token('surface-2')) < 4.5);
+  assert.ok(contrast(token('ok'), token('surface-2')) < 4.5);
+  assert.ok(contrast(token('danger'), token('surface')) < 3);
+
+  // Light theme: darkened accents pass on all app surfaces.
+  assert.ok(contrast(lightToken('accent'), lightToken('surface-2')) >= 4.5);
+  assert.ok(contrast(lightToken('ok'), lightToken('surface-2')) >= 4.5);
+  assert.ok(contrast(lightToken('danger'), lightToken('surface')) >= 3);
+  assert.ok(contrast(lightToken('border'), lightToken('bg')) >= 3);
+  assert.ok(contrast(lightToken('border'), lightToken('surface')) >= 3);
 });
 
 test('theme, typography, focus and motion rules are present', () => {
   assert.match(variables, /color-scheme:\s*dark/);
+  assert.match(variables, /color-scheme:\s*light/);
   assert.match(token('font-sans'), /system-ui/);
   assert.match(token('font-mono'), /ui-monospace/);
-  assert.match(html, /<meta name="color-scheme" content="dark">/);
+  assert.match(html, /<meta name="color-scheme" content="dark light">/);
   assert.match(html, /<meta name="theme-color" content="#2E3440">/);
   assert.match(allCss, /:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--accent\)[^}]*outline-offset:\s*3px/s);
 
