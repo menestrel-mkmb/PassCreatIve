@@ -183,6 +183,14 @@
   color: var(--text-muted);
 }
 
+.locked-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+}
+
 .phase-card--final {
   border-color: var(--accent);
   background: var(--accent-wash);
@@ -319,11 +327,18 @@
 }
 
 .phase-input-row__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex-basis: 100%;
   color: var(--text);
   font-size: 0.78rem;
   margin-top: 4px;
   word-break: break-word;
+}
+
+.phase-input-row__error .icon {
+  color: var(--danger);
 }
 
 /* ---- Collapsible phases (unlocked view) ---- */
@@ -380,6 +395,10 @@
 
 .feedback-badge--warn {
   --tone: var(--limit);
+}
+
+.feedback-badge .icon {
+  color: var(--tone);
 }
 
 /* ---- Destroy confirmation (danger zone) ---- */

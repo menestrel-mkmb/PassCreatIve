@@ -35,7 +35,7 @@ function markPhaseRowError(inputEl, message) {
   row.classList.add('phase-input-row--error');
   const errEl = document.createElement('div');
   errEl.className = 'phase-input-row__error';
-  errEl.textContent = message;
+  errEl.innerHTML = `${iconSvg('alert')}<span>${escapeHtml(message)}</span>`;
   row.appendChild(errEl);
   row.scrollIntoView({ block: 'center' });
   if (inputEl.focus) inputEl.focus();
@@ -226,14 +226,14 @@ async function handleAttempt() {
 
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
-          ✓ Desbloqueado! ${result.advanced ? 'Avançou para Step ' + result.currentStep + '!' : 'Step mantido.'}
+          ${iconSvg('check')} Desbloqueado! ${result.advanced ? 'Avançou para Step ' + result.currentStep + '!' : 'Step mantido.'}
         </span>
       `;
       showToast('Cofre desbloqueado com sucesso!', 'success');
     } else if (result.surrendered) {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--warn">
-          ⚠️ Tentativas esgotadas! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
+          ${iconSvg('alert')} Tentativas esgotadas! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
         </span>
       `;
       if (result.shouldRecommendDelete) {
@@ -246,19 +246,19 @@ async function handleAttempt() {
     } else if (result.training) {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
-          ✓ Fase ${result.matchedPhase + 1} liberada — ${formatPercent(result.ratio)} similaridade
+          ${iconSvg('check')} Fase ${result.matchedPhase + 1} liberada — ${formatPercent(result.ratio)} similaridade
         </span>
       `;
     } else if (result.close) {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--warn">
-          ✗ Fase ${result.matchedPhase + 1} se aproxima (${formatPercent(result.ratio)}) — precisa de ≥${Math.round(SIMILARITY_RELEASE_THRESHOLD * 100)}% para liberar
+          ${iconSvg('x')} Fase ${result.matchedPhase + 1} se aproxima (${formatPercent(result.ratio)}) — precisa de ≥${Math.round(SIMILARITY_RELEASE_THRESHOLD * 100)}% para liberar
         </span>
       `;
     } else {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--fail">
-          ✗ Não reconhecido — ${formatPercent(result.bestRatio)} similaridade (mín ${Math.round(SIMILARITY_THRESHOLD * 100)}%)
+          ${iconSvg('x')} Não reconhecido — ${formatPercent(result.bestRatio)} similaridade (mín ${Math.round(SIMILARITY_THRESHOLD * 100)}%)
         </span>
       `;
 
@@ -424,7 +424,7 @@ async function handleSurrender() {
     const feedbackEl = document.getElementById('attempt-feedback');
     feedbackEl.innerHTML = `
       <span class="feedback-badge feedback-badge--warn">
-        ⚠️ Fases intermediárias reveladas! Step regredido para ${result.currentStep}.
+        ${iconSvg('alert')} Fases intermediárias reveladas! Step regredido para ${result.currentStep}.
       </span>
     `;
 

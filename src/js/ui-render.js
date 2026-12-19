@@ -102,7 +102,7 @@ function renderVaultList() {
     const created = meta && meta.createdAt ? formatDate(meta.createdAt) : '—';
     const step = meta && Number.isInteger(meta.currentStep) ? meta.currentStep : 0;
     const statusBadge = corrupt
-      ? '<span class="vault-card__badge">Integridade comprometida</span>'
+      ? `<span class="vault-card__badge">${iconSvg('alert')} Integridade comprometida</span>`
       : '';
 
     return `
@@ -146,7 +146,7 @@ function renderStepProgress(meta) {
   }
   const statusEl = document.getElementById('step-status-text');
   if (meta.currentStep >= MAX_STEP) {
-    statusEl.textContent = 'Concluído';
+    statusEl.innerHTML = `${iconSvg('check')} Concluído`;
     statusEl.classList.add('text-ok');
   } else {
     statusEl.textContent = `Step ${meta.currentStep} de ${MAX_STEP}`;
@@ -234,7 +234,7 @@ function renderPhases(meta) {
     html += `
       <div class="phase-card ${isUnlocked ? '' : 'phase-card--locked'}">
         <div class="phase-card__index">Fase ${phaseIdx}</div>
-        <div class="phase-card__content">${isUnlocked ? escapeHtml(intermediates[i]) : 'Bloqueada'}</div>
+        <div class="phase-card__content">${isUnlocked ? escapeHtml(intermediates[i]) : `<span class="locked-label">${iconSvg('lock')} Bloqueada</span>`}</div>
       </div>
     `;
   }
@@ -244,7 +244,7 @@ function renderPhases(meta) {
   html += `
     <div class="phase-card phase-card--locked">
       <div class="phase-card__index">Fase ${finalIdx} — senha final</div>
-      <div class="phase-card__content">Indisponível</div>
+      <div class="phase-card__content"><span class="locked-label">${iconSvg('lock')} Indisponível</span></div>
     </div>
   `;
 
@@ -279,7 +279,8 @@ function renderHistory() {
     if (entry.mode === 'train') modeLabel = 'Treino';
     else if (entry.mode === 'surrender') modeLabel = 'Desistência';
     else modeLabel = 'Senha Final';
-    const successIcon = entry.success ? '✓' : '✗';
+    const resultIcon = entry.success ? iconSvg('check') : iconSvg('x');
+    const resultLabel = entry.success ? 'Sucesso' : 'Falha';
     const resultClass = entry.success ? 'feedback-badge--success' : 'feedback-badge--fail';
     let detail = '—';
     if (entry.mode === 'train' && entry.similarity !== undefined) {
@@ -299,7 +300,7 @@ function renderHistory() {
       <tr>
         <td>${formatDate(entry.date)}</td>
         <td>${modeLabel}</td>
-        <td><span class="feedback-badge ${resultClass}">${successIcon}</span></td>
+        <td><span class="feedback-badge ${resultClass}">${resultIcon} ${resultLabel}</span></td>
         <td>${escapeHtml(detail)}</td>
       </tr>
     `;

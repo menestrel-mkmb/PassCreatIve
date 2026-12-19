@@ -20,22 +20,38 @@ async function refreshVaultIntegrity() {
   }
 }
 
+// ---- Icons ----
+
+// References the inline SVG sprite in index.html.
+const iconIds = {
+  check: 'i-check',
+  x: 'i-x',
+  alert: 'i-alert',
+  info: 'i-info',
+  lock: 'i-lock',
+  unlock: 'i-unlock',
+};
+
+function iconSvg(name) {
+  const id = iconIds[name] || iconIds.info;
+  return `<svg class="icon" aria-hidden="true" focusable="false"><use href="#${id}"></use></svg>`;
+}
+
 // ---- Toast ----
 
-// Phosphor Icons SVG (Solid, branco)
-const phosphorIcons = {
-  error: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="white"><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm0 192a88 88 0 1 1 88-88A88.1 88.1 0 0 1 128 216Zm36-72a12 12 0 0 1-12 12h-12v12a12 12 0 0 1-24 0v-12h-12a12 12 0 0 1 0-24h12v-12a12 12 0 0 1 24 0v12h12a12 12 0 0 1 12 12Z"/></svg>',
-  info: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="white"><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm0 192a88 88 0 1 1 88-88A88.1 88.1 0 0 1 128 216Zm12-88v48a12 12 0 0 1-24 0v-48a12 12 0 0 1 24 0Zm-12-56a14 14 0 1 1-14 14A14 14 0 0 1 128 72Z"/></svg>',
-  success: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="white"><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm-4.8 148.8a12 12 0 0 1-17 0l-40-40a12 12 0 0 1 17-17L116 149l60.8-60.8a12 12 0 0 1 17 17Z"/></svg>',
-  warning: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="white"><path d="M138.8 16.8a28 28 0 0 0-41.6 0l-90 104a28 28 0 0 0 20.8 46.4h20v48a12 12 0 0 0 12 12h120a12 12 0 0 0 12-12v-48h20a28 28 0 0 0 20.8-46.4ZM128 228H72v-48a12 12 0 0 1 12-12h88a12 12 0 0 1 12 12v48Zm44-84H84l72-83.2Z"/></svg>',
+const toastIcons = {
+  error: 'x',
+  info: 'info',
+  success: 'check',
+  warning: 'alert',
 };
 
 function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
-  
+
   const toast = document.createElement('div');
   toast.className = `toast toast--${type}`;
-  toast.innerHTML = `<span class="toast__icon">${phosphorIcons[type] || phosphorIcons.info}</span> ${escapeHtml(message)}`;
+  toast.innerHTML = `<span class="toast__icon">${iconSvg(toastIcons[type] || 'info')}</span> <span>${escapeHtml(message)}</span>`;
 
   container.appendChild(toast);
 
@@ -90,10 +106,10 @@ function updateHeaderBadge(unlocked) {
   }
   badge.style.display = '';
   if (unlocked) {
-    badge.textContent = 'Desbloqueado';
+    badge.innerHTML = `${iconSvg('unlock')} Desbloqueado`;
     badge.className = 'app-header__badge';
   } else {
-    badge.textContent = 'Bloqueado';
+    badge.innerHTML = `${iconSvg('lock')} Bloqueado`;
     badge.className = 'app-header__badge app-header__badge--locked';
   }
 }

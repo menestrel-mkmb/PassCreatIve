@@ -45,6 +45,7 @@
 }
 
 .toast__icon {
+  display: inline-flex;
   flex-shrink: 0;
   color: var(--tone);
 }
