@@ -41,7 +41,7 @@ function showToast(message, type = 'info') {
 
   const dismiss = () => {
     toast.classList.add('toast--exiting');
-    setTimeout(() => toast.remove(), 300);
+    setTimeout(() => toast.remove(), 200);
   };
 
   setTimeout(dismiss, 4000);

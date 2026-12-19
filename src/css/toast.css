@@ -19,7 +19,7 @@
   border-radius: var(--radius-panel);
   font-size: 0.85rem;
   font-weight: 500;
-  animation: toast-in 0.3s ease;
+  animation: toast-in 0.18s ease;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -29,7 +29,7 @@
 }
 
 .toast--exiting {
-  animation: toast-out 0.25s ease forwards;
+  animation: toast-out 0.18s ease forwards;
 }
 
 .toast--success {

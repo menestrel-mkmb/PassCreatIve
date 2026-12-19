@@ -59,7 +59,7 @@
   max-width: 440px;
   width: 100%;
   box-shadow: var(--shadow);
-  animation: modal-in 0.2s ease;
+  animation: modal-in 0.18s ease;
 }
 
 .modal__title {
@@ -95,7 +95,7 @@
 /* Destroy confirmation: rejected retype shakes the input */
 .destroy-input--error {
   border-color: var(--danger);
-  animation: destroy-shake 0.3s ease;
+  animation: destroy-shake 0.18s ease;
 }
 
 @keyframes destroy-shake {

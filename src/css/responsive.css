@@ -68,3 +68,18 @@
     justify-content: flex-end;
   }
 }
+
+/* Motion is optional: final state is always the default */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+
+  .toast,
+  .toast--exiting,
+  .modal,
+  .loading-overlay__spinner,
+  .destroy-input--error {
+    animation: none;
+  }
+}

@@ -37,7 +37,7 @@ function markPhaseRowError(inputEl, message) {
   errEl.className = 'phase-input-row__error';
   errEl.textContent = message;
   row.appendChild(errEl);
-  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.scrollIntoView({ block: 'center' });
   if (inputEl.focus) inputEl.focus();
 }
 
