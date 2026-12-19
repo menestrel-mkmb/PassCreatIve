@@ -24,7 +24,7 @@ body {
 
 h1, h2, h3, h4 {
   line-height: 1.3;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
 }
 
@@ -45,4 +45,9 @@ button {
 input, textarea, select {
   font-family: inherit;
   font-size: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }

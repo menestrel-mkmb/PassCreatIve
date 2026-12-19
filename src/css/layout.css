@@ -34,7 +34,7 @@ body {
 
 .app-header__title {
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 750;
   color: var(--text);
   display: flex;
   align-items: center;
@@ -61,9 +61,9 @@ body {
 }
 
 .app-header__badge {
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
   background: var(--bg);
   color: var(--text);
@@ -153,7 +153,7 @@ body {
 
 .vault-card__name {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -168,7 +168,7 @@ body {
 .vault-card__badge {
   display: inline-block;
   margin-top: 6px;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 500;
   padding: 2px 10px;
   border-radius: var(--radius-pill);
@@ -201,7 +201,50 @@ body {
 
 .card__title {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+/* Meta text used by dashboard counters and hints */
+.text-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.attempt-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.surrender-area {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.step-next {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  margin: 4px 0;
+}
+
+/* Text tones for state messages (used with .step-next / .text-meta) */
+.text-ok {
+  color: var(--ok);
+}
+
+.text-accent {
+  color: var(--accent);
 }
 
 /* Panels stacked vertically, one below the other */

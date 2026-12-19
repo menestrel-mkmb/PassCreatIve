@@ -327,7 +327,7 @@ async function performImport(file) {
     const value = String(data[dataKey]);
 
     const password = await showPasswordPrompt(
-      'Importar Cofre',
+      'Importar cofre',
       'Digite a senha final deste cofre para liberar o backup.'
     );
     if (!password) return; // cancelled

@@ -141,27 +141,27 @@ function renderStepProgress(meta) {
   // Status text
   const statusEl = document.getElementById('step-status-text');
   if (meta.currentStep >= MAX_STEP) {
-    statusEl.textContent = '✅ Concluído';
-    statusEl.style.color = 'var(--ok)';
+    statusEl.textContent = 'Concluído';
+    statusEl.classList.add('text-ok');
   } else {
     statusEl.textContent = `Step ${meta.currentStep} de ${MAX_STEP}`;
-    statusEl.style.color = '';
+    statusEl.classList.remove('text-ok');
   }
 
   // Next advance
   const nextAdvance = document.getElementById('step-next-advance');
+  nextAdvance.classList.remove('text-ok', 'text-accent');
   if (meta.currentStep >= MAX_STEP) {
     nextAdvance.textContent = 'Calendário completo — parabéns!';
-    nextAdvance.style.color = 'var(--ok)';
+    nextAdvance.classList.add('text-ok');
   } else {
     const nextDate = getNextAdvanceDate(meta.currentStep, meta.lastStepChangeDate);
     if (nextDate) {
       const days = getDaysRequired(meta.currentStep);
       nextAdvance.textContent = `Próximo avanço disponível em: ${nextDate} (${days} dias após último avanço)`;
-      nextAdvance.style.color = '';
     } else {
       nextAdvance.textContent = 'Avanço disponível agora! Faça o desbloqueio com a senha final.';
-      nextAdvance.style.color = 'var(--accent)';
+      nextAdvance.classList.add('text-accent');
     }
   }
 }
@@ -183,7 +183,7 @@ function renderPhases(meta) {
     // Compact view: Fase 0 + Senha Final, intermediates collapsed
     let html = `
       <div class="phase-card">
-        <div class="phase-card__index">Fase 0 — História</div>
+        <div class="phase-card__index">Fase 0 — história</div>
         <div class="phase-card__content">${escapeHtml(meta.phase0)}</div>
       </div>
     `;
@@ -204,7 +204,7 @@ function renderPhases(meta) {
 
     html += `
       <div class="phase-card phase-card--final">
-        <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
+        <div class="phase-card__index">Fase ${finalIdx} — senha final</div>
         <div class="phase-card__content">${escapeHtml(sessionPassword)}</div>
       </div>
     `;
@@ -217,7 +217,7 @@ function renderPhases(meta) {
   // Locked view: Fase 0 (always visible)
   let html = `
     <div class="phase-card">
-      <div class="phase-card__index">Fase 0 — História</div>
+      <div class="phase-card__index">Fase 0 — história</div>
       <div class="phase-card__content">${escapeHtml(meta.phase0)}</div>
     </div>
   `;
@@ -238,7 +238,7 @@ function renderPhases(meta) {
   // at the last intermediate (N-2).
   html += `
     <div class="phase-card phase-card--locked">
-      <div class="phase-card__index">Fase ${finalIdx} — Senha Final</div>
+      <div class="phase-card__index">Fase ${finalIdx} — senha final</div>
       <div class="phase-card__content">Indisponível</div>
     </div>
   `;
