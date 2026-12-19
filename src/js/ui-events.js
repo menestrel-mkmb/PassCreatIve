@@ -477,6 +477,9 @@ function attachEventHandlers() {
   }));
 
   // Import on the vault list (always adds, never overwrites)
+  document.getElementById('btn-import-list').addEventListener('click', () => {
+    document.getElementById('import-file-input-list').click();
+  });
   document.getElementById('import-file-input-list').addEventListener('change', serializeAction(async (e) => {
     const file = e.target.files[0];
     if (file) await performImport(file);

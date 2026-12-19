@@ -11,13 +11,15 @@
 </head>
 <body>
 
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
   <!-- Toast Container -->
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Loading Overlay -->
-  <div id="loading-overlay" class="loading-overlay">
-    <div class="loading-overlay__spinner"></div>
-    <p class="loading-overlay__text">Verificando senha…</p>
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-overlay__spinner" aria-hidden="true"></div>
+    <p class="loading-overlay__text">Processando…</p>
   </div>
 
   <!-- Generic Confirm Modal -->
@@ -87,7 +89,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="app-header__brand">
-        <span class="app-header__title" id="header-title">PassCreatIve</span>
+        <h1 class="app-header__title" id="header-title">PassCreatIve</h1>
         <span class="app-header__vault" id="header-vault-name"></span>
       </div>
       <div class="app-header__actions">
@@ -103,21 +105,21 @@
       </div>
     </header>
 
+    <main id="conteudo" class="app-main">
+
     <!-- ===== VAULT LIST SCREEN ===== -->
-    <section id="vault-list-screen" class="section">
+    <section id="vault-list-screen" class="section" aria-labelledby="vault-list-title">
       <div class="vault-list__header">
         <div>
-          <h2 class="vault-list__title">Meus cofres</h2>
+          <h2 class="vault-list__title" id="vault-list-title">Meus cofres</h2>
           <p class="vault-list__subtitle">
             Cada cofre tem sua própria senha final e progresso independente.
           </p>
         </div>
         <div class="vault-list__actions">
           <button id="btn-new-vault" class="btn btn--primary">Novo cofre</button>
-          <label class="btn btn--outline" for="import-file-input-list" style="cursor:pointer">
-            Importar (.json)
-          </label>
-          <input type="file" id="import-file-input-list" accept=".json" style="display:none">
+          <button type="button" id="btn-import-list" class="btn btn--outline">Importar (.json)</button>
+          <input type="file" id="import-file-input-list" accept=".json" hidden>
         </div>
       </div>
       <div id="vault-list" class="vault-list">
@@ -126,10 +128,10 @@
     </section>
 
     <!-- ===== SETUP SCREEN ===== -->
-    <section id="setup-screen" class="section">
+    <section id="setup-screen" class="section" aria-labelledby="setup-title">
       <div class="card">
         <div class="card__header">
-          <h2 class="card__title">Criar novo cofre</h2>
+          <h2 class="card__title" id="setup-title">Criar novo cofre</h2>
         </div>
 
         <form id="setup-form" autocomplete="off">
@@ -149,11 +151,11 @@
             </label>
             <div class="count-stepper">
               <button type="button" class="count-stepper__btn" id="setup-phase-count-minus"
-                      aria-label="Diminuir número de fases" tabindex="-1">−</button>
+                      aria-label="Diminuir número de fases">−</button>
               <input type="number" id="setup-phase-count" class="input count-stepper__input"
                      min="3" max="10" value="3" required>
               <button type="button" class="count-stepper__btn" id="setup-phase-count-plus"
-                      aria-label="Aumentar número de fases" tabindex="-1">+</button>
+                      aria-label="Aumentar número de fases">+</button>
             </div>
             <span class="input-group__hint">Mín 3, máx 10</span>
           </div>
@@ -171,7 +173,8 @@
     </section>
 
     <!-- ===== DASHBOARD ===== -->
-    <section id="dashboard" class="section">
+    <section id="dashboard" class="section" aria-labelledby="dashboard-title">
+      <h2 class="u-visually-hidden" id="dashboard-title">Cofre ativo</h2>
 
       <!-- Visible Phases (sempre visível; colapsa após o desbloqueio) -->
       <div class="card">
@@ -195,15 +198,16 @@
             Ao liberar a última fase, restam no máximo 3 tentativas para a senha final.
           </p>
 
-          <div style="display:flex;gap:8px">
+          <div class="attempt-row">
+            <label class="u-visually-hidden" for="attempt-input">Fase intermediária ou senha final</label>
             <input type="text" id="attempt-input" class="input input--mono"
                    placeholder="Fase intermediária ou senha final…" autocomplete="off" spellcheck="false">
             <button id="btn-attempt" class="btn btn--primary">Enviar</button>
           </div>
 
-          <div id="attempt-feedback" style="margin-top:10px;min-height:24px"></div>
+          <div id="attempt-feedback" role="status" aria-live="polite" style="margin-top:10px;min-height:24px"></div>
 
-          <div id="surrender-area" class="surrender-area" style="display:none">
+          <div id="surrender-area" class="surrender-area" hidden>
             <span id="attempt-counter" class="text-meta"></span>
             <button id="btn-surrender" class="btn btn--limit btn--sm">
               Desistir e revelar fases
@@ -223,7 +227,8 @@
             <h3 class="card__title">Progresso do calendário</h3>
             <span id="step-status-text" class="text-meta"></span>
           </div>
-          <div class="step-progress" id="step-progress-bar">
+          <div class="step-progress" id="step-progress-bar" role="progressbar"
+               aria-label="Progresso do calendário" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
             <div class="step-progress__dot"></div>
             <div class="step-progress__dot"></div>
             <div class="step-progress__dot"></div>
@@ -283,6 +288,8 @@
         </div>
       </div>
     </section>
+
+    </main>
 
   </div>
 

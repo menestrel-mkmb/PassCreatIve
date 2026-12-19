@@ -107,7 +107,7 @@ function renderSurrenderArea() {
 
   // Show only on the dashboard, locked, with an active vault
   if (!meta || sessionUnlocked) {
-    area.style.display = 'none';
+    area.hidden = true;
     return;
   }
 
@@ -118,7 +118,7 @@ function renderSurrenderArea() {
   if (remaining <= 0) {
     // Surrendered: no more attempts this session. The user can only review the
     // revealed phases or delete the vault — show the delete action here too.
-    area.style.display = 'flex';
+    area.hidden = false;
     counter.textContent = 'Tentativas esgotadas — recarregue a página para uma nova sessão';
     if (input) input.disabled = true;
     if (btn) btn.disabled = true;
@@ -131,7 +131,7 @@ function renderSurrenderArea() {
   if (deleteBtn) deleteBtn.style.display = 'none';
   if (input) input.disabled = false;
   if (btn) btn.disabled = false;
-  area.style.display = 'flex';
+  area.hidden = false;
   counter.textContent = capped
     ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP}`
     : `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;

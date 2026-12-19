@@ -22,6 +22,22 @@ body {
   overflow-x: hidden;
 }
 
+.u-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 h1, h2, h3, h4 {
   line-height: 1.3;
   font-weight: 700;

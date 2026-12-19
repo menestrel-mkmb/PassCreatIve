@@ -139,6 +139,11 @@ function renderStepProgress(meta) {
   });
 
   // Status text
+  const bar = document.getElementById('step-progress-bar');
+  if (bar) {
+    bar.setAttribute('aria-valuenow', String(meta.currentStep));
+    bar.setAttribute('aria-valuetext', `Step ${meta.currentStep} de ${MAX_STEP}`);
+  }
   const statusEl = document.getElementById('step-status-text');
   if (meta.currentStep >= MAX_STEP) {
     statusEl.textContent = 'Concluído';
@@ -342,7 +347,7 @@ function generatePhaseFields() {
     const isTextarea = (i === 0);
     html += `
       <div class="phase-input-row">
-        <span class="phase-input-row__number">${numberHtml}</span>
+        <label class="phase-input-row__number" for="setup-phase-${i}">${numberHtml}</label>
         ${isTextarea ? `
           <textarea class="input input--textarea"
                     id="setup-phase-${i}"
@@ -361,7 +366,7 @@ function generatePhaseFields() {
   // Confirmation field for the final password (must match Fase count)
   html += `
     <div class="phase-input-row">
-      <span class="phase-input-row__number">Confirmar senha</span>
+      <label class="phase-input-row__number" for="setup-phase-confirm">Confirmar senha</label>
       <input type="text" class="input input--mono"
              id="setup-phase-confirm"
              placeholder="Digite novamente a senha final…"

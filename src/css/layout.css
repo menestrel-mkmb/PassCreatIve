@@ -86,6 +86,28 @@ body {
   gap: 20px;
 }
 
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 10000;
+  padding: 12px 16px;
+  background: var(--bg);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
 /* Vault list */
 .vault-list__header {
   display: flex;
@@ -217,12 +239,18 @@ body {
 }
 
 .surrender-area {
+  display: flex;
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attempt-row {
+  display: flex;
   gap: 8px;
 }
 
