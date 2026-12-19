@@ -142,7 +142,7 @@ function renderStepProgress(meta) {
   const statusEl = document.getElementById('step-status-text');
   if (meta.currentStep >= MAX_STEP) {
     statusEl.textContent = '✅ Concluído';
-    statusEl.style.color = 'var(--color-success)';
+    statusEl.style.color = 'var(--ok)';
   } else {
     statusEl.textContent = `Step ${meta.currentStep} de ${MAX_STEP}`;
     statusEl.style.color = '';
@@ -152,7 +152,7 @@ function renderStepProgress(meta) {
   const nextAdvance = document.getElementById('step-next-advance');
   if (meta.currentStep >= MAX_STEP) {
     nextAdvance.textContent = 'Calendário completo — parabéns!';
-    nextAdvance.style.color = 'var(--color-success)';
+    nextAdvance.style.color = 'var(--ok)';
   } else {
     const nextDate = getNextAdvanceDate(meta.currentStep, meta.lastStepChangeDate);
     if (nextDate) {
@@ -161,7 +161,7 @@ function renderStepProgress(meta) {
       nextAdvance.style.color = '';
     } else {
       nextAdvance.textContent = 'Avanço disponível agora! Faça o desbloqueio com a senha final.';
-      nextAdvance.style.color = 'var(--color-accent)';
+      nextAdvance.style.color = 'var(--accent)';
     }
   }
 }

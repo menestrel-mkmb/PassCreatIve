@@ -21,7 +21,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 12px 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--border-soft);
   margin-bottom: 4px;
 }
 
@@ -35,7 +35,7 @@ body {
 .app-header__title {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -44,8 +44,8 @@ body {
 
 .app-header__vault {
   font-size: 0.8rem;
-  color: var(--color-text-secondary);
-  border-left: 1px solid var(--color-border);
+  color: var(--text-2);
+  border-left: 1px solid var(--border);
   padding-left: 10px;
   max-width: 240px;
   overflow: hidden;
@@ -64,14 +64,15 @@ body {
   font-size: 0.7rem;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 12px;
-  background: var(--color-success-bg);
-  color: var(--color-success);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--ok);
 }
 
 .app-header__badge--locked {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  border-color: var(--border);
+  color: var(--text-2);
 }
 
 /* Section visibility */
@@ -101,7 +102,7 @@ body {
 
 .vault-list__subtitle {
   font-size: 0.82rem;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -124,9 +125,9 @@ body {
   align-items: center;
   gap: 14px;
   padding: 40px 20px;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-panel);
+  color: var(--text-muted);
   text-align: center;
   font-size: 0.9rem;
 }
@@ -137,13 +138,13 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 16px 20px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
 }
 
 .vault-card--corrupt {
-  border-color: var(--color-error);
+  border-color: var(--danger);
 }
 
 .vault-card__info {
@@ -160,7 +161,7 @@ body {
 
 .vault-card__meta {
   font-size: 0.78rem;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -170,9 +171,10 @@ body {
   font-size: 0.7rem;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 12px;
-  background: var(--color-error-bg);
-  color: var(--color-error);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--danger);
 }
 
 .vault-card__actions {
@@ -183,16 +185,17 @@ body {
 
 /* Card style */
 .card {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
   padding: 20px;
 }
 
 .card__header {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 14px;
 }
 

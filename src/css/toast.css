@@ -13,50 +13,40 @@
 }
 
 .toast {
+  --tone: var(--accent);
   pointer-events: auto;
   padding: 12px 18px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-panel);
   font-size: 0.85rem;
   font-weight: 500;
-  box-shadow: var(--shadow-card);
   animation: toast-in 0.3s ease;
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--tone);
 }
 
 .toast--exiting {
   animation: toast-out 0.25s ease forwards;
 }
 
-.toast--info {
-  background: rgba(136, 192, 208, 0.12);
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
 .toast--success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border-color: var(--color-success);
+  --tone: var(--ok);
 }
 
 .toast--error {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  border-color: var(--color-error);
+  --tone: var(--danger);
 }
 
 .toast--warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-  border-color: var(--color-warning);
+  --tone: var(--limit);
 }
 
 .toast__icon {
   flex-shrink: 0;
-  font-size: 1.1rem;
+  color: var(--tone);
 }
 
 @keyframes toast-in {
