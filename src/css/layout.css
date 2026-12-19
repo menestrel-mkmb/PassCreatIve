@@ -20,6 +20,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--border-soft);
   margin-bottom: 4px;
@@ -53,11 +54,68 @@ body {
   white-space: nowrap;
 }
 
+.app-header__tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .app-header__actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+/* Theme switch: three native radios (light / dark / system) */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+}
+
+.theme-switch__option {
+  display: flex;
+  cursor: pointer;
+}
+
+.theme-switch__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  position: relative;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.theme-switch__label:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.theme-switch__input:focus-visible + .theme-switch__label {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  z-index: 1;
+}
+
+.theme-switch__input:checked + .theme-switch__label {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 .app-header__badge {

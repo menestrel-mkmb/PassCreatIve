@@ -224,6 +224,37 @@ test('interactive targets and component states follow the system', () => {
   assert.match(css['modal.css'], /\.modal\s*\{[^}]*border-radius:\s*var\(--radius-window\)[^}]*box-shadow:\s*var\(--shadow\)/s);
 });
 
+test('header theme switch exposes three accessible radio options', () => {
+  assert.match(html, /<fieldset class="theme-switch" id="theme-switch" hidden>/);
+  assert.match(html, /<legend class="u-visually-hidden">Tema<\/legend>/);
+  for (const [pref, label, icon] of [
+    ['light', 'Claro', 'sun'],
+    ['dark', 'Escuro', 'moon'],
+    ['system', 'Sistema', 'monitor'],
+  ]) {
+    assert.match(
+      html,
+      new RegExp(`<input type="radio" name="theme" id="theme-${pref}" value="${pref}" class="theme-switch__input u-visually-hidden">`)
+    );
+    assert.match(html, new RegExp(`<symbol id="i-${icon}"`));
+    assert.match(html, new RegExp(`<span class="u-visually-hidden">${label}</span>`));
+  }
+  assert.equal((html.match(/name="theme"/g) || []).length, 3);
+  assert.match(
+    css['layout.css'],
+    /\.theme-switch__label\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s
+  );
+  assert.match(
+    css['layout.css'],
+    /\.theme-switch__input:focus-visible \+ \.theme-switch__label\s*\{[^}]*outline:\s*3px solid var\(--accent\)/s
+  );
+  assert.match(
+    css['layout.css'],
+    /\.theme-switch__input:checked \+ \.theme-switch__label\s*\{[^}]*background:\s*var\(--accent\)[^}]*color:\s*var\(--bg\)/s
+  );
+  assert.match(js, /control\.hidden = false/);
+});
+
 test('document semantics, labels and live regions are wired', () => {
   assert.match(html, /<html lang="pt-BR">/);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);

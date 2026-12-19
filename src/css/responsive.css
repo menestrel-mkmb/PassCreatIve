@@ -55,6 +55,16 @@
     gap: 10px;
   }
 
+  .app-header__tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .app-header__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .app-header__vault {
     max-width: 150px;
   }
