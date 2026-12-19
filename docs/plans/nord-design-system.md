@@ -5,7 +5,12 @@
 Convergir a UI do PassCreatIve com o design system Nord da landing: mesmos papéis
 semânticos de cor, mesmas regras de contraste/estado, mesma base tipográfica,
 raio, foco e movimento — **adaptados à densidade de um app** (container de 680px,
-dark only, SPA offline, sem palcos/ilustrações/escala de marketing).
+SPA offline, sem palcos/ilustrações/escala de marketing).
+
+> **Escopo atualizado:** a v1 era dark only. A seção **Adição — tema claro e
+> seletor Claro/Escuro/Sistema** (no fim deste documento) amplia o escopo com um
+> tema claro medido e um seletor de tema; onde houver conflito com o texto
+> original, vale a adição.
 
 Fonte única de verdade: `src/css/variables.css`. Sem CSS de tema paralelo e sem
 aliases legados (`--color-*` somem; não há consumidor externo).
@@ -29,8 +34,9 @@ aliases legados (`--color-*` somem; não há consumidor externo).
    `--text`; `--danger` só como traço sobre `--bg`, sempre com rótulo.
 5. **Sem marca geométrica/favicon nesta entrega:** o SVG da landing não está
    neste repositório. Não inventar mark; o slot fica no header para depois.
-6. **Fora de escopo:** tema claro, escala de marketing, palcos/atos/JS de
-   landing, lógica de cofre/criptografia/storage, footer.
+6. **Fora de escopo desta v1:** escala de marketing, palcos/atos/JS de landing,
+   lógica de cofre/criptografia/storage, footer. (Tema claro entra na adição
+   registrada no fim do documento.)
 
 ## Tokens finais (`src/css/variables.css`)
 
@@ -329,7 +335,8 @@ Arquivos: `src/css/layout.css`, `src/css/components.css`, `src/css/toast.css`,
 - [ ] Texto normal ≥ 4,5:1 nos pares usados; `--danger` nunca texto; nenhum
       texto de estado em wash; `--nord8`/`--ok` não usados como texto em
       `--surface-2`.
-- [ ] `color-scheme: dark`, theme-color/description no `<head>`.
+- [ ] `color-scheme: dark` no `:root` e `color-scheme: light` em
+      `[data-theme="light"]`; theme-color/description no `<head>` (ver adição).
 - [ ] Foco visível 3px/3px em todo interativo; nenhum `outline: none`.
 - [ ] Alvos: primário 48px, demais botões/ícones/summary/stepper ≥44px.
 - [ ] Importar, stepper e todos os campos operáveis por teclado e com nome
@@ -353,3 +360,113 @@ Arquivos: `src/css/layout.css`, `src/css/components.css`, `src/css/toast.css`,
 - **Sem mudança de dados:** apenas CSS/HTML/JS de UI e testes; storage, crypto,
   backup e fluxos de unlock não são tocados. Rollback é reverter estes arquivos
   e regenerar `dist/` (build).
+
+---
+
+## Adição — tema claro e seletor Claro/Escuro/Sistema
+
+### Decisões
+
+- **Seletor:** segmented control com 3 ícones (sol, lua, monitor) no header.
+- **Padrão sem preferência salva:** `system` (segue `prefers-color-scheme` e
+  acompanha mudanças do SO).
+- **Persistência:** `localStorage['app:theme']` = `light | dark | system`
+  (ausente/inválido → `system`), com `try/catch`; não pertence ao namespace
+  `app:v:*` e não entra em backup/exportação.
+- **Resolução:** `data-theme="light|dark"` sempre no `<html>` (nunca
+  `system`); `system` é preferência. Script inline no `<head>`, antes do CSS,
+  resolve a preferência para evitar FOUC. Sem JS permanece o escuro padrão.
+- **Sem inversão automática:** o claro é um bloco semântico novo
+  `:root[data-theme="light"]` em `src/css/variables.css`; tokens de forma/fonte
+  continuam só no `:root`. `color-scheme: light` no bloco claro.
+- **`theme-color`:** `<meta id="meta-theme-color">` atualizado por
+  `theme.js` lendo `getComputedStyle(...).getPropertyValue('--bg')` (sem hex
+  duplicado no JS); meta `color-scheme` declara os dois esquemas.
+- **Multi-abas:** `theme.js` escuta `storage` e sincroniza tema, rádio e
+  `theme-color` sem re-renderizar o app; o listener de vaults em `main.js`
+  continua ignorando chaves fora de `app:v:*`.
+- **Controle sem JS:** o fieldset nasce `hidden` e só é revelado por
+  `initTheme()`; se `theme.js` falhar, o boot inline ainda aplica o tema.
+
+### Paleta clara (derivada e medida)
+
+Frost/Aurora não passam AA sobre Snow Storm; os acentos/estados são versões
+escurecidas (documentadas no token). Overlay claro é véu claro para o texto
+escuro do loading continuar legível.
+
+| Papel | Claro | Contraste (bg / surface / surface-2) |
+|---|---|---|
+| `--bg` | `#eceff4` (nord6) | — |
+| `--surface` | `#e5e9f0` (nord5) | — |
+| `--surface-2` | `#d8dee9` (nord4) | — |
+| `--overlay` | `rgba(236, 239, 244, 0.9)` | `text-2` sobre overlay/bg: 8,73 |
+| `--border` | `#6c7586` (nord3 suavizado) | 4,03 / 3,81 |
+| `--border-soft` | `rgba(108, 117, 134, 0.45)` | divisores |
+| `--text` | `#2e3440` (nord0) | 10,84 / 10,26 / 9,25 |
+| `--text-2` | `#3b4252` (nord1) | 8,73 / 8,26 / 7,45 |
+| `--text-muted` | `#434c5e` (nord2) | 7,49 / 7,09 / 6,39 |
+| `--accent` | `#3f628f` (Frost escurecido) | 5,43 / 5,14 / 4,63 |
+| `--accent-2` | `#325377` | 6,90 / 6,53 / 5,89 |
+| `--accent-deep` | `#5e81ac` (nord10) | 3,50 / 3,31 (traço) |
+| `--accent-wash` | `rgba(63, 98, 143, 0.10)` | `text` sobre wash/surface: 9,03 |
+| `--limit` | `#76581a` (Aurora escurecido) | 5,73 / 5,42 / 4,89 |
+| `--limit-wash` | `rgba(118, 88, 26, 0.10)` | `limit` sobre wash/surface: 4,76 |
+| `--ok` | `#3d6b4a` (Aurora escurecido) | 5,36 / 5,07 / 4,57 |
+| `--danger` | `#bf616a` (nord11, só traço/ícone) | 3,55 / 3,36 / 3,03 |
+| `--shadow` | `0 28px 70px rgba(46, 52, 64, 0.18)` | só modal |
+
+Primário no claro: `--bg` sobre `--accent` = 5,43; sobre `--accent-2` = 6,90.
+Continuam valendo: estado com fundo `--bg`, texto `--text`, tom em ícone/borda;
+`--danger` nunca texto; `nord8`/`ok` não usados como texto em `--surface-2`.
+
+### Controle no header
+
+- `<fieldset class="theme-switch" id="theme-switch" hidden>` com
+  `<legend class="u-visually-hidden">Tema</legend>` e três `<label>` com
+  `<input type="radio" name="theme" class="u-visually-hidden"
+  value="light|dark|system">` + `span.theme-switch__label` com ícone e texto
+  oculto "Claro"/"Escuro"/"Sistema" (rádios nativos: setas, `checked` e nome
+  acessível sem ARIA custom).
+- Alvo 44×44px; foco visível no label via
+  `.theme-switch__input:focus-visible + .theme-switch__label` (3px/3px);
+  selecionado = fundo `--accent` + ícone `--bg` + forma preenchida + checked;
+  hover = `--surface-2` + ícone `--text`; nada depende só de cor.
+- Ícones novos no sprite: `i-sun`, `i-moon`, `i-monitor` (24px, traço 1.8,
+  `currentColor`, `aria-hidden`).
+- Header ganha `.app-header__tools` (switch + `.app-header__actions`) com wrap;
+  validar 320–390px sem overflow, mesmo que o header ganhe uma linha.
+
+### Arquivos e ordem
+
+1. `feat(ui): add measured Nord light theme tokens` — bloco
+   `:root[data-theme="light"]` em `variables.css`; atualizar
+   `tests/design-system.test.js` para ler os dois blocos, medir contraste dos
+   dois temas (incluindo washes/overlay) e aceitar `color-scheme` claro/escuro.
+2. `feat(ui): add theme preference and system resolution` — script inline no
+   `<head>` antes do CSS, `src/js/theme.js` (`normalizeThemePref`,
+   `resolveTheme`, persistência segura, `initTheme`, listener de
+   `matchMedia` e `storage`, `meta theme-color`), chamada `initTheme()` em
+   `main.js`, script no HTML antes de `ui-core.js`/`main.js`; novo
+   `tests/theme.test.js` (preferência, sistema, SO mudando, storage sync,
+   valor inválido, localStorage falhando).
+3. `feat(ui): add header light/dark/system switch` — ícones no sprite,
+   fieldset no header, CSS do controle e do header tools/responsivo, bind dos
+   rádios em `theme.js`, guardrails estáticos em `design-system.test.js` e
+   verificação em navegador (clique/teclado, reload, sistema emulado,
+   `theme-color`, `color-scheme`, 320/390px, ausência de FOUC, reduced motion).
+
+### Critérios de aceite da adição
+
+- [ ] Paletas escura (inalterada) e clara presentes no bloco único de tokens;
+      contraste AA medido nos dois temas para texto, ações, estados, washes e
+      overlay.
+- [ ] `app:theme` com `light|dark|system`; padrão `system`; preferência não
+      aparece em backup/exportação nem interfere em `listVaultIds`.
+- [ ] Boot inline antes do CSS define `data-theme`; sem flash; sistema
+      acompanha o SO e multi-abas sincroniza sem resetar sessão.
+- [ ] Seletor no header com 3 rádios nativos, alvos 44px, foco 3px/3px, nomes
+      acessíveis, estados por forma + ícone + checked; nasce `hidden` até o JS.
+- [ ] `meta theme-color` e `color-scheme` acompanham o tema resolvido; zero
+      hex/rgba fora de `variables.css` (fora meta inicial).
+- [ ] 320/390px sem overflow; escuro atual preservado; `npm test` e
+      `npm run build` verdes.
