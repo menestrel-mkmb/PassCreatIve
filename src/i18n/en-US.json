@@ -1,0 +1,226 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "vault": "Vault",
+    "defaultVaultName": "Vault {number}",
+    "importedVaultName": "Imported vault",
+    "stepOf": "Step {step} of {max}"
+  },
+  "meta": {
+    "description": "Memory training for passwords with local encryption, no server."
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "language": "Language",
+    "localeAuto": "Automatic"
+  },
+  "theme": {
+    "legend": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "loading": {
+    "processing": "Processing…"
+  },
+  "modal": {
+    "confirmTitle": "Confirmation"
+  },
+  "passwordModal": {
+    "title": "Vault password",
+    "body": "Enter the final password to continue.",
+    "placeholder": "Final password…",
+    "ariaLabel": "Final password",
+    "ok": "Import"
+  },
+  "deleteRecommendModal": {
+    "title": "Recommendation",
+    "beforeStep": "You returned to",
+    "step": "Step 0",
+    "afterStep": "due to consecutive failures. This may mean the password is not being memorized. Consider",
+    "deleteVault": "deleting this vault",
+    "afterDelete": "and creating a new, more suitable password.",
+    "dismiss": "Later",
+    "delete": "Delete vault"
+  },
+  "destroyModal": {
+    "title": "Destroy vault",
+    "prompt": "To remove the vault, please re-enter the story phrase to confirm this action:",
+    "placeholder": "Re-enter Phase 0 (story)…",
+    "ariaLabel": "Re-enter Phase 0 (story)",
+    "ok": "Destroy vault"
+  },
+  "header": {
+    "backToList": "← Vaults",
+    "locked": "Locked",
+    "unlocked": "Unlocked",
+    "relock": "Lock"
+  },
+  "vaultList": {
+    "title": "My vaults",
+    "subtitle": "Each vault has its own final password and independent progress.",
+    "newVault": "New vault",
+    "importJson": "Import (.json)",
+    "empty": "No vaults yet. Create the first one to start training your password.",
+    "emptyAction": "Create my first vault",
+    "corruptName": "Corrupted vault",
+    "corruptBadge": "Integrity compromised",
+    "unreadable": "Unreadable data",
+    "createdOn": "Created on {date}",
+    "open": "Open",
+    "delete": "Delete"
+  },
+  "setup": {
+    "title": "Create new vault",
+    "nameLabel": "Vault name",
+    "namePlaceholder": "E.g. Work, Bank… (optional)",
+    "phaseCountLabel": "How many phases?",
+    "decreaseAria": "Decrease number of phases",
+    "increaseAria": "Increase number of phases",
+    "hint": "Min 3, max 10",
+    "submit": "Create vault",
+    "storyLabel": "Story",
+    "phaseLabel": "Phase {index}",
+    "storyPlaceholder": "The story or full phrase…",
+    "intermediatePlaceholder": "Type the abbreviation/substitution for the previous phase…",
+    "finalPlaceholder": "The final password (will be confirmed below)…",
+    "confirmLabel": "Confirm password",
+    "confirmPlaceholder": "Type the final password again…"
+  },
+  "dashboard": {
+    "activeVaultTitle": "Active vault",
+    "visiblePhases": "Visible phases",
+    "tryPhase": "Try a phase",
+    "attemptHint": "Type an intermediate phase to reveal it, or the final password to unlock the vault. Once the last phase is released, at most 3 attempts remain for the final password.",
+    "attemptInputLabel": "Intermediate phase or final password",
+    "attemptInputPlaceholder": "Intermediate phase or final password…",
+    "send": "Send",
+    "surrender": "Give up and reveal phases",
+    "deleteThisVault": "Delete this vault",
+    "progressTitle": "Calendar progress",
+    "progressAria": "Calendar progress",
+    "stepEnd": "Step 7 (Complete)",
+    "historyTitle": "History",
+    "tableDate": "Date",
+    "tableMode": "Mode",
+    "tableResult": "Result",
+    "tableDetail": "Detail",
+    "advancedActions": "Advanced actions",
+    "exportVault": "Export vault (.json)",
+    "deleteVault": "Delete vault"
+  },
+  "phases": {
+    "phase0Label": "Phase 0 — story",
+    "phaseLabel": "Phase {index}",
+    "finalLabel": "Phase {index} — final password",
+    "collapsedSummary": {
+      "one": "Intermediate phase ({count}) — expand",
+      "other": "Intermediate phases ({count}) — expand"
+    },
+    "visibleCount": "{visible} of {total} visible",
+    "locked": "Locked",
+    "unavailable": "Unavailable"
+  },
+  "progress": {
+    "completed": "Complete",
+    "completeMessage": "Calendar complete — congratulations!",
+    "nextAdvance": {
+      "one": "Next advance available on: {date} (1 day after the last advance)",
+      "other": "Next advance available on: {date} ({days} days after the last advance)"
+    },
+    "available": "Advance available now! Unlock with the final password."
+  },
+  "history": {
+    "locked": "Unlock the vault to view the history",
+    "empty": "No attempts recorded yet",
+    "modeTrain": "Training",
+    "modeSurrender": "Surrender",
+    "modeUnlock": "Final Password",
+    "success": "Success",
+    "failure": "Failure",
+    "similarity": "Similarity: {percent}",
+    "similarityPhase": "Similarity: {percent} → Phase {index}",
+    "surrenderDetail": {
+      "one": "Gave up after {count} attempt",
+      "other": "Gave up after {count} attempts"
+    },
+    "advanceDetail": "Advanced to Step {step}",
+    "decryptFailure": "Decryption failed"
+  },
+  "attempt": {
+    "verifying": "Verifying…",
+    "unlockedAdvanced": "Unlocked! Advanced to Step {step}!",
+    "unlockedKept": "Unlocked! Step kept.",
+    "surrenderPool": "Attempts exhausted! Intermediate phases revealed. Step regressed to {step}.",
+    "training": "Phase {phase} released — {percent} similarity",
+    "close": "Phase {phase} is close ({percent}) — needs ≥{threshold}% to release",
+    "noMatch": "Not recognized — {percent} similarity (min {threshold}%)",
+    "surrenderRevealed": "Intermediate phases revealed! Step regressed to {step}."
+  },
+  "surrenderArea": {
+    "exhausted": "Attempts exhausted — reload the page for a new session",
+    "remaining": "Remaining attempts: {remaining} of {total}"
+  },
+  "toasts": {
+    "setupMismatch": "The final password and confirmation do not match.",
+    "vaultCreated": "Vault created successfully!",
+    "vaultNotFound": "This vault no longer exists.",
+    "integrityFailed": "This vault failed the integrity check.",
+    "openFailed": "Could not open the vault: {reason}",
+    "lockFailed": "Could not lock the session: {reason}",
+    "emptyInput": "Type something before sending.",
+    "unlocked": "Vault unlocked successfully!",
+    "penaltyApplied": "Penalty applied: Step reduced to {step}.",
+    "exportFirst": "Unlock the vault first to export.",
+    "exportSuccess": "Backup exported successfully!",
+    "exportFailed": "Export error: {reason}",
+    "importSuccess": "Vault \"{name}\" imported successfully!",
+    "deleteFailed": "Could not delete the vault: {reason}",
+    "deleted": "Vault deleted successfully.",
+    "phasesRevealed": "Intermediate phases revealed.",
+    "sessionLocked": "Session locked. Phases locked again.",
+    "destroyMismatch": "Text does not match. Deletion cancelled."
+  },
+  "modals": {
+    "importTitle": "Import vault",
+    "importBody": "Enter this vault's final password to unlock the backup.",
+    "deleteCorruptTitle": "Delete corrupted vault?",
+    "deleteCorruptBody": "This vault's data is unreadable. Deleting permanently removes its keys. Continue?",
+    "surrenderTitle": "Reveal intermediate phases?",
+    "surrenderBody": {
+      "one": "You still have {remaining} attempt remaining. If you give up, the intermediate phases will be revealed, the final password will remain encrypted, and the Step will regress as a penalty. You will not be able to try again in this session (reload the page for a new session).",
+      "other": "You still have {remaining} attempts remaining. If you give up, the intermediate phases will be revealed, the final password will remain encrypted, and the Step will regress as a penalty. You will not be able to try again in this session (reload the page for a new session)."
+    }
+  },
+  "errors": {
+    "noActiveVault": "No active vault.",
+    "vaultNotFound": "No vault found.",
+    "vaultDataMissing": "Vault data missing.",
+    "nameTooLong": "Vault name must be at most {max} characters.",
+    "phaseCountRange": "The vault must have between 3 and 10 phases beyond Phase 0 (story).",
+    "finalEmpty": "The last phase (final password) cannot be empty.",
+    "phaseEmpty": "Phase {index} cannot be empty.",
+    "phaseContainsFinal": "Phase {index} contains the final password (Phase {finalIndex}) as part of its text. Earlier phases must be abbreviations, not repetitions of the password.",
+    "phaseTooSimilar": "Phase {index} is too similar to the final password ({similarity} similarity). Earlier phases must be quite different from the password — use a shorter abbreviation or distinct words.",
+    "lastIntermediateSimilarity": "The last intermediate phase must be at least 75% similar to the final password (e.g. removing spaces/punctuation keeps high similarity).",
+    "backupMetadataInvalid": "Backup has no valid metadata.",
+    "backupPhase0Invalid": "Backup has an invalid Phase 0.",
+    "backupNameInvalid": "Backup has an invalid vault name.",
+    "backupPhaseCountInvalid": "Backup has an invalid phase count.",
+    "backupStepInvalid": "Backup has an invalid Step.",
+    "backupDateInvalid": "Backup has an invalid creation date.",
+    "backupPhasesInconsistent": "Backup has inconsistent intermediate phases.",
+    "backupPhaseEmpty": "Backup has an empty intermediate phase.",
+    "backupVaultInvalid": "Backup has no valid vault.",
+    "backupHistoryInvalid": "Backup has an invalid history.",
+    "backupTokenMissing": "Backup is missing the export token.",
+    "unlockToExport": "Unlock the vault to export.",
+    "backupInvalidFormat": "Invalid or incompatible backup format.",
+    "backupWrongPassword": "Wrong password or corrupted file.",
+    "backupTampered": "Tampered file: integrity verification failed."
+  },
+  "export": {
+    "filename": "password-vault-backup-{key}.json"
+  }
+}

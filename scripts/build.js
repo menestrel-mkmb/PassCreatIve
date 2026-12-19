@@ -65,6 +65,49 @@ function readJsList() {
   return files;
 }
 
+// ---- i18n catalog (locale dictionaries + config) ----
+
+function readI18nCatalog() {
+  const i18nDir = path.join(SRC, 'i18n');
+  const configPath = path.join(i18nDir, 'config.json');
+  if (!fs.existsSync(configPath)) {
+    console.error(`  ✗ Missing: ${configPath}`);
+    process.exit(1);
+  }
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch (err) {
+    console.error(`  ✗ Invalid JSON: ${configPath} (${err.message})`);
+    process.exit(1);
+  }
+  const locales = Array.isArray(config.locales) ? config.locales : [];
+  if (locales.length === 0) {
+    console.error(`  ✗ No locales listed in ${configPath}`);
+    process.exit(1);
+  }
+  const messages = {};
+  for (const locale of locales) {
+    const localePath = path.join(i18nDir, `${locale}.json`);
+    if (!fs.existsSync(localePath)) {
+      console.error(`  ✗ Missing locale file: ${localePath}`);
+      process.exit(1);
+    }
+    try {
+      messages[locale] = JSON.parse(fs.readFileSync(localePath, 'utf8'));
+    } catch (err) {
+      console.error(`  ✗ Invalid JSON: ${localePath} (${err.message})`);
+      process.exit(1);
+    }
+    console.log(`  ✓ i18n/${locale}.json`);
+  }
+  return { config, messages };
+}
+
+function safeInlineJson(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
 // ---- Read and concatenate ----
 
 function readFiles(dir, filenames) {
@@ -91,6 +134,9 @@ const cssContent = readFiles(CSS_DIR, readCssList());
 console.log('\nJS:');
 const jsContent = readFiles(JS_DIR, readJsList());
 
+console.log('\ni18n:');
+const i18nCatalog = readI18nCatalog();
+
 // Read HTML template
 const htmlPath = path.join(SRC, 'index.html');
 if (!fs.existsSync(htmlPath)) {
@@ -110,10 +156,16 @@ html = html.replace(
 const scriptTagRegex = /<script\s+src="js\/[^"]+"><\/script>\s*/g;
 html = html.replace(scriptTagRegex, '');
 
-// Insert the concatenated script before </body>
+// Insert the embedded i18n catalog and the concatenated app script before </body>
+const i18nScript = [
+  '  <script>',
+  `    window.I18N_CONFIG = ${safeInlineJson(i18nCatalog.config)};`,
+  `    window.I18N_MESSAGES = ${safeInlineJson(i18nCatalog.messages)};`,
+  '  </script>',
+].join('\n');
 html = html.replace(
   '</body>',
-  `  <script>\n${jsContent}\n  </script>\n</body>`
+  `${i18nScript}\n  <script>\n${jsContent}\n  </script>\n</body>`
 );
 
 // Ensure dist directory exists
