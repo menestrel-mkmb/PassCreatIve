@@ -17,7 +17,7 @@ const css = Object.fromEntries(
 );
 const allCss = cssFiles.map((file) => css[file]).join('\n');
 const html = read('src/index.html');
-const js = ['src/js/ui-core.js', 'src/js/ui-render.js', 'src/js/ui-events.js', 'src/js/theme.js']
+const js = ['src/js/ui-core.js', 'src/js/ui-render.js', 'src/js/ui-events.js', 'src/js/theme.js', 'src/js/i18n.js']
   .map(read)
   .join('\n');
 
@@ -226,7 +226,7 @@ test('interactive targets and component states follow the system', () => {
 
 test('header theme switch exposes three accessible radio options', () => {
   assert.match(html, /<fieldset class="theme-switch" id="theme-switch" hidden>/);
-  assert.match(html, /<legend class="u-visually-hidden">Tema<\/legend>/);
+  assert.match(html, /<legend class="u-visually-hidden" data-i18n="theme\.legend">Tema<\/legend>/);
   for (const [pref, label, icon] of [
     ['light', 'Claro', 'sun'],
     ['dark', 'Escuro', 'moon'],
@@ -237,7 +237,10 @@ test('header theme switch exposes three accessible radio options', () => {
       new RegExp(`<input type="radio" name="theme" id="theme-${pref}" value="${pref}" class="theme-switch__input u-visually-hidden">`)
     );
     assert.match(html, new RegExp(`<symbol id="i-${icon}"`));
-    assert.match(html, new RegExp(`<span class="u-visually-hidden">${label}</span>`));
+    assert.match(
+      html,
+      new RegExp(`<span class="u-visually-hidden" data-i18n="theme\\.${pref}">${label}</span>`)
+    );
   }
   assert.equal((html.match(/name="theme"/g) || []).length, 3);
   assert.match(
@@ -255,12 +258,44 @@ test('header theme switch exposes three accessible radio options', () => {
   assert.match(js, /control\.hidden = false/);
 });
 
+test('header language switch exposes auto, pt-BR and en-US with SVG flags', () => {
+  assert.match(html, /<fieldset class="theme-switch language-switch" id="language-switch" hidden>/);
+  assert.match(html, /<legend class="u-visually-hidden" data-i18n="a11y\.language">Idioma<\/legend>/);
+  for (const value of ['system', 'pt-BR', 'en-US']) {
+    assert.match(
+      html,
+      new RegExp(`<input type="radio" name="locale" id="locale-${value}" value="${value}" class="theme-switch__input u-visually-hidden">`)
+    );
+  }
+  assert.equal((html.match(/name="locale"/g) || []).length, 3);
+  assert.match(html, /title="Automático" data-i18n-attr="title:a11y\.localeAuto"/);
+  assert.match(html, /data-i18n="a11y\.localeAuto">Automático<\/span>/);
+  assert.match(html, /<span class="u-visually-hidden" lang="pt-BR">Português \(Brasil\)<\/span>/);
+  assert.match(html, /<span class="u-visually-hidden" lang="en-US">English \(US\)<\/span>/);
+  assert.match(html, /class="icon language-switch__flag" viewBox="0 0 28 20"/);
+  assert.match(html, /class="flag-br-green"/);
+  assert.match(html, /class="flag-us-blue"/);
+  for (const token of [
+    'flag-br-green',
+    'flag-br-yellow',
+    'flag-br-blue',
+    'flag-us-red',
+    'flag-us-blue',
+    'flag-us-white',
+  ]) {
+    assert.match(variables, new RegExp(`--${token}:\\s*#[0-9a-f]{6}`));
+    assert.match(css['layout.css'], new RegExp(`var\\(--${token}\\)`));
+  }
+  assert.match(css['layout.css'], /\.language-switch__flag\s*\{[^}]*width:\s*22px[^}]*height:\s*15px/s);
+  assert.match(read('src/js/main.js'), /await initI18n\(\)/);
+});
+
 test('document semantics, labels and live regions are wired', () => {
   assert.match(html, /<html lang="pt-BR">/);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
   assert.equal((html.match(/<main[\s>]/g) || []).length, 1);
   assert.match(html, /<main id="conteudo"/);
-  assert.match(html, /<a class="skip-link" href="#conteudo">/);
+  assert.match(html, /<a class="skip-link" href="#conteudo" data-i18n="a11y\.skipToContent">/);
   assert.match(html, /id="toast-container"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(html, /id="attempt-feedback" role="status" aria-live="polite"/);
   assert.match(html, /id="loading-overlay"[^>]*role="status"[^>]*aria-live="polite"/);

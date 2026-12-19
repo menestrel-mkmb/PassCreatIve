@@ -37,6 +37,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Apply the stored theme preference; the inline head boot already painted it.
   if (typeof initTheme === 'function') initTheme();
 
+  // Resolve the locale and translate the static DOM before rendering screens.
+  if (typeof initI18n === 'function') await initI18n();
+
   // A reload always starts at the vault list: no vault is active until the
   // user opens one, so no session state can leak between vaults.
   activeVaultId = null;

@@ -118,6 +118,20 @@ body {
   color: var(--bg);
 }
 
+/* Language switch reuses the segmented control; flags are inline SVG. */
+.language-switch__flag {
+  width: 22px;
+  height: 15px;
+  stroke: none;
+}
+
+.flag-br-green { fill: var(--flag-br-green); }
+.flag-br-yellow { fill: var(--flag-br-yellow); }
+.flag-br-blue { fill: var(--flag-br-blue); }
+.flag-us-red { fill: var(--flag-us-red); }
+.flag-us-blue { fill: var(--flag-us-blue); }
+.flag-us-white { fill: var(--flag-us-white); }
+
 .app-header__badge {
   display: inline-flex;
   align-items: center;

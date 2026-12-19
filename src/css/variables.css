@@ -38,6 +38,14 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
+  /* Flags — language switch only, identical in both themes */
+  --flag-br-green: #009c3b;
+  --flag-br-yellow: #ffdf00;
+  --flag-br-blue: #002776;
+  --flag-us-red: #b22234;
+  --flag-us-blue: #3c3b6e;
+  --flag-us-white: #ffffff;
+
   /* Shape and motion */
   --radius-control: 0.5rem;   /* 8px: buttons, inputs, phase chips */
   --radius-panel: 0.625rem;   /* 10px: cards, toast */
