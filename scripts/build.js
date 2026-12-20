@@ -14,6 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { buildDemoTemplate } = require('./demo-template');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
@@ -125,58 +126,95 @@ function readFiles(dir, filenames) {
   return output;
 }
 
+// ---- Demo build ----
+
+async function buildDemoHtml(baseHtml) {
+  const template = await buildDemoTemplate();
+  const seedSource = fs.readFileSync(path.join(SRC, 'demo', 'seed.js'), 'utf8');
+  const demoHead = [
+    '  <script>',
+    "    window.__PASSCREATIVE_STORAGE_NAMESPACE__ = 'demo_app:';",
+    `    window.__PASSCREATIVE_DEMO_TEMPLATE__ = ${safeInlineJson(template)};`,
+    '  </script>',
+    '  <script>',
+    seedSource,
+    '  </script>',
+  ].join('\n');
+
+  const themeBootMarker = '  <script>\n    // Resolve the stored theme before the first paint (no FOUC).';
+  if (!baseHtml.includes(themeBootMarker)) {
+    throw new Error('Could not find the head theme boot script in src/index.html');
+  }
+  return baseHtml.replace(themeBootMarker, `${demoHead}\n${themeBootMarker}`);
+}
+
 // ---- Main ----
 
-console.log('\n🔨 Building dist/index.html...\n');
-console.log('CSS:');
-const cssContent = readFiles(CSS_DIR, readCssList());
+async function main() {
+  console.log('\n🔨 Building dist/index.html and dist/demo.html...\n');
+  console.log('CSS:');
+  const cssContent = readFiles(CSS_DIR, readCssList());
 
-console.log('\nJS:');
-const jsContent = readFiles(JS_DIR, readJsList());
+  console.log('\nJS:');
+  const jsContent = readFiles(JS_DIR, readJsList());
 
-console.log('\ni18n:');
-const i18nCatalog = readI18nCatalog();
+  console.log('\ni18n:');
+  const i18nCatalog = readI18nCatalog();
 
-// Read HTML template
-const htmlPath = path.join(SRC, 'index.html');
-if (!fs.existsSync(htmlPath)) {
-  console.error(`  ✗ Missing: ${htmlPath}`);
+  // Read HTML template
+  const htmlPath = path.join(SRC, 'index.html');
+  if (!fs.existsSync(htmlPath)) {
+    console.error(`  ✗ Missing: ${htmlPath}`);
+    process.exit(1);
+  }
+  let html = fs.readFileSync(htmlPath, 'utf8');
+
+  // Replace <link rel="stylesheet" href="css/styles.css"> with inlined <style>
+  html = html.replace(
+    /<link\s+rel="stylesheet"\s+href="css\/styles\.css"\s*\/?>/i,
+    `<style>\n${cssContent}\n</style>`
+  );
+
+  // Remove all external <script src="js/..."> and replace with a single inline <script>
+  // First, collect all script tags
+  const scriptTagRegex = /<script\s+src="js\/[^"]+"><\/script>\s*/g;
+  html = html.replace(scriptTagRegex, '');
+
+  // Insert the embedded i18n catalog and the concatenated app script before </body>
+  const i18nScript = [
+    '  <script>',
+    `    window.I18N_CONFIG = ${safeInlineJson(i18nCatalog.config)};`,
+    `    window.I18N_MESSAGES = ${safeInlineJson(i18nCatalog.messages)};`,
+    '  </script>',
+  ].join('\n');
+  html = html.replace(
+    '</body>',
+    `${i18nScript}\n  <script>\n${jsContent}\n  </script>\n</body>`
+  );
+
+  // Ensure dist directory exists
+  if (!fs.existsSync(DIST)) {
+    fs.mkdirSync(DIST, { recursive: true });
+  }
+
+  // Write production output
+  const outPath = path.join(DIST, 'index.html');
+  fs.writeFileSync(outPath, html, 'utf8');
+  const kb = (fs.statSync(outPath).size / 1024).toFixed(1);
+  console.log(`  ✓ dist/index.html (${kb} KB)`);
+
+  // Write demo output (same app + demo_ namespace + seeded template)
+  console.log('\nDemo:');
+  const demoHtml = await buildDemoHtml(html);
+  const demoPath = path.join(DIST, 'demo.html');
+  fs.writeFileSync(demoPath, demoHtml, 'utf8');
+  const demoKb = (fs.statSync(demoPath).size / 1024).toFixed(1);
+  console.log(`  ✓ dist/demo.html (${demoKb} KB)`);
+
+  console.log('\n✅ Done!\n');
+}
+
+main().catch((err) => {
+  console.error(err);
   process.exit(1);
-}
-let html = fs.readFileSync(htmlPath, 'utf8');
-
-// Replace <link rel="stylesheet" href="css/styles.css"> with inlined <style>
-html = html.replace(
-  /<link\s+rel="stylesheet"\s+href="css\/styles\.css"\s*\/?>/i,
-  `<style>\n${cssContent}\n</style>`
-);
-
-// Remove all external <script src="js/..."> and replace with a single inline <script>
-// First, collect all script tags
-const scriptTagRegex = /<script\s+src="js\/[^"]+"><\/script>\s*/g;
-html = html.replace(scriptTagRegex, '');
-
-// Insert the embedded i18n catalog and the concatenated app script before </body>
-const i18nScript = [
-  '  <script>',
-  `    window.I18N_CONFIG = ${safeInlineJson(i18nCatalog.config)};`,
-  `    window.I18N_MESSAGES = ${safeInlineJson(i18nCatalog.messages)};`,
-  '  </script>',
-].join('\n');
-html = html.replace(
-  '</body>',
-  `${i18nScript}\n  <script>\n${jsContent}\n  </script>\n</body>`
-);
-
-// Ensure dist directory exists
-if (!fs.existsSync(DIST)) {
-  fs.mkdirSync(DIST, { recursive: true });
-}
-
-// Write output
-const outPath = path.join(DIST, 'index.html');
-fs.writeFileSync(outPath, html, 'utf8');
-
-const stats = fs.statSync(outPath);
-const kb = (stats.size / 1024).toFixed(1);
-console.log(`\n✅ Done! dist/index.html (${kb} KB)\n`);
+});
