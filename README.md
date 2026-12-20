@@ -1,28 +1,44 @@
 # PassCreatIve
 
+**Português (Brasil)** · [English (US)](README.en-US.md)
+
 Arquitetura Definitiva para o Utilitário Offline de Treino de Senhas Fortes
 
 ## Amostra
+
+Todas as imagens abaixo são capturadas da demo com dados fictícios (`dist/demo.html`), nunca de cofres pessoais.
 
 ### Criação do Cofre
 
 Tela de criação do cofre (Setup Screen), onde o usuário define a quantidade de fases e preenche todos os campos, com a confirmação da senha final:
 
-![Criação do Cofre](docs/Creation.png)
+![Criação do Cofre](docs/pt-BR/Creation.png)
 
 ### Estado Bloqueado (Treino de Fases Ofuscadas)
 
 Com o cofre bloqueado, apenas as Fases Visíveis (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o campo único de input são exibidos. Aqui o usuário treina as fases intermediárias (ofuscadas) enquanto tenta acertar a senha:
 
-![Bloqueado — Treino de Fases](docs/Blocked.png)
+![Bloqueado — Treino de Fases](docs/pt-BR/Blocked.png)
 
-![Bloqueado 2 — Treino de Fases](docs/Blocked2.png)
+![Bloqueado 2 — Treino de Fases](docs/pt-BR/Blocked2.png)
 
 ### Estado Desbloqueado (Após Acertar a Senha)
 
 Após acertar exatamente a senha final, a descriptografia do vault é bem-sucedida: o input some, as fases são colapsadas e aparecem o Progresso do Calendário, o Histórico e as Ações Avançadas:
 
-![Desbloqueado — Estado após acertar a senha](docs/Unblocked.png)
+![Desbloqueado — Estado após acertar a senha](docs/pt-BR/Unblocked.png)
+
+### Tema claro
+
+O seletor do cabeçalho alterna entre tema claro, escuro e automático:
+
+![Lista de cofres no tema claro](docs/pt-BR/Light.png)
+
+### Interface em inglês (en-US)
+
+A interface é traduzida para `en-US` e pode ser trocada ao vivo pelo seletor de idioma no cabeçalho:
+
+![Dashboard desbloqueado em inglês (en-US)](docs/en-US/Unblocked.png)
 
 ---
 
@@ -190,7 +206,16 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 
 ---
 
+## 10. Demonstração (dados fictícios)
+O build também gera `dist/demo.html`, uma cópia do app que grava somente em chaves com prefixo `demo_app:` no `localStorage` — as chaves reais `app:*` nunca são lidas nem alteradas. Se não houver dados da demo salvos, um seed embutido cria três cofres fictícios (em `pt-BR` ou `en-US`) com fases, histórico e progresso de exemplo.
+
+- `demo.html?reset=1` apaga apenas as chaves `demo_app:*` e recria o template inicial.
+- `demo.html?lang=en-US&reset=1` recria o template com os dados fictícios em inglês.
+- O tema escuro e o idioma do seed (`pt-BR` por padrão) são independentes do navegador; os seletores do cabeçalho continuam funcionando.
+- As senhas e fases dos cofres de demonstração estão em [`docs/demo.md`](docs/demo.md).
+
 ## 11. Build e Testes
-- **Build single-file:** `node scripts/build.js` (ou `npm run build`) gera `dist/index.html`.
+- **Build single-file:** `node scripts/build.js` (ou `npm run build`) gera `dist/index.html` e `dist/demo.html`.
 - **Testes:** `npm test` (Node 18+) usa o runner nativo `node --test`, sem dependências de runtime.
 - As listas de CSS e JS do build são lidas de `src/css/styles.css` e dos `<script>` de `src/index.html`; o build falha se algum arquivo de `src/js` ou `src/css` ficar sem referência.
+- O template da demo é gerado no build (`scripts/demo-template.js`) com a mesma criptografia e validação de fases do app, então os cofres fictícios passam na verificação de integridade.
