@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { createApp, I18N_CATALOG } = require('./helpers');
 
 function flattenKeys(value, prefix = '', out = []) {
@@ -70,6 +72,79 @@ test('locale catalogs have identical keys and non-empty messages', () => {
   assert.deepEqual(enKeys, ptKeys);
   assert.ok(Object.keys(I18N_CATALOG.messages).sort().join() === locales.slice().sort().join());
   assert.ok(locales.includes(I18N_CATALOG.config.defaultLocale));
+});
+
+test('every static data-i18n key in index.html exists in both locales', () => {
+  const html = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'index.html'),
+    'utf8'
+  );
+  const keys = new Set();
+  for (const match of html.matchAll(/data-i18n="([^"]+)"/g)) keys.add(match[1]);
+  for (const match of html.matchAll(/data-i18n-attr="([^"]+)"/g)) {
+    for (const part of match[1].split(';')) {
+      const sep = part.indexOf(':');
+      if (sep > 0) keys.add(part.slice(sep + 1).trim());
+    }
+  }
+  assert.ok(keys.size > 50, 'expected the static DOM to be annotated with i18n keys');
+  const ptKeys = new Set(flattenKeys(I18N_CATALOG.messages['pt-BR']));
+  const enKeys = new Set(flattenKeys(I18N_CATALOG.messages['en-US']));
+  for (const key of keys) {
+    assert.ok(ptKeys.has(key), `missing pt-BR key: ${key}`);
+    assert.ok(enKeys.has(key), `missing en-US key: ${key}`);
+  }
+  assert.match(html, /<html lang="pt-BR">/);
+  assert.match(html, /data-i18n-attr="content:meta\.description"/);
+});
+
+test('vault list and dates follow the resolved locale', async () => {
+  const container = { innerHTML: '' };
+  const document = {
+    documentElement: { lang: '' },
+    getElementById(id) {
+      return id === 'vault-list' ? container : null;
+    },
+    createElement() {
+      let text = '';
+      return {
+        set textContent(value) { text = String(value); },
+        get innerHTML() {
+          return text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        },
+      };
+    },
+  };
+  const app = createApp(
+    ['storage.js', 'crypto.js', 'schedule.js', 'ui-core.js', 'ui-render.js'],
+    { document, location: { search: '?lang=en-US' } }
+  );
+
+  await app.sandbox.initI18n();
+  app.sandbox.renderVaultList();
+  assert.match(container.innerHTML, /No vaults yet/);
+  assert.match(container.innerHTML, /Create my first vault/);
+
+  app.store.set(
+    'app:v:aaaaaaaaaaaaaaaa:meta',
+    JSON.stringify({
+      name: 'Work',
+      createdAt: '2026-01-01',
+      currentStep: 2,
+    })
+  );
+  app.run("vaultStatus.set('aaaaaaaaaaaaaaaa', true)");
+  app.sandbox.renderVaultList();
+  assert.match(container.innerHTML, /Step 2 of 7/);
+  assert.match(container.innerHTML, /Created on 1\/1\/2026/);
+  assert.match(container.innerHTML, /data-action="open">Open</);
+  assert.match(container.innerHTML, /data-action="delete">Delete</);
+  assert.equal(app.sandbox.formatPercent(0.8), '80%');
 });
 
 test('resolveLocale follows URL > stored > browser > default with coded fallbacks', () => {
