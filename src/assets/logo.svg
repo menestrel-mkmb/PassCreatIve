@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#3B4252" stroke="#434C5E" stroke-width="8"/>
+  <!-- Cristas biométricas / labirinto externo -->
+  <path d="M 134 276 A 122 132 0 0 1 256 144" fill="none" stroke="#A3BE8C" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 294 150 A 122 132 0 0 1 378 276" fill="none" stroke="#A3BE8C" stroke-width="20" stroke-linecap="round"/>
+  <!-- Cristas biométricas / labirinto intermediário -->
+  <path d="M 168 308 L 168 272 A 88 94 0 0 1 312 198" fill="none" stroke="#88C0D0" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 336 232 A 88 94 0 0 1 344 272 L 344 308" fill="none" stroke="#88C0D0" stroke-width="20" stroke-linecap="round"/>
+  <!-- Cristas biométricas internas -->
+  <path d="M 202 332 L 202 272 A 54 58 0 0 1 256 214" fill="none" stroke="#A3BE8C" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 288 224 A 54 58 0 0 1 310 272 L 310 332" fill="none" stroke="#88C0D0" stroke-width="20" stroke-linecap="round"/>
+  <!-- Fechadura central -->
+  <circle cx="256" cy="276" r="24" fill="#A3BE8C"/>
+  <path d="M 241 292 L 271 292 L 280 364 L 232 364 Z" fill="#A3BE8C"/>
+</svg>
