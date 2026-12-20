@@ -1,0 +1,276 @@
+{
+  "meta": {
+    "title": "PassCreatIve — Senhas fortes que você decora de verdade",
+    "description": "Transforme uma memória sua em uma senha difícil de adivinhar e treine dia após dia para lembrar dela. Roda no navegador, funciona offline e não tem servidor."
+  },
+  "a11y": {
+    "skipToContent": "Pular para o conteúdo",
+    "mainNav": "Navegação principal",
+    "language": "Idioma",
+    "theme": "Tema",
+    "localeAuto": "Automático",
+    "github": "PassCreatIve no GitHub"
+  },
+  "nav": {
+    "howItWorks": "Como funciona",
+    "learning": "Aprendizagem",
+    "security": "Segurança",
+    "faq": "Dúvidas"
+  },
+  "theme": {
+    "legend": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Escuro"
+  },
+  "header": {
+    "github": "GitHub",
+    "githubAria": "Ver o código no GitHub"
+  },
+  "hero": {
+    "kicker": "Treino de memória para senhas",
+    "title": "Senhas fortes que você decora de verdade.",
+    "subtitle": "O PassCreatIve transforma uma memória sua em uma senha difícil de adivinhar e treina você, dia após dia, a lembrar dela — para a senha mestra do gerenciador de senhas, o backup do autenticador 2FA e outras senhas que só você deve saber.",
+    "cta": "Quero ter senhas seguras e fortes",
+    "footnote": "Grátis · código aberto · funciona offline",
+    "asset": "Blocked.png",
+    "imageAlt": "Tela bloqueada do PassCreatIve mostrando as fases liberadas e o campo de tentativa."
+  },
+  "problem": {
+    "kicker": "O problema",
+    "title": "A senha que passa no teste ainda pode ser fraca",
+    "intro": "Todo site pede maiúscula, número e símbolo. O resultado é quase sempre o mesmo: o nome, o sobrenome e uma data — fáceis de lembrar para você e para quem tenta adivinhar.",
+    "cardTitle": "Criar senha",
+    "attempts": [
+      {
+        "value": "senhafraca",
+        "ok": false,
+        "label": "Falhou",
+        "reason": "falta letra maiúscula"
+      },
+      {
+        "value": "SenhaFraca",
+        "ok": false,
+        "label": "Falhou",
+        "reason": "falta número"
+      },
+      {
+        "value": "SenhaFraca2708",
+        "ok": false,
+        "label": "Falhou",
+        "reason": "falta símbolo"
+      },
+      {
+        "value": "SenhaFraca2708*",
+        "ok": true,
+        "label": "Aceita",
+        "reason": "senha aceita — e ainda assim fraca: nome + sobrenome + data + símbolo"
+      }
+    ],
+    "replay": "Repetir",
+    "replayAria": "Repetir a animação das tentativas",
+    "closing": "Regra de complexidade mede formato, não o quanto a senha é difícil de adivinhar. O PassCreatIve faz o contrário: parte de uma senha forte de verdade e treina você a lembrá-la."
+  },
+  "how": {
+    "kicker": "Como funciona",
+    "title": "Uma memória vira senha, uma fase de cada vez.",
+    "intro": "Em vez de decorar letras aleatórias, você parte de uma história que já é sua e a reduz passo a passo até uma senha forte.",
+    "items": [
+      {
+        "title": "Fases, não um monte de letras",
+        "text": "De 3 a 10 fases: a Fase 0 é a história completa; as intermediárias são abreviações e símbolos; a última é a senha final."
+      },
+      {
+        "title": "Treino por similaridade",
+        "text": "Você digita em um campo único. Se não for a senha final, o app compara com as fases intermediárias: 80% ou mais libera a fase para consulta; de 75% a 80% reconhece sem punir."
+      },
+      {
+        "title": "Desbloqueio binário",
+        "text": "Só a senha final exata descriptografa o cofre e avança o calendário. Acertar fases intermediárias ajuda a memorizar, mas não conta como progresso."
+      }
+    ],
+    "note": "Cada sessão tem 10 tentativas; ao liberar a última fase intermediária, restam no máximo 3 para a senha final. Duas falhas em dias consecutivos fazem o calendário voltar um passo."
+  },
+  "tutorial": {
+    "kicker": "Na prática",
+    "title": "Como criar a sua senha",
+    "intro": "Quatro passos para sair de uma lembrança e chegar a uma senha forte:",
+    "steps": [
+      {
+        "title": "Escolha uma memória marcante",
+        "text": "Um dia, uma viagem, um jogo, uma música. Quanto mais pessoal e vívida, melhor."
+      },
+      {
+        "title": "Escreva a história completa",
+        "text": "Essa é a Fase 0: uma frase que só de ler já traz a cena de volta."
+      },
+      {
+        "title": "Vá abreviando e trocando por símbolos",
+        "text": "Cada fase seguinte é uma versão mais curta da anterior — palavras-chave, depois letras, números e símbolos."
+      },
+      {
+        "title": "Chegue à senha final e treine",
+        "text": "A última fase é a senha forte. O app guarda as fases intermediárias e conduz o treino no calendário."
+      }
+    ],
+    "exampleTitle": "Do estádio à senha final",
+    "phaseLabel": "Fase {n}",
+    "finalLabel": "Senha final",
+    "example": {
+      "phases": [
+        "No final de 2012, com o fim do mundo chegando, vi o Corinthians ganhar do Chelsea na casa do meu vizinho",
+        "Dezembro de 2012, mundo explodir, gavião ganhar do leão, casa vizinho",
+        "Dez2012, O mundo inteiro # mundo em pedaços, Gaviao Juba, [_] Minha casa [_] Vizinho",
+        "D2012, O->#, Gav =uu=, [_]Home [_]Viz",
+        "D2012, O->#, Gav =uu=, [H] [_]",
+        "D2012, O->#, Gav=uu=, [H][_]<=",
+        "D2012O->#Gav=uu=[H][_]<="
+      ],
+      "punchline": "Para o Corinthiano, difícil é esquecer esse dia."
+    },
+    "printsTitle": "O app por dentro",
+    "prints": [
+      {
+        "asset": "Creation.png",
+        "alt": "Tela de criação de cofre com as fases do exemplo preenchidas.",
+        "caption": "Criando o cofre: a história e cada fase digitadas no formulário."
+      },
+      {
+        "asset": "Blocked2.png",
+        "alt": "Tela bloqueada do cofre com todas as fases intermediárias liberadas e o contador de tentativas.",
+        "caption": "Treinando: as fases liberadas ficam visíveis e cada tentativa conta."
+      },
+      {
+        "asset": "Unblocked.png",
+        "alt": "Tela desbloqueada do cofre com o progresso do calendário, o histórico e as ações avançadas.",
+        "caption": "Desbloqueado: calendário, histórico e backup aparecem."
+      }
+    ]
+  },
+  "learning": {
+    "kicker": "Aprendizagem",
+    "title": "Por que decorar assim funciona",
+    "intro": "O PassCreatIve junta duas ideias conhecidas de quem estuda memória: lembrar antes de ver e revisar em intervalos que crescem.",
+    "items": [
+      {
+        "title": "Recordação ativa",
+        "text": "Você tenta escrever a fase ou a senha antes de consultar. O esforço de puxar da memória é o que fortalece a lembrança — e o app só libera a próxima pista quando você chega perto (80% de semelhança)."
+      },
+      {
+        "title": "Repetição espaçada",
+        "text": "Cada acerto de verdade — a senha final exata — agenda o próximo encontro: primeiro no dia seguinte, depois de 3, 10 e 15 dias. O intervalo cresce à medida que a memória fica mais firme."
+      }
+    ],
+    "scheduleTitle": "O calendário de revisão",
+    "schedule": [
+      {
+        "from": "Step 0",
+        "to": "Step 1",
+        "days": "1 dia"
+      },
+      {
+        "from": "Step 1",
+        "to": "Step 2",
+        "days": "1 dia"
+      },
+      {
+        "from": "Step 2",
+        "to": "Step 3",
+        "days": "3 dias"
+      },
+      {
+        "from": "Step 3",
+        "to": "Step 4",
+        "days": "10 dias"
+      },
+      {
+        "from": "Step 4",
+        "to": "Step 5",
+        "days": "15 dias"
+      },
+      {
+        "from": "Step 5",
+        "to": "Step 6",
+        "days": "15 dias"
+      },
+      {
+        "from": "Step 6",
+        "to": "Step 7",
+        "days": "15 dias"
+      }
+    ],
+    "scheduleNote": "O calendário só avança com a senha final exata. Errar duas vezes em dias consecutivos faz o Step voltar um — e o app avisa quando vale a pena repensar a senha."
+  },
+  "security": {
+    "kicker": "Segurança e privacidade",
+    "title": "Nada sai do seu navegador",
+    "intro": "A segurança aqui é uma escolha de design declarada — inclusive os limites.",
+    "items": [
+      {
+        "title": "Sem servidor, sem conta, offline-first",
+        "text": "O PassCreatIve roda inteiro no seu navegador. Não há cadastro, não há envio de dados pela rede e a página funciona offline. Seus cofres ficam no localStorage do seu dispositivo."
+      },
+      {
+        "title": "A senha final nunca é armazenada",
+        "text": "Ela existe só na sua memória e, durante a sessão desbloqueada, na memória do navegador. É dela que sai a chave — PBKDF2 com 600 mil iterações, em Web Worker — que descriptografa o cofre de progresso com AES-GCM."
+      },
+      {
+        "title": "Modelo em camadas, sem exagero",
+        "text": "O nome do cofre e a história (Fase 0) ficam em texto plano; as fases intermediárias, apenas ofuscadas com XOR + Base64; só o progresso e o histórico ficam criptografados. A ofuscação evita leitura casual, não é sigilo forte."
+      },
+      {
+        "title": "Backup selado e verificado",
+        "text": "O backup .json só pode ser exportado depois de desbloquear o cofre. Ele é selado com HMAC-SHA256 e um token aleatório guardado dentro do conteúdo criptografado; a importação valida senha, formato e assinatura e nunca sobrescreve cofres existentes."
+      },
+      {
+        "title": "Sem dependências nem rastreamento",
+        "text": "Um único arquivo HTML, sem bibliotecas externas, sem fontes remotas, sem anúncios e sem rastreamento. O código é aberto e está no GitHub."
+      }
+    ],
+    "closing": "Limites explícitos: a verificação de integridade SHA-256 detecta corrupção, mas não autentica — quem edita o localStorage pode recalculá-la. E, como a senha final nunca é guardada, esquecê-la por completo significa não conseguir desbloquear o cofre."
+  },
+  "faq": {
+    "kicker": "Dúvidas",
+    "title": "Perguntas frequentes",
+    "items": [
+      {
+        "q": "O PassCreatIve é um gerenciador de senhas?",
+        "a": "Não. Gerenciadores guardam suas senhas; o PassCreatIve treina a sua memória para uma senha que você não quer depender de nenhum aplicativo para lembrar — como a senha mestra do próprio gerenciador ou a senha de backup do autenticador 2FA."
+      },
+      {
+        "q": "Que tipo de senha dá para treinar?",
+        "a": "Qualquer senha importante e difícil de decorar: a senha mestra do gerenciador de senhas, a senha que criptografa o backup do autenticador 2FA, a frase de recuperação de uma carteira ou a senha de um arquivo criptografado. Você cria as fases no app e treina no seu ritmo."
+      },
+      {
+        "q": "Onde ficam meus dados?",
+        "a": "Só no seu navegador, no localStorage do seu dispositivo. O app não tem servidor, não pede conta e não envia nada pela rede. Por isso funciona offline e nada sai do seu computador ou celular."
+      },
+      {
+        "q": "Preciso instalar ou ter internet?",
+        "a": "Não precisa instalar. O PassCreatIve é um único arquivo HTML que roda no navegador e funciona offline: baixe, abra ou salve a página para usar quando quiser."
+      },
+      {
+        "q": "E se eu esquecer a senha?",
+        "a": "A senha final nunca é armazenada — nem por nós, nem no seu navegador. Se você esquecer completamente, o cofre não pode ser desbloqueado. É por isso que o método usa pistas em fases e um calendário de revisão: para você não chegar lá."
+      },
+      {
+        "q": "É grátis?",
+        "a": "Sim. É um projeto de código aberto, sem anúncios, sem rastreamento e sem dependências externas. O código está no GitHub."
+      },
+      {
+        "q": "Como funciona o backup?",
+        "a": "Depois de desbloquear um cofre, você pode exportar um arquivo .json selado com criptografia e verificação de integridade. Na importação (em outro navegador ou dispositivo), o app pede a senha final, valida o arquivo e adiciona o cofre sem sobrescrever os existentes."
+      }
+    ]
+  },
+  "cta": {
+    "kicker": "Comece agora",
+    "title": "Pronto para criar uma senha forte que você não vai esquecer?",
+    "text": "Grátis, código aberto e funciona offline — direto no seu navegador.",
+    "label": "Quero ter senhas seguras e fortes"
+  },
+  "footer": {
+    "tagline": "Funciona offline, sem servidor e sem conta.",
+    "github": "Código aberto no GitHub"
+  }
+}

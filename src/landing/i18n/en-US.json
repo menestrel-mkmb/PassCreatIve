@@ -1,0 +1,276 @@
+{
+  "meta": {
+    "title": "PassCreatIve — Strong passwords you actually remember",
+    "description": "Turn a memory of yours into a password that is hard to guess and train day after day to remember it. Runs in your browser, works offline and has no server."
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "mainNav": "Primary navigation",
+    "language": "Language",
+    "theme": "Theme",
+    "localeAuto": "Automatic",
+    "github": "PassCreatIve on GitHub"
+  },
+  "nav": {
+    "howItWorks": "How it works",
+    "learning": "Learning",
+    "security": "Security",
+    "faq": "FAQ"
+  },
+  "theme": {
+    "legend": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "header": {
+    "github": "GitHub",
+    "githubAria": "View the source on GitHub"
+  },
+  "hero": {
+    "kicker": "Password memory training",
+    "title": "Strong passwords you actually remember.",
+    "subtitle": "PassCreatIve turns a memory of yours into a password that is hard to guess and trains you, day after day, to remember it — for your password manager's master password, your 2FA authenticator backup password and any other password only you should know.",
+    "cta": "I want strong, secure passwords",
+    "footnote": "Free · open source · works offline",
+    "asset": "Blocked.png",
+    "imageAlt": "PassCreatIve locked screen showing the revealed phases and the single attempt field."
+  },
+  "problem": {
+    "kicker": "The problem",
+    "title": "A password that passes the test can still be weak",
+    "intro": "Every site asks for an uppercase letter, a number and a symbol. The result is almost always the same: a name, a surname and a date — easy for you to remember and easy for someone else to guess.",
+    "cardTitle": "Create password",
+    "attempts": [
+      {
+        "value": "weakpassword",
+        "ok": false,
+        "label": "Rejected",
+        "reason": "missing an uppercase letter"
+      },
+      {
+        "value": "WeakPassword",
+        "ok": false,
+        "label": "Rejected",
+        "reason": "missing a number"
+      },
+      {
+        "value": "WeakPassword2708",
+        "ok": false,
+        "label": "Rejected",
+        "reason": "missing a symbol"
+      },
+      {
+        "value": "WeakPassword2708*",
+        "ok": true,
+        "label": "Accepted",
+        "reason": "accepted — and still weak: a common phrase + a date + a symbol"
+      }
+    ],
+    "replay": "Replay",
+    "replayAria": "Replay the attempt animation",
+    "closing": "Complexity rules measure format, not how hard a password is to guess. PassCreatIve does the opposite: it starts from a truly strong password and trains you to remember it."
+  },
+  "how": {
+    "kicker": "How it works",
+    "title": "A memory becomes a password, one phase at a time.",
+    "intro": "Instead of memorizing random letters, you start from a story that is already yours and shorten it step by step into a strong password.",
+    "items": [
+      {
+        "title": "Phases, not a pile of letters",
+        "text": "From 3 to 10 phases: Phase 0 is the full story; the intermediate ones are abbreviations and symbols; the last one is the final password."
+      },
+      {
+        "title": "Similarity training",
+        "text": "You type into a single field. If it is not the final password, the app compares it with the intermediate phases: 80% or more reveals the phase for reference; 75–80% recognizes it without penalty."
+      },
+      {
+        "title": "Binary unlock",
+        "text": "Only the exact final password decrypts the vault and advances the calendar. Getting intermediate phases right helps you memorize, but does not count as progress."
+      }
+    ],
+    "note": "Each session has 10 attempts; once the last intermediate phase is revealed, at most 3 remain for the final password. Two failures on consecutive days move the calendar back one step."
+  },
+  "tutorial": {
+    "kicker": "In practice",
+    "title": "How to create your password",
+    "intro": "Four steps from a memory to a strong password:",
+    "steps": [
+      {
+        "title": "Pick a memorable moment",
+        "text": "A day, a trip, a game, a song. The more personal and vivid, the better."
+      },
+      {
+        "title": "Write the full story",
+        "text": "That is Phase 0: one sentence that brings the scene back just by reading it."
+      },
+      {
+        "title": "Shorten it and swap in symbols",
+        "text": "Each following phase is a shorter version of the previous one — keywords first, then letters, numbers and symbols."
+      },
+      {
+        "title": "Reach the final password and train",
+        "text": "The last phase is the strong password. The app stores the intermediate phases and guides your training on the calendar."
+      }
+    ],
+    "exampleTitle": "From the stadium to the final password",
+    "phaseLabel": "Phase {n}",
+    "finalLabel": "Final password",
+    "example": {
+      "phases": [
+        "At the end of 2012, with the world supposedly ending, I watched Corinthians beat Chelsea at my neighbor's house",
+        "December 2012, world exploding, hawk beating the lion, neighbor's house",
+        "Dec2012, The whole world # world in pieces, Gaviao Juba, [_] My home [_] Neighbor",
+        "D2012, O->#, Gav =uu=, [_]Home [_]Viz",
+        "D2012, O->#, Gav =uu=, [H] [_]",
+        "D2012, O->#, Gav=uu=, [H][_]<=",
+        "D2012O->#Gav=uu=[H][_]<="
+      ],
+      "punchline": "For a Corinthians fan, the hard part is forgetting that day."
+    },
+    "printsTitle": "Inside the app",
+    "prints": [
+      {
+        "asset": "Creation.png",
+        "alt": "Vault creation screen with the example phases filled in.",
+        "caption": "Creating the vault: the story and each phase typed into the form."
+      },
+      {
+        "asset": "Blocked2.png",
+        "alt": "Locked vault screen with every intermediate phase revealed and the attempt counter.",
+        "caption": "Training: revealed phases stay visible and every attempt counts."
+      },
+      {
+        "asset": "Unblocked.png",
+        "alt": "Unlocked vault screen with calendar progress, history and advanced actions.",
+        "caption": "Unlocked: calendar, history and backup appear."
+      }
+    ]
+  },
+  "learning": {
+    "kicker": "Learning",
+    "title": "Why memorizing this way works",
+    "intro": "PassCreatIve combines two well-known ideas from memory practice: recalling before seeing, and reviewing at growing intervals.",
+    "items": [
+      {
+        "title": "Active recall",
+        "text": "You try to write the phase or the password before checking. The effort of pulling it from memory is what strengthens the memory — and the app only reveals the next hint when you get close (80% similarity)."
+      },
+      {
+        "title": "Spaced repetition",
+        "text": "Every real success — the exact final password — schedules the next encounter: first the next day, then after 3, 10 and 15 days. The interval grows as the memory gets stronger."
+      }
+    ],
+    "scheduleTitle": "The review calendar",
+    "schedule": [
+      {
+        "from": "Step 0",
+        "to": "Step 1",
+        "days": "1 day"
+      },
+      {
+        "from": "Step 1",
+        "to": "Step 2",
+        "days": "1 day"
+      },
+      {
+        "from": "Step 2",
+        "to": "Step 3",
+        "days": "3 days"
+      },
+      {
+        "from": "Step 3",
+        "to": "Step 4",
+        "days": "10 days"
+      },
+      {
+        "from": "Step 4",
+        "to": "Step 5",
+        "days": "15 days"
+      },
+      {
+        "from": "Step 5",
+        "to": "Step 6",
+        "days": "15 days"
+      },
+      {
+        "from": "Step 6",
+        "to": "Step 7",
+        "days": "15 days"
+      }
+    ],
+    "scheduleNote": "The calendar only advances with the exact final password. Failing twice on consecutive days moves the Step back one — and the app tells you when it might be worth rethinking the password."
+  },
+  "security": {
+    "kicker": "Security and privacy",
+    "title": "Nothing leaves your browser",
+    "intro": "Security here is a declared design choice — limits included.",
+    "items": [
+      {
+        "title": "No server, no account, offline-first",
+        "text": "PassCreatIve runs entirely in your browser. There is no sign-up, no data sent over the network, and the page works offline. Your vaults live in your device's localStorage."
+      },
+      {
+        "title": "The final password is never stored",
+        "text": "It exists only in your memory and, during the unlocked session, in the browser's memory. It derives the key — PBKDF2 with 600,000 iterations in a Web Worker — that decrypts the progress vault with AES-GCM."
+      },
+      {
+        "title": "A layered model, no exaggeration",
+        "text": "The vault name and the story (Phase 0) are stored in plain text; the intermediate phases are only obfuscated with XOR + Base64; only progress and history are encrypted. Obfuscation prevents casual reading; it is not strong secrecy."
+      },
+      {
+        "title": "Sealed and verified backup",
+        "text": "The .json backup can only be exported after unlocking the vault. It is sealed with HMAC-SHA256 and a random token stored inside the encrypted content; import validates password, format and signature and never overwrites existing vaults."
+      },
+      {
+        "title": "No dependencies, no tracking",
+        "text": "A single HTML file, with no external libraries, no remote fonts, no ads and no tracking. The code is open and available on GitHub."
+      }
+    ],
+    "closing": "Explicit limits: the SHA-256 integrity check detects corruption but does not authenticate — anyone editing localStorage can recompute it. And because the final password is never stored, forgetting it completely means the vault cannot be unlocked."
+  },
+  "faq": {
+    "kicker": "FAQ",
+    "title": "Frequently asked questions",
+    "items": [
+      {
+        "q": "Is PassCreatIve a password manager?",
+        "a": "No. Password managers store your passwords; PassCreatIve trains your memory for a password you do not want to depend on any app to remember — such as the manager's own master password or the 2FA authenticator backup password."
+      },
+      {
+        "q": "What kind of password can I train?",
+        "a": "Any important password that is hard to memorize: your password manager's master password, the password that encrypts your 2FA authenticator backup, a wallet recovery phrase or the password of an encrypted file. You create the phases in the app and train at your own pace."
+      },
+      {
+        "q": "Where is my data stored?",
+        "a": "Only in your browser, in your device's localStorage. The app has no server, asks for no account and sends nothing over the network. That is why it works offline and nothing leaves your computer or phone."
+      },
+      {
+        "q": "Do I need to install anything or be online?",
+        "a": "No installation needed. PassCreatIve is a single HTML file that runs in your browser and works offline: download it, open it or save the page to use whenever you want."
+      },
+      {
+        "q": "What if I forget the password?",
+        "a": "The final password is never stored — not by us, not in your browser. If you forget it completely, the vault cannot be unlocked. That is why the method uses phase hints and a review calendar: so you do not get there."
+      },
+      {
+        "q": "Is it free?",
+        "a": "Yes. It is an open source project with no ads, no tracking and no external dependencies. The code is on GitHub."
+      },
+      {
+        "q": "How does the backup work?",
+        "a": "After unlocking a vault, you can export a .json file sealed with encryption and integrity verification. When importing (in another browser or device), the app asks for the final password, validates the file and adds the vault without overwriting existing ones."
+      }
+    ]
+  },
+  "cta": {
+    "kicker": "Get started",
+    "title": "Ready to create a strong password you will not forget?",
+    "text": "Free, open source and offline-ready — right in your browser.",
+    "label": "I want strong, secure passwords"
+  },
+  "footer": {
+    "tagline": "Works offline, with no server and no account.",
+    "github": "Open source on GitHub"
+  }
+}
