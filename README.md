@@ -1,3 +1,5 @@
+<img src="src/assets/logo.svg" alt="Logo do PassCreatIve" width="72" height="72" align="right">
+
 # PassCreatIve
 
 **Português (Brasil)** · [English (US)](README.en-US.md)
