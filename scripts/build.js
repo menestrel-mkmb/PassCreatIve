@@ -169,6 +169,15 @@ async function main() {
   }
   let html = fs.readFileSync(htmlPath, 'utf8');
 
+  // Inline the brand SVG so dist stays a single self-contained file.
+  const logoPath = path.join(SRC, 'assets', 'logo.svg');
+  if (!fs.existsSync(logoPath)) {
+    console.error(`  ✗ Missing asset: ${logoPath}`);
+    process.exit(1);
+  }
+  const logoDataUri = `data:image/svg+xml,${encodeURIComponent(fs.readFileSync(logoPath, 'utf8'))}`;
+  html = html.replaceAll('assets/logo.svg', logoDataUri);
+
   // Replace <link rel="stylesheet" href="css/styles.css"> with inlined <style>
   html = html.replace(
     /<link\s+rel="stylesheet"\s+href="css\/styles\.css"\s*\/?>/i,

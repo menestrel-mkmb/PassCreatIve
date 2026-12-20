@@ -290,6 +290,22 @@ test('header language switch exposes auto, pt-BR and en-US with SVG flags', () =
   assert.match(read('src/js/main.js'), /await initI18n\(\)/);
 });
 
+test('brand logo is wired as favicon and header title mark', () => {
+  const logo = read('src/assets/logo.svg');
+  assert.match(logo, /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(logo, /viewBox="0 0 512 512"/);
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="assets\/logo\.svg">/);
+  assert.match(
+    html,
+    /<img class="app-header__logo" src="assets\/logo\.svg" alt="" width="32" height="32">/
+  );
+  assert.match(
+    css['layout.css'],
+    /\.app-header__logo\s*\{[^}]*width:\s*32px[^}]*height:\s*32px/s
+  );
+  assert.match(read('scripts/build.js'), /assets\/logo\.svg/);
+});
+
 test('document semantics, labels and live regions are wired', () => {
   assert.match(html, /<html lang="pt-BR">/);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);

@@ -33,6 +33,13 @@ body {
   min-width: 0;
 }
 
+.app-header__logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
 .app-header__title {
   font-size: 1.25rem;
   font-weight: 750;
