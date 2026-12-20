@@ -1,223 +1,223 @@
-<img src="src/assets/logo.svg" alt="Logo do PassCreatIve" width="72" height="72" align="left">
+<img src="src/assets/logo.svg" alt="PassCreatIve logo" width="72" height="72" align="left">
 
 # PassCreatIve
 
-**Português (Brasil)** · [English (US)](README.en-US.md)
+[Português (Brasil)](README.pt-BR.md) · **English (US)**
 
-Arquitetura Definitiva para o Utilitário Offline de Treino de Senhas Fortes
+Definitive Architecture for the Offline Strong Password Training Utility
 
-## Amostra
+## Sample
 
-Todas as imagens abaixo são capturadas da demo com dados fictícios (`dist/demo.html`), nunca de cofres pessoais.
+All images below are captured from the demo with fictional data (`dist/demo.html`), never from personal vaults.
 
-### Criação do Cofre
+### Vault Creation
 
-Tela de criação do cofre (Setup Screen), onde o usuário define a quantidade de fases e preenche todos os campos, com a confirmação da senha final:
+The vault creation screen (Setup Screen), where the user sets the number of phases and fills in every field, including the final password confirmation:
 
-![Criação do Cofre](docs/pt-BR/Creation.png)
+![Vault Creation](docs/en-US/Creation.png)
 
-### Estado Bloqueado (Treino de Fases Ofuscadas)
+### Locked State (Training Obfuscated Phases)
 
-Com o cofre bloqueado, apenas as Fases Visíveis (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o campo único de input são exibidos. Aqui o usuário treina as fases intermediárias (ofuscadas) enquanto tenta acertar a senha:
+While the vault is locked, only the Visible Phases (Phase 0 + phases released up to `maxUnlockedPhase`) and the single input field are shown. Here the user trains the intermediate (obfuscated) phases while trying to enter the final password:
 
-![Bloqueado — Treino de Fases](docs/pt-BR/Blocked.png)
+![Locked — Phase Training](docs/en-US/Blocked.png)
 
-![Bloqueado 2 — Treino de Fases](docs/pt-BR/Blocked2.png)
+![Locked 2 — Phase Training](docs/en-US/Blocked2.png)
 
-### Estado Desbloqueado (Após Acertar a Senha)
+### Unlocked State (After Entering the Correct Password)
 
-Após acertar exatamente a senha final, a descriptografia do vault é bem-sucedida: o input some, as fases são colapsadas e aparecem o Progresso do Calendário, o Histórico e as Ações Avançadas:
+After entering the exact final password, vault decryption succeeds: the input disappears, the phases collapse, and Calendar Progress, History, and Advanced Actions appear:
 
-![Desbloqueado — Estado após acertar a senha](docs/pt-BR/Unblocked.png)
+![Unlocked — State after entering the correct password](docs/en-US/Unblocked.png)
 
-### Tema claro
+### Light theme
 
-O seletor do cabeçalho alterna entre tema claro, escuro e automático:
+The header selector switches between light, dark, and automatic themes:
 
-![Lista de cofres no tema claro](docs/pt-BR/Light.png)
+![Vault list in the light theme](docs/en-US/Light.png)
 
-### Interface em inglês (en-US)
+### Portuguese interface (pt-BR)
 
-A interface é traduzida para `en-US` e pode ser trocada ao vivo pelo seletor de idioma no cabeçalho:
+The interface is translated into `pt-BR` and can be switched live from the language selector in the header:
 
-![Dashboard desbloqueado em inglês (en-US)](docs/en-US/Unblocked.png)
-
----
-
-## 1. Princípios Fundamentais e Modelo de Segurança
-A aplicação opera exclusivamente no lado do cliente, sem qualquer comunicação com servidores, garantindo a total soberania dos dados do usuário. O modelo de segurança é **híbrido e pragmático**, equilibrando a necessidade de treino cognitivo (que exige acesso a partes da senha) com a proteção dos dados sensíveis.
-
-- **Segurança em Camadas:** Os dados são divididos em três níveis de proteção: texto puro (não sensível), ofuscação leve (para impedir leitura casual) e criptografia forte (AES-GCM) para o histórico de desbloqueios.
-- **Chave Mestra:** A última fase (senha final) é a única chave capaz de descriptografar o cofre. Ela **nunca** é persistida em disco; fica em memória apenas durante uma sessão desbloqueada (para exibição e exportação) e é usada para derivar a chave criptográfica via PBKDF2.
-- **Isolamento Cognitivo:** As fases intermediárias (abreviações e substituições) servem como andaimes para a memorização, mas não concedem privilégios de avanço no calendário de repetição.
+![Unlocked dashboard in Portuguese (pt-BR)](docs/pt-BR/Unblocked.png)
 
 ---
 
-## 2. Persistência de Dados (LocalStorage)
-A aplicação utiliza exclusivamente o `localStorage` e suporta **múltiplos cofres independentes**. Cada cofre recebe um `id` de 16 caracteres hexadecimais na criação e ocupa quatro chaves namespaced:
+## 1. Core Principles and Security Model
+The application runs exclusively on the client side, with no communication with servers, guaranteeing full data sovereignty for the user. The security model is **hybrid and pragmatic**, balancing the need for cognitive training (which requires access to parts of the password) with the protection of sensitive data.
 
-| Chave | Estrutura | Proteção | Descrição |
+- **Layered Security:** Data is split into three protection levels: plain text (non-sensitive), light obfuscation (to prevent casual reading), and strong encryption (AES-GCM) for the unlock history.
+- **Master Key:** The last phase (final password) is the only key capable of decrypting the vault. It is **never** persisted to disk; it stays in memory only during an unlocked session (for display and export) and is used to derive the cryptographic key via PBKDF2.
+- **Cognitive Isolation:** Intermediate phases (abbreviations and substitutions) serve as scaffolding for memorization, but do not grant calendar advancement privileges.
+
+---
+
+## 2. Data Persistence (LocalStorage)
+The application uses `localStorage` exclusively and supports **multiple independent vaults**. Each vault receives a 16-character hexadecimal `id` on creation and occupies four namespaced keys:
+
+| Key | Structure | Protection | Description |
 | :--- | :--- | :--- | :--- |
-| **`app:v:<id>:meta`** | `{ version, name, kdfIterations, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, attemptLog, integrity }` | **Texto Puro** | Contém o nome do cofre, a Fase 0 (história motivacional), o estado atual do Step, o calendário de mudanças, o controle de falhas consecutivas, o log limitado de tentativas (`attemptLog`, sem o texto digitado) e o hash `integrity` (SHA-256) que detecta corrupção das outras chaves. |
-| **`app:v:<id>:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Ofuscação (XOR + Base64)** | Array com as fases intermediárias (da Fase 1 até a penúltima). A ofuscação protege contra a leitura acidental no DevTools, mas é reversível para cálculo de similaridade sem exigir a senha mestra. |
-| **`app:v:<id>:salt`** | `string` (Base64) | Público | Salt aleatório (16 bytes) gerado na criação, utilizado para derivar a chave via PBKDF2. |
-| **`app:v:<id>:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (JSON criptografado) | **Criptografado (AES-GCM)** | Dados sensíveis de progresso. Descriptografado **apenas** com a derivação bem-sucedida da última fase (senha final). O `exportToken` (aleatório, 32 bytes) vive dentro do ciphertext e sela o backup (seção 7). |
+| **`app:v:<id>:meta`** | `{ version, name, kdfIterations, phase0, totalPhases, currentStep, lastStepChangeDate, createdAt, maxUnlockedPhase, consecutiveFailures, lastAttemptDate, attemptLog, integrity }` | **Plain Text** | Contains the vault name, Phase 0 (motivational story), the current Step state, the change calendar, consecutive-failure tracking, the bounded attempt log (`attemptLog`, without the typed text), and the `integrity` hash (SHA-256) that detects corruption of the other keys. |
+| **`app:v:<id>:phases_obf`** | `[ "intermediate_1", "intermediate_2", ..., "intermediate_N-2" ]` | **Obfuscation (XOR + Base64)** | Array with the intermediate phases (from Phase 1 to the next-to-last). The obfuscation protects against accidental reading in DevTools, but is reversible to compute similarity without requiring the master password. |
+| **`app:v:<id>:salt`** | `string` (Base64) | Public | Random salt (16 bytes) generated on creation, used to derive the key via PBKDF2. |
+| **`app:v:<id>:vault`** | `{ stepLog: [], successfulUnlockTimestamps: [], exportToken }` (encrypted JSON) | **Encrypted (AES-GCM)** | Sensitive progress data. Decrypted **only** with the successful derivation of the last phase (final password). The `exportToken` (random, 32 bytes) lives inside the ciphertext and seals the backup (section 7). |
 
-- **Sem chave de índice:** a lista de cofres é derivada das chaves `app:v:*`. Dados órfãos aparecem como cofre corrompido em vez de desaparecerem.
-- **Um cofre ativo por vez:** `activeVaultId` fica somente em memória. Recarregar a página sempre volta para "Meus Cofres", e abrir/trocar de cofre reinicia o pool de tentativas e as fases reveladas.
-- **Histórico limitado:** `stepLog` e `successfulUnlockTimestamps` mantêm as últimas 500 entradas por cofre; `attemptLog` mantém as últimas 50. Isso limita o crescimento do `localStorage`.
-- **Capacidade:** a maioria dos navegadores oferece cerca de 5 MB por origem. O uso típico de 8 a 20 cofres fica na casa de centenas de KB a ~1 MB, com folga.
-
----
-
-## 3. Fases (Construção Cognitiva) vs. Steps (Progressão Temporal)
-A arquitetura separa rigidamente o conteúdo da senha (Fases) do calendário de memorização (Steps), pois atendem a necessidades distintas.
-
-- **Fases (N):** Definidas pelo usuário no ato da criação, com mínimo de 3 e máximo de 10.
-  - **Fase 0:** A história original. Armazenada em texto puro para servir de gatilho mnemônico.
-  - **Fases 1 a N-2:** Caminho de abreviações e substituições. Ofuscadas e acessíveis para treino por similaridade.
-  - **Fase N-1 (Última):** A senha final. Não é armazenada, servindo unicamente como chave mestra.
-- **Steps (0 a 7):** Representam o estágio no cronograma de repetição espaçada. A progressão dos Steps **nunca** é influenciada pelo acerto das fases intermediárias.
+- **No index key:** the vault list is derived from the `app:v:*` keys. Orphaned data shows up as a corrupted vault instead of disappearing.
+- **One active vault at a time:** `activeVaultId` lives in memory only. Reloading the page always returns to "My Vaults", and opening/switching vaults resets the attempt pool and revealed phases.
+- **Bounded history:** `stepLog` and `successfulUnlockTimestamps` keep the last 500 entries per vault; `attemptLog` keeps the last 50. This limits `localStorage` growth.
+- **Capacity:** most browsers offer about 5 MB per origin. Typical usage for 8 to 20 vaults stays in the hundreds of KB to ~1 MB range, with plenty of room.
 
 ---
 
-## 4. Mecanismo de Treino (Fases Intermediárias)
-O usuário pode, a qualquer momento, tentar reproduzir qualquer fase intermediária (1 a N-2) no **campo único de input**. Não existe mais seletor de modo: o sistema decide automaticamente se a entrada é treino ou tentativa de senha final.
+## 3. Phases (Cognitive Construction) vs. Steps (Time Progression)
+The architecture strictly separates password content (Phases) from the memorization calendar (Steps), since they serve different needs.
 
-1.  **Entrada:** Usuário digita uma tentativa no campo único (fase intermediária ou senha final).
-2.  **Processamento:** Toda entrada é testada **primeiro como senha final**: o sistema tenta derivar a chave PBKDF2 e descriptografar o `app:v:<id>:vault` do cofre ativo. A descriptografia é a única prova confiável de acerto; se falhar, a entrada volta para o treino de fases.
-3.  **Critério de Treino (somente após falha na descriptografia):**
-    - **Match forte (≥ 80%):** o sistema atualiza a variável `maxUnlockedPhase` para a fase correspondente e a UI passa a exibir todas as fases da `0` até `maxUnlockedPhase`. **O Step permanece inalterado** (acertos de treino não geram penalidade).
-    - **Match perto (75% a < 80%):** a fase é reconhecida, mas permanece bloqueada — sem revelação e **sem penalidade**; o usuário só avança quando a entrada chega a ≥ 80%.
-    - **Sem match (abaixo de 75%):** a entrada não é reconhecida como fase e não revela nada.
-4.  **Critério de Falha:** Se a descriptografia falhar **e** a entrada não atingir **75%** de similaridade com nenhuma fase, o sistema informa que não reconheceu a tentativa — e isso conta como falha de senha, consumindo o pool de tentativas (seção 5.4). Um match "perto" (75% a < 80%) não é penalizado.
-5.  **Custo:** toda e qualquer tentativa (treino ou senha) consome 1 slot do pool de 10 da sessão — erro de digitação é erro, afinal o propósito é digitar senhas.
+- **Phases (N):** Defined by the user at creation time, with a minimum of 3 and a maximum of 10.
+  - **Phase 0:** The original story. Stored in plain text to serve as a mnemonic trigger.
+  - **Phases 1 to N-2:** A path of abbreviations and substitutions. Obfuscated and accessible for similarity-based training.
+  - **Phase N-1 (Last):** The final password. Not stored; serves solely as the master key.
+- **Steps (0 to 7):** Represent the stage in the spaced-repetition schedule. Step progression is **never** influenced by getting intermediate phases right.
 
 ---
 
-## 5. Desbloqueio e Progressão de Steps (Senha Final)
-O avanço no calendário de repetição (Steps) é um evento **restrito e binário**, condicionado exclusivamente ao acerto exato da última fase (senha final).
+## 4. Training Mechanism (Intermediate Phases)
+The user can, at any time, try to reproduce any intermediate phase (1 to N-2) in the **single input field**. There is no mode selector anymore: the system automatically decides whether the entry is training or a final-password attempt.
 
-### 5.1. Verificação da Senha
-- O sistema pega o input do usuário e tenta derivar a chave PBKDF2 (utilizando o `salt` armazenado) para descriptografar o `app:v:<id>:vault` com AES-GCM.
-- **Sucesso (Acerto):** A descriptografia ocorre sem exceções.
-- **Falha (Erro):** A descriptografia lança uma exceção (MAC ou padding inválido).
-- **Desempenho:** a derivação PBKDF2 (600k iterações) roda em um **Web Worker** (Blob, sem quebrar o single-file), mantendo a interface responsiva; em contextos restritos (ex.: `file://` sem suporte a worker), há fallback automático para a thread principal.
+1.  **Input:** User types an attempt in the single field (intermediate phase or final password).
+2.  **Processing:** Every entry is tested **first as the final password**: the system tries to derive the PBKDF2 key and decrypt the active vault's `app:v:<id>:vault`. Decryption is the only reliable proof of success; if it fails, the entry falls back to phase training.
+3.  **Training Criterion (only after decryption fails):**
+    - **Strong match (≥ 80%):** the system updates the `maxUnlockedPhase` variable to the corresponding phase and the UI starts showing every phase from `0` up to `maxUnlockedPhase`. **The Step remains unchanged** (training hits carry no penalty).
+    - **Near match (75% to < 80%):** the phase is recognized but stays locked — no reveal and **no penalty**; the user only advances when the entry reaches ≥ 80%.
+    - **No match (below 75%):** the entry is not recognized as a phase and reveals nothing.
+4.  **Failure Criterion:** If decryption fails **and** the entry does not reach **75%** similarity with any phase, the system reports that it did not recognize the attempt — and that counts as a password failure, consuming the attempt pool (section 5.4). A "near" match (75% to < 80%) is not penalized.
+5.  **Cost:** every attempt (training or password) consumes 1 slot from the 10-slot session pool — a typo is still a mistake, after all the purpose is to type passwords.
 
-### 5.2. Calendário de Intervalos (Schedule)
-A matriz de avanço é fixa e baseada unicamente na data da última mudança de Step (`lastStepChangeDate`):
+---
 
-| Do Step | Para Step | Dias Mínimos Obrigatórios |
+## 5. Unlocking and Step Progression (Final Password)
+Progressing through the repetition calendar (Steps) is a **restricted and binary** event, conditioned exclusively on entering the exact last phase (final password).
+
+### 5.1. Password Verification
+- The system takes the user's input and tries to derive the PBKDF2 key (using the stored `salt`) to decrypt the `app:v:<id>:vault` with AES-GCM.
+- **Success (Correct):** Decryption happens without exceptions.
+- **Failure (Wrong):** Decryption throws an exception (invalid MAC or padding).
+- **Performance:** PBKDF2 derivation (600k iterations) runs in a **Web Worker** (Blob, without breaking the single-file build), keeping the interface responsive; in restricted contexts (e.g., `file://` without worker support), there is an automatic fallback to the main thread.
+
+### 5.2. Interval Calendar (Schedule)
+The progression matrix is fixed and based solely on the date of the last Step change (`lastStepChangeDate`):
+
+| From Step | To Step | Minimum Required Days |
 | :--- | :--- | :--- |
-| 0 | 1 | 1 dia |
-| 1 | 2 | 1 dia |
-| 2 | 3 | 3 dias |
-| 3 | 4 | 10 dias |
-| 4 | 5 | 15 dias |
-| 5 | 6 | 15 dias |
-| 6 | 7 (Concluído) | 15 dias |
+| 0 | 1 | 1 day |
+| 1 | 2 | 1 day |
+| 2 | 3 | 3 days |
+| 3 | 4 | 10 days |
+| 4 | 5 | 15 days |
+| 5 | 6 | 15 days |
+| 6 | 7 (Complete) | 15 days |
 
-### 5.3. Ações em Caso de Acerto
-1.  `consecutiveFailures` é zerado e `lastAttemptDate` é atualizado.
-2.  `maxUnlockedPhase` é elevado ao máximo (`N-1`), liberando a visualização de todas as fases.
-3.  Calcula-se a diferença em dias entre a data atual e `lastStepChangeDate`.
-4.  Se a diferença for **maior ou igual** ao intervalo exigido para o próximo Step, o `currentStep` avança em **+1** e `lastStepChangeDate` é atualizado para a data atual.
-5.  O timestamp do desbloqueio é adicionado ao `vault` (que é re-criptografado e salvo).
-6.  A UI exibe **todas as fases (0 a N-1)** para que o usuário veja o mapa mental completo.
+### 5.3. Actions on Success
+1.  `consecutiveFailures` is reset to zero and `lastAttemptDate` is updated.
+2.  `maxUnlockedPhase` is raised to the maximum (`N-1`), revealing every phase.
+3.  The difference in days between the current date and `lastStepChangeDate` is calculated.
+4.  If the difference is **greater than or equal** to the interval required for the next Step, `currentStep` advances by **+1** and `lastStepChangeDate` is updated to the current date.
+5.  The unlock timestamp is added to the `vault` (which is re-encrypted and saved).
+6.  The UI displays **every phase (0 to N-1)** so the user sees the complete mental map.
 
-### 5.4. Pool de Tentativas e Ações em Caso de Erro
-- **Pool de 10 tentativas por sessão:** toda e qualquer tentativa (treino ou senha) consome 1 slot. O pool reinicia ao recarregar a página, ao abrir/voltar de um cofre ou após um desbloqueio bem-sucedido.
-- **Teto da senha final:** a partir do momento em que a última fase intermediária (`N-2`) é liberada (por treino ou por desistência), o pool restante é limitado a `min(tentativas_restantes, 3)` — só resta acertar a senha, não há mais o que treinar.
-- **Falha por pool esgotado:** quando o pool chega a **0**, o usuário **perdeu**: a UI revela todas as fases intermediárias, aplica `step - 1` (nunca abaixo de 0) e recomenda deletar o cofre se o Step for 0. As tentativas permanecem em 0 — não há mais tentativas nesta sessão (recarregar a página inicia uma nova sessão).
+### 5.4. Attempt Pool and Actions on Failure
+- **Pool of 10 attempts per session:** every attempt (training or password) consumes 1 slot. The pool resets on page reload, on opening/leaving a vault, or after a successful unlock.
+- **Final-password cap:** once the last intermediate phase (`N-2`) is released (through training or surrender), the remaining pool is limited to `min(remaining_attempts, 3)` — all that is left is entering the password, there is nothing else to train.
+- **Failure from an exhausted pool:** when the pool reaches **0**, the user **has lost**: the UI reveals all intermediate phases, applies `step - 1` (never below 0), and recommends deleting the vault if the Step is 0. Attempts stay at 0 — there are no more attempts this session (reloading the page starts a new session).
 
-1.  `maxUnlockedPhase` é definido como `N-2` (exibe todas as fases **exceto a última**) para auxiliar na revisão — e o teto de 3 tentativas passa a valer.
-2.  Verifica-se a regra de **falhas consecutivas em dias distintos**:
-    - Se `lastAttemptDate` foi **ontem**, incrementa-se `consecutiveFailures` em 1.
-    - Caso contrário (se foi hoje ou há mais tempo), `consecutiveFailures` é resetado para 1.
-3.  Atualiza-se `lastAttemptDate` para hoje.
-4.  **Penalidade (Degradação):** Se `consecutiveFailures` atingir **2** (regra independente do pool):
-    - `currentStep` é decrementado em 1 (nunca abaixo de 0).
-    - `lastStepChangeDate` é atualizado para hoje (resetando o calendário).
-    - `consecutiveFailures` é zerado para evitar queda em cascata.
-    - Se `currentStep` chegar a **0**, um modal recomenda fortemente que o usuário delete o cofre e crie uma nova senha.
-5.  **Desistência voluntária:** o botão "Desistir e revelar fases" revela as intermediárias, aplica a mesma penalidade de Step e **exaure o pool** (tentativas = 0 na sessão).
-
----
-
-## 6. Fluxo de Criação do Cofre
-1.  Usuário informa um **nome opcional** (padrão: `Cofre N`), define a quantidade de fases (3 a 10) e preenche todos os campos.
-2.  O sistema valida que a última fase (senha) foi digitada corretamente duas vezes.
-3.  **Validações de inferência** (o fluxo fuzzy de desbloqueio depende delas):
-    - A senha final **não pode estar contida** em nenhuma fase anterior (fases são abreviações, não repetições).
-    - A última fase intermediária (`N-2`) deve ter **≥ 75% de similaridade** com a senha final — é o que permite reconhecer "cheguei à última etapa" e disparar a tentativa de descriptografia.
-4.  Gera-se um `id` livre de 16 caracteres hexadecimais e o `salt` aleatório.
-5.  As fases intermediárias são ofuscadas (XOR + Base64).
-6.  Cria-se o objeto `vault` vazio (com `createdAt` e `exportToken`).
-7.  O `vault` é criptografado utilizando a derivação PBKDF2 da última fase.
-8.  Todos os dados são salvos em `app:v:<id>:meta|phases_obf|salt|vault`, e o cofre novo abre no dashboard bloqueado.
+1.  `maxUnlockedPhase` is set to `N-2` (shows all phases **except the last**) to help with review — and the 3-attempt cap starts applying.
+2.  The **consecutive failures on distinct days** rule is checked:
+    - If `lastAttemptDate` was **yesterday**, `consecutiveFailures` is incremented by 1.
+    - Otherwise (if it was today or longer ago), `consecutiveFailures` is reset to 1.
+3.  `lastAttemptDate` is updated to today.
+4.  **Penalty (Degradation):** If `consecutiveFailures` reaches **2** (a rule independent of the pool):
+    - `currentStep` is decremented by 1 (never below 0).
+    - `lastStepChangeDate` is updated to today (resetting the calendar).
+    - `consecutiveFailures` is reset to zero to avoid a cascading drop.
+    - If `currentStep` reaches **0**, a modal strongly recommends that the user delete the vault and create a new password.
+5.  **Voluntary surrender:** the "Give up and reveal phases" button reveals the intermediate phases, applies the same Step penalty, and **exhausts the pool** (attempts = 0 for the session).
 
 ---
 
-## 7. Funcionalidade de Importação e Exportação (Backup)
-Para permitir a migração segura do cofre entre navegadores ou dispositivos, a aplicação oferece rotinas de exportação e importação com um formato **selado e tamper-evident**.
-
-- **Pré-requisito para Exposição:** o botão "Exportar" do dashboard só aparece após um desbloqueio bem-sucedido na sessão (a senha é necessária para selar o backup). A importação fica na tela **"Meus Cofres"**, disponível sem abrir um cofre.
-- **Formato do Backup:** um arquivo `.json` com **uma única chave** — o `id` do cofre — cujo valor é uma **string opaca** com segmentos criptografados no início e prefixos de comprimento (6 hex) para o parse:
-
-  `v2:[6 hex: iterações PBKDF2][len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
-
-  - **Cabeçalho v2:** backups gerados antes desta versão não têm o prefixo `v2:` e usam 600.000 iterações. O cabeçalho mantém o backup legível se o custo do PBKDF2 mudar no futuro; o valor entra no HMAC, então não pode ser adulterado sem invalidar o arquivo.
-  - **vault:** criptografado com `PBKDF2(senha, salt_original)` (AES-GCM), como no formato local.
-  - **meta e fases:** criptografados com `PBKDF2(senha, metaSalt)`, onde `metaSalt = SHA-256("passcreative:meta:" + id)`. O `id` que chaveia o JSON funciona como um **segundo salt** — e fica **autenticado pela criptografia**: alterar a chave muda o salt e o arquivo não decripta.
-  - **HMAC:** `HMAC-SHA256(exportToken, conteúdo)`, onde `exportToken` é um valor **aleatório** gerado na criação e guardado **dentro do vault criptografado** — só é obtido decriptando com a senha. Qualquer alteração/mistura de segmentos invalida a importação.
-- **Importação:** exige a **senha final** (meta e fases não são liberadas sem ela). Após validar senha, formato, HMAC e a consistência das fases, o cofre é gravado no localStorage no formato local (meta em texto puro, fases ofuscadas, vault criptografado). A importação **sempre adiciona**, nunca sobrescreve:
-  - chave é um `id` válido e está livre → reutiliza o `id`;
-  - chave é um `id` ocupado → gera um `id` novo;
-  - chave é uma data (backup antigo) → gera um `id` novo;
-  - `meta.name` ausente → `"Cofre importado"`;
-  - `maxUnlockedPhase` sempre zerado.
-
-  Senha errada, `id` adulterado, HMAC divergente ou dados com forma inválida → importação recusada.
-- **Integridade local:** `meta.integrity = SHA-256(meta canônico sem o campo + fases_obf + salt + vault)` é uma verificação de **corrupção**, não de autenticação — um editor local pode recalcular o hash. Cofres v2 exigem o campo (ausente = corrompido); apenas dados legados sem `version` recebem o hash automaticamente no primeiro carregamento. Nada é apagado automaticamente: a lista mostra o badge "Integridade comprometida" e permite excluir aquele cofre ou importar um backup válido.
-- **Justificativa:** o dump do localStorage sozinho **não permite replicar um export válido** — sem a senha não há como selar meta/fases (chave derivada do id) nem recomputar o HMAC (o token só existe após decriptar o vault). A extração offline do ciphertext do vault para brute-force permanece possível — inerente ao modelo zero-knowledge (a senha final nunca é armazenada).
+## 6. Vault Creation Flow
+1.  The user provides an **optional name** (default: `Vault N`), sets the number of phases (3 to 10), and fills in every field.
+2.  The system validates that the last phase (password) was typed correctly twice.
+3.  **Inference validations** (the fuzzy unlock flow depends on them):
+    - The final password **must not be contained** in any earlier phase (phases are abbreviations, not repetitions).
+    - The last intermediate phase (`N-2`) must have **≥ 75% similarity** to the final password — that is what allows recognizing "I reached the last step" and triggering the decryption attempt.
+4.  A free 16-character hexadecimal `id` and a random `salt` are generated.
+5.  Intermediate phases are obfuscated (XOR + Base64).
+6.  An empty `vault` object is created (with `createdAt` and `exportToken`).
+7.  The `vault` is encrypted using PBKDF2 derivation from the final password.
+8.  All data is saved under `app:v:<id>:meta|phases_obf|salt|vault`, and the new vault opens in the locked dashboard.
 
 ---
 
-## 8. Interface do Usuário (UI)
-A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido em três telas:
+## 7. Import and Export (Backup)
+To allow secure migration of a vault between browsers or devices, the application offers export and import routines with a **sealed and tamper-evident** format.
 
-1.  **Meus Cofres (lista):** tela inicial após qualquer reload. Mostra um card por cofre com nome, Step atual, data de criação e badge de integridade. Ações: **Novo Cofre**, **Importar (.json)**, **Abrir** e **Excluir**. Cofres corrompidos aparecem com badge e só podem ser excluídos.
-2.  **Setup Screen:** formulário dinâmico para criação do cofre, com nome opcional e as fases.
-3.  **Dashboard do cofre ativo (visibilidade por estado):**
-    - **Bloqueado:** apenas as **Fases Visíveis** (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o **campo único de input** — sem seletor; o sistema detecta treino × senha final automaticamente. Contador de tentativas e botão "Desistir e revelar fases" visíveis.
-    - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão "🔒 Bloquear" no header rebloqueia a sessão sem recarregar a página.
-    - O header mostra o nome do cofre ativo e o botão **"← Cofres"**, que rebloqueia o cofre e volta para a lista.
-4.  **Painel de Ajuda (Feedback):**
-    - Ao errar a senha, informa que a tentativa não foi reconhecida (as fases intermediárias **nunca** são reveladas por tentativa errada — apenas por treino de ≥ 80% ou pela desistência).
-    - Ao acertar, exibe todas as fases de 0 a N-1.
-5.  **Histórico:** Tabela com logs de tentativas (data, modo utilizado, similaridade e se houve mudança de Step). Tentativas — inclusive falhas — ficam em `meta.attemptLog` (limitado a 50) e são fundidas no cofre criptografado no próximo desbloqueio; o histórico persistido mantém as últimas 500 entradas por cofre.
-6.  **Ações Avançadas:** Botões de "Exportar Cofre" e "Excluir Cofre" (exclusão exige a digitação exata da Fase 0 como confirmação; cofres corrompidos usam uma confirmação simples).
+- **Exposure Prerequisite:** the "Export" button on the dashboard only appears after a successful unlock in the session (the password is required to seal the backup). Import is on the **"My Vaults"** screen, available without opening a vault.
+- **Backup Format:** a `.json` file with **a single key** — the vault's `id` — whose value is an **opaque string** with encrypted segments at the start and length prefixes (6 hex) for parsing:
+
+  `v2:[6 hex: PBKDF2 iterations][len(vault)][vault][len(meta)][meta][len(fases)][fases][salt][HMAC-SHA256(64 hex)]`
+
+  - **v2 header:** backups generated before this version have no `v2:` prefix and use 600,000 iterations. The header keeps backups readable if the PBKDF2 cost changes in the future; the value is included in the HMAC, so it cannot be tampered with without invalidating the file.
+  - **vault:** encrypted with `PBKDF2(password, original_salt)` (AES-GCM), as in the local format.
+  - **meta and phases:** encrypted with `PBKDF2(password, metaSalt)`, where `metaSalt = SHA-256("passcreative:meta:" + id)`. The `id` keying the JSON acts as a **second salt** — and is **authenticated by the encryption**: changing the key changes the salt and the file does not decrypt.
+  - **HMAC:** `HMAC-SHA256(exportToken, content)`, where `exportToken` is a **random** value generated on creation and stored **inside the encrypted vault** — it is only obtained by decrypting with the password. Any change/mixing of segments invalidates the import.
+- **Import:** requires the **final password** (meta and phases are not released without it). After validating the password, format, HMAC, and phase consistency, the vault is written to `localStorage` in the local format (meta in plain text, obfuscated phases, encrypted vault). Import **always adds**, never overwrites:
+  - key is a valid and free `id` → reuses the `id`;
+  - key is an occupied `id` → generates a new `id`;
+  - key is a date (old backup) → generates a new `id`;
+  - missing `meta.name` → `"Imported vault"`;
+  - `maxUnlockedPhase` always reset to zero.
+
+  Wrong password, tampered `id`, mismatched HMAC, or data with an invalid shape → import refused.
+- **Local integrity:** `meta.integrity = SHA-256(canonical meta without the field + phases_obf + salt + vault)` is a **corruption** check, not authentication — a local editor can recompute the hash. v2 vaults require the field (missing = corrupted); only legacy data without `version` receives the hash automatically on first load. Nothing is deleted automatically: the list shows the "Integrity compromised" badge and allows deleting that vault or importing a valid backup.
+- **Rationale:** the localStorage dump alone **does not allow replicating a valid export** — without the password there is no way to seal meta/phases (key derived from the id) or recompute the HMAC (the token only exists after decrypting the vault). Offline extraction of the vault ciphertext for brute force remains possible — inherent to the zero-knowledge model (the final password is never stored).
 
 ---
 
-## 9. Restrições Técnicas e Operacionais
-- **Arquitetura:** Single Page Application (SPA) compilada em um único arquivo `.html`.
-- **Dependências:** Nenhuma biblioteca externa. Utiliza APIs nativas: `crypto.subtle` (PBKDF2, AES-GCM), `TextEncoder`, `localStorage` e algoritmo de Levenshtein implementado inline.
-- **Performance:** O PBKDF2 é executado com 600.000 iterações em um **Web Worker** (Blob, com fallback para a thread principal), podendo levar até 1 segundo em dispositivos móveis — a interface permanece responsiva e o botão exibe "Verificando…" durante a operação.
-- **Estratégia de Cache:** Recomenda-se que o usuário adicione a página aos favoritos ou utilize o recurso "Salvar página como" para garantir a disponibilidade offline.
+## 8. User Interface (UI)
+The application is a single HTML file with embedded CSS and JavaScript, split into three screens:
+
+1.  **My Vaults (list):** the initial screen after any reload. Shows one card per vault with name, current Step, creation date, and integrity badge. Actions: **New Vault**, **Import (.json)**, **Open**, and **Delete**. Corrupted vaults show the badge and can only be deleted.
+2.  **Setup Screen:** dynamic form for creating a vault, with an optional name and the phases.
+3.  **Active Vault Dashboard (visibility by state):**
+    - **Locked:** only the **Visible Phases** (Phase 0 + phases released up to `maxUnlockedPhase`) and the **single input field** — no selector; the system detects training × final password automatically. Attempt counter and "Give up and reveal phases" button are visible.
+    - **Unlocked:** **Calendar Progress** (Step 0 to 7), **History**, and **Advanced Actions** (export/delete) appear. The input disappears and the phases are **collapsed** (Phase 0 + Final Password, with intermediates inside an expandable `<details>`). The "Lock" button in the header re-locks the session without reloading the page.
+    - The header shows the active vault name and the **"← Vaults"** button, which re-locks the vault and returns to the list.
+4.  **Help Panel (Feedback):**
+    - On a wrong password, it reports that the attempt was not recognized (intermediate phases are **never** revealed by a wrong attempt — only by training ≥ 80% or surrender).
+    - On success, it shows every phase from 0 to N-1.
+5.  **History:** Table with attempt logs (date, mode used, similarity, and whether the Step changed). Attempts — including failures — are stored in `meta.attemptLog` (capped at 50) and merged into the encrypted vault on the next unlock; the persisted history keeps the last 500 entries per vault.
+6.  **Advanced Actions:** "Export Vault" and "Delete Vault" buttons (deletion requires typing the exact Phase 0 as confirmation; corrupted vaults use a simple confirmation).
 
 ---
 
-## 10. Demonstração (dados fictícios)
-O build também gera `dist/demo.html`, uma cópia do app que grava somente em chaves com prefixo `demo_app:` no `localStorage` — as chaves reais `app:*` nunca são lidas nem alteradas. Se não houver dados da demo salvos, um seed embutido cria três cofres fictícios (em `pt-BR` ou `en-US`) com fases, histórico e progresso de exemplo.
+## 9. Technical and Operational Constraints
+- **Architecture:** Single Page Application (SPA) compiled into a single `.html` file.
+- **Dependencies:** No external libraries. Uses native APIs: `crypto.subtle` (PBKDF2, AES-GCM), `TextEncoder`, `localStorage`, and an inline Levenshtein algorithm.
+- **Performance:** PBKDF2 runs with 600,000 iterations in a **Web Worker** (Blob, with fallback to the main thread), and can take up to 1 second on mobile devices — the interface stays responsive and the button shows "Verifying…" during the operation.
+- **Cache Strategy:** Users are encouraged to bookmark the page or use "Save page as" to ensure offline availability.
 
-- `demo.html?reset=1` apaga apenas as chaves `demo_app:*` e recria o template inicial.
-- `demo.html?lang=en-US&reset=1` recria o template com os dados fictícios em inglês.
-- O tema escuro e o idioma do seed (`pt-BR` por padrão) são independentes do navegador; os seletores do cabeçalho continuam funcionando.
-- As senhas e fases dos cofres de demonstração estão em [`docs/demo.md`](docs/demo.md).
+---
 
-## 11. Build e Testes
-- **Build single-file:** `node scripts/build.js` (ou `npm run build`) gera `dist/index.html` e `dist/demo.html`.
-- **Testes:** `npm test` (Node 18+) usa o runner nativo `node --test`, sem dependências de runtime.
-- As listas de CSS e JS do build são lidas de `src/css/styles.css` e dos `<script>` de `src/index.html`; o build falha se algum arquivo de `src/js` ou `src/css` ficar sem referência.
-- O template da demo é gerado no build (`scripts/demo-template.js`) com a mesma criptografia e validação de fases do app, então os cofres fictícios passam na verificação de integridade.
+## 10. Demo (fictional data)
+The build also generates `dist/demo.html`, a copy of the app that writes only to keys prefixed with `demo_app:` in `localStorage` — real `app:*` keys are never read or modified. If no demo data is saved, an embedded seed creates three fictional vaults (in `pt-BR` or `en-US`) with sample phases, history, and progress.
+
+- `demo.html?reset=1` deletes only the `demo_app:*` keys and recreates the initial template.
+- `demo.html?lang=en-US&reset=1` recreates the template with the English fictional data.
+- The seed's dark theme and locale (`pt-BR` by default) are independent of the browser; the header selectors keep working.
+- The demo vault passwords and phases are listed in [`docs/demo.md`](docs/demo.md).
+
+## 11. Build and Tests
+- **Single-file build:** `node scripts/build.js` (or `npm run build`) generates `dist/index.html` and `dist/demo.html`.
+- **Tests:** `npm test` (Node 18+) uses the native `node --test` runner, with no runtime dependencies.
+- The CSS and JS lists for the build are read from `src/css/styles.css` and the `<script>` tags in `src/index.html`; the build fails if any file in `src/js` or `src/css` is left unreferenced.
+- The demo template is generated at build time (`scripts/demo-template.js`) using the app's own encryption and phase validation, so the fictional vaults pass the integrity check.
