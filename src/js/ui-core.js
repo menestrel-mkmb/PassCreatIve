@@ -87,10 +87,29 @@ function escapeHtml(str) {
 function formatDate(isoStr) {
   if (!isoStr) return '—';
   const d = new Date(isoStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR');
+  const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'pt-BR';
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+      return new Intl.DateTimeFormat(locale).format(d);
+    }
+    return d.toLocaleDateString(locale);
+  } catch {
+    return d.toLocaleDateString('pt-BR');
+  }
 }
 
 function formatPercent(ratio) {
+  const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'pt-BR';
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function') {
+      return new Intl.NumberFormat(locale, {
+        style: 'percent',
+        maximumFractionDigits: 0,
+      }).format(ratio);
+    }
+  } catch {
+    // fall back to the plain rounding below
+  }
   return Math.round(ratio * 100) + '%';
 }
 
@@ -106,10 +125,10 @@ function updateHeaderBadge(unlocked) {
   }
   badge.style.display = '';
   if (unlocked) {
-    badge.innerHTML = `${iconSvg('unlock')} Desbloqueado`;
+    badge.innerHTML = `${iconSvg('unlock')} ${t('header.unlocked')}`;
     badge.className = 'app-header__badge';
   } else {
-    badge.innerHTML = `${iconSvg('lock')} Bloqueado`;
+    badge.innerHTML = `${iconSvg('lock')} ${t('header.locked')}`;
     badge.className = 'app-header__badge app-header__badge--locked';
   }
 }
@@ -135,7 +154,7 @@ function renderSurrenderArea() {
     // Surrendered: no more attempts this session. The user can only review the
     // revealed phases or delete the vault — show the delete action here too.
     area.hidden = false;
-    counter.textContent = 'Tentativas esgotadas — recarregue a página para uma nova sessão';
+    counter.textContent = t('surrenderArea.exhausted');
     if (input) input.disabled = true;
     if (btn) btn.disabled = true;
     const deleteBtn = document.getElementById('btn-delete-surrender');
@@ -148,7 +167,6 @@ function renderSurrenderArea() {
   if (input) input.disabled = false;
   if (btn) btn.disabled = false;
   area.hidden = false;
-  counter.textContent = capped
-    ? `Tentativas restantes: ${remaining} de ${FINAL_ATTEMPTS_CAP}`
-    : `Tentativas restantes: ${remaining} de ${MAX_ATTEMPTS_BEFORE_REVEAL}`;
+  const total = capped ? FINAL_ATTEMPTS_CAP : MAX_ATTEMPTS_BEFORE_REVEAL;
+  counter.textContent = t('surrenderArea.remaining', { remaining, total });
 }

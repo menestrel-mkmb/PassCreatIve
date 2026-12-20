@@ -305,6 +305,6 @@ test('document semantics, labels and live regions are wired', () => {
   assert.doesNotMatch(html, /tabindex="-1"/);
   assert.match(js, /<label class="phase-input-row__number" for="setup-phase-\$\{i\}">/);
   assert.match(js, /for="setup-phase-confirm"/);
-  assert.match(js, /'Sucesso' : 'Falha'/);
+  assert.match(js, /t\('history\.success'\) : t\('history\.failure'\)/);
   assert.doesNotMatch(html + allCss + js, /(?:src|href)="https?:\/\/|url\(['"]?https?:\/\//);
 });

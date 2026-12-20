@@ -59,7 +59,7 @@ function renderApp() {
   setScreenVisible(setupScreen, false);
   setScreenVisible(dashboard, true);
   if (backBtn) backBtn.style.display = '';
-  if (vaultNameEl) vaultNameEl.textContent = meta.name || 'Cofre';
+  if (vaultNameEl) vaultNameEl.textContent = meta.name || t('common.vault');
 
   if (sessionUnlocked) {
     lockedView.style.display = 'none';
@@ -89,8 +89,8 @@ function renderVaultList() {
   if (vaults.length === 0) {
     container.innerHTML = `
       <div class="vault-list__empty">
-        <p>Nenhum cofre ainda. Crie o primeiro para começar a treinar sua senha.</p>
-        <button class="btn btn--primary" data-action="new">Criar meu primeiro cofre</button>
+        <p>${escapeHtml(t('vaultList.empty'))}</p>
+        <button class="btn btn--primary" data-action="new">${escapeHtml(t('vaultList.emptyAction'))}</button>
       </div>
     `;
     return;
@@ -98,12 +98,15 @@ function renderVaultList() {
 
   container.innerHTML = vaults.map(({ id, meta }) => {
     const corrupt = !meta || vaultStatus.get(id) === false;
-    const name = meta && meta.name ? meta.name : 'Cofre corrompido';
+    const name = meta && meta.name ? meta.name : t('vaultList.corruptName');
     const created = meta && meta.createdAt ? formatDate(meta.createdAt) : '—';
     const step = meta && Number.isInteger(meta.currentStep) ? meta.currentStep : 0;
     const statusBadge = corrupt
-      ? `<span class="vault-card__badge">${iconSvg('alert')} Integridade comprometida</span>`
+      ? `<span class="vault-card__badge">${iconSvg('alert')} ${escapeHtml(t('vaultList.corruptBadge'))}</span>`
       : '';
+    const progress = corrupt
+      ? t('vaultList.unreadable')
+      : t('common.stepOf', { step, max: MAX_STEP });
 
     return `
       <article class="vault-card ${corrupt ? 'vault-card--corrupt' : ''}"
@@ -111,14 +114,14 @@ function renderVaultList() {
         <div class="vault-card__info">
           <h3 class="vault-card__name">${escapeHtml(name)}</h3>
           <p class="vault-card__meta">
-            ${corrupt ? 'Dados ilegíveis' : `Step ${step} de ${MAX_STEP}`}
-            · Criado em ${created}
+            ${escapeHtml(progress)}
+            · ${escapeHtml(t('vaultList.createdOn', { date: created }))}
           </p>
           ${statusBadge}
         </div>
         <div class="vault-card__actions">
-          ${corrupt ? '' : '<button class="btn btn--primary btn--sm" data-action="open">Abrir</button>'}
-          <button class="btn btn--outline btn--sm" data-action="delete">Excluir</button>
+          ${corrupt ? '' : `<button class="btn btn--primary btn--sm" data-action="open">${escapeHtml(t('vaultList.open'))}</button>`}
+          <button class="btn btn--outline btn--sm" data-action="delete">${escapeHtml(t('vaultList.delete'))}</button>
         </div>
       </article>
     `;
@@ -142,14 +145,14 @@ function renderStepProgress(meta) {
   const bar = document.getElementById('step-progress-bar');
   if (bar) {
     bar.setAttribute('aria-valuenow', String(meta.currentStep));
-    bar.setAttribute('aria-valuetext', `Step ${meta.currentStep} de ${MAX_STEP}`);
+    bar.setAttribute('aria-valuetext', t('common.stepOf', { step: meta.currentStep, max: MAX_STEP }));
   }
   const statusEl = document.getElementById('step-status-text');
   if (meta.currentStep >= MAX_STEP) {
-    statusEl.innerHTML = `${iconSvg('check')} Concluído`;
+    statusEl.innerHTML = `${iconSvg('check')} ${escapeHtml(t('progress.completed'))}`;
     statusEl.classList.add('text-ok');
   } else {
-    statusEl.textContent = `Step ${meta.currentStep} de ${MAX_STEP}`;
+    statusEl.textContent = t('common.stepOf', { step: meta.currentStep, max: MAX_STEP });
     statusEl.classList.remove('text-ok');
   }
 
@@ -157,15 +160,19 @@ function renderStepProgress(meta) {
   const nextAdvance = document.getElementById('step-next-advance');
   nextAdvance.classList.remove('text-ok', 'text-accent');
   if (meta.currentStep >= MAX_STEP) {
-    nextAdvance.textContent = 'Calendário completo — parabéns!';
+    nextAdvance.textContent = t('progress.completeMessage');
     nextAdvance.classList.add('text-ok');
   } else {
     const nextDate = getNextAdvanceDate(meta.currentStep, meta.lastStepChangeDate);
     if (nextDate) {
       const days = getDaysRequired(meta.currentStep);
-      nextAdvance.textContent = `Próximo avanço disponível em: ${nextDate} (${days} dias após último avanço)`;
+      nextAdvance.textContent = t('progress.nextAdvance', {
+        count: days,
+        days,
+        date: formatDate(nextDate),
+      });
     } else {
-      nextAdvance.textContent = 'Avanço disponível agora! Faça o desbloqueio com a senha final.';
+      nextAdvance.textContent = t('progress.available');
       nextAdvance.classList.add('text-accent');
     }
   }
@@ -188,19 +195,19 @@ function renderPhases(meta) {
     // Compact view: Fase 0 + Senha Final, intermediates collapsed
     let html = `
       <div class="phase-card">
-        <div class="phase-card__index">Fase 0 — história</div>
+        <div class="phase-card__index">${escapeHtml(t('phases.phase0Label'))}</div>
         <div class="phase-card__content">${escapeHtml(meta.phase0)}</div>
       </div>
     `;
 
     html += `
       <details class="phases-collapse">
-        <summary>Fases intermediárias (${intermediates.length}) — expandir</summary>
+        <summary>${escapeHtml(t('phases.collapsedSummary', { count: intermediates.length }))}</summary>
     `;
     intermediates.forEach((phase, i) => {
       html += `
         <div class="phase-card">
-          <div class="phase-card__index">Fase ${i + 1}</div>
+          <div class="phase-card__index">${escapeHtml(t('phases.phaseLabel', { index: i + 1 }))}</div>
           <div class="phase-card__content">${escapeHtml(phase)}</div>
         </div>
       `;
@@ -209,20 +216,23 @@ function renderPhases(meta) {
 
     html += `
       <div class="phase-card phase-card--final">
-        <div class="phase-card__index">Fase ${finalIdx} — senha final</div>
+        <div class="phase-card__index">${escapeHtml(t('phases.finalLabel', { index: finalIdx }))}</div>
         <div class="phase-card__content">${escapeHtml(sessionPassword)}</div>
       </div>
     `;
 
     container.innerHTML = html;
-    countEl.textContent = `${meta.totalPhases} de ${meta.totalPhases} visíveis`;
+    countEl.textContent = t('phases.visibleCount', {
+      visible: meta.totalPhases,
+      total: meta.totalPhases,
+    });
     return;
   }
 
   // Locked view: Fase 0 (always visible)
   let html = `
     <div class="phase-card">
-      <div class="phase-card__index">Fase 0 — história</div>
+      <div class="phase-card__index">${escapeHtml(t('phases.phase0Label'))}</div>
       <div class="phase-card__content">${escapeHtml(meta.phase0)}</div>
     </div>
   `;
@@ -233,8 +243,8 @@ function renderPhases(meta) {
     const isUnlocked = phaseIdx <= unlockedUpTo;
     html += `
       <div class="phase-card ${isUnlocked ? '' : 'phase-card--locked'}">
-        <div class="phase-card__index">Fase ${phaseIdx}</div>
-        <div class="phase-card__content">${isUnlocked ? escapeHtml(intermediates[i]) : `<span class="locked-label">${iconSvg('lock')} Bloqueada</span>`}</div>
+        <div class="phase-card__index">${escapeHtml(t('phases.phaseLabel', { index: phaseIdx }))}</div>
+        <div class="phase-card__content">${isUnlocked ? escapeHtml(intermediates[i]) : `<span class="locked-label">${iconSvg('lock')} ${escapeHtml(t('phases.locked'))}</span>`}</div>
       </div>
     `;
   }
@@ -243,13 +253,16 @@ function renderPhases(meta) {
   // at the last intermediate (N-2).
   html += `
     <div class="phase-card phase-card--locked">
-      <div class="phase-card__index">Fase ${finalIdx} — senha final</div>
-      <div class="phase-card__content"><span class="locked-label">${iconSvg('lock')} Indisponível</span></div>
+      <div class="phase-card__index">${escapeHtml(t('phases.finalLabel', { index: finalIdx }))}</div>
+      <div class="phase-card__content"><span class="locked-label">${iconSvg('lock')} ${escapeHtml(t('phases.unavailable'))}</span></div>
     </div>
   `;
 
   container.innerHTML = html;
-  countEl.textContent = `${Math.min(unlockedUpTo + 1, meta.totalPhases)} de ${meta.totalPhases} visíveis`;
+  countEl.textContent = t('phases.visibleCount', {
+    visible: Math.min(unlockedUpTo + 1, meta.totalPhases),
+    total: meta.totalPhases,
+  });
 }
 
 // ---- Render: History ----
@@ -259,7 +272,7 @@ function renderHistory() {
 
   if (!sessionUnlocked || !sessionVault) {
     tbody.innerHTML = `<tr><td colspan="4" class="table__empty">
-      Desbloqueie o cofre para ver o histórico
+      ${escapeHtml(t('history.locked'))}
     </td></tr>`;
     return;
   }
@@ -267,7 +280,7 @@ function renderHistory() {
   const log = sessionVault.stepLog || [];
   if (log.length === 0) {
     tbody.innerHTML = `<tr><td colspan="4" class="table__empty">
-      Nenhuma tentativa registrada ainda
+      ${escapeHtml(t('history.empty'))}
     </td></tr>`;
     return;
   }
@@ -276,31 +289,31 @@ function renderHistory() {
   const reversed = [...log].reverse();
   tbody.innerHTML = reversed.map(entry => {
     let modeLabel;
-    if (entry.mode === 'train') modeLabel = 'Treino';
-    else if (entry.mode === 'surrender') modeLabel = 'Desistência';
-    else modeLabel = 'Senha Final';
+    if (entry.mode === 'train') modeLabel = t('history.modeTrain');
+    else if (entry.mode === 'surrender') modeLabel = t('history.modeSurrender');
+    else modeLabel = t('history.modeUnlock');
     const resultIcon = entry.success ? iconSvg('check') : iconSvg('x');
-    const resultLabel = entry.success ? 'Sucesso' : 'Falha';
+    const resultLabel = entry.success ? t('history.success') : t('history.failure');
     const resultClass = entry.success ? 'feedback-badge--success' : 'feedback-badge--fail';
     let detail = '—';
     if (entry.mode === 'train' && entry.similarity !== undefined) {
-      detail = `Similaridade: ${formatPercent(entry.similarity)}`;
-      if (entry.phaseMatched !== undefined) {
-        detail += ` → Fase ${entry.phaseMatched + 1}`;
-      }
+      const percent = formatPercent(entry.similarity);
+      detail = entry.phaseMatched !== undefined
+        ? t('history.similarityPhase', { percent, index: entry.phaseMatched + 1 })
+        : t('history.similarity', { percent });
     } else if (entry.mode === 'surrender') {
-      detail = `Desistiu após ${entry.attemptCount || '?'} tentativas`;
+      detail = t('history.surrenderDetail', { count: entry.attemptCount || '?' });
     } else if (entry.mode === 'unlock' && entry.success && entry.newStep !== undefined) {
-      detail = `Avançou para Step ${entry.newStep}`;
+      detail = t('history.advanceDetail', { step: entry.newStep });
     } else if (entry.mode === 'unlock' && !entry.success) {
-      detail = 'Falha na descriptografia';
+      detail = t('history.decryptFailure');
     }
 
     return `
       <tr>
         <td>${formatDate(entry.date)}</td>
-        <td>${modeLabel}</td>
-        <td><span class="feedback-badge ${resultClass}">${resultIcon} ${resultLabel}</span></td>
+        <td>${escapeHtml(modeLabel)}</td>
+        <td><span class="feedback-badge ${resultClass}">${resultIcon} ${escapeHtml(resultLabel)}</span></td>
         <td>${escapeHtml(detail)}</td>
       </tr>
     `;
@@ -334,14 +347,14 @@ function generatePhaseFields() {
   for (let i = 0; i <= count; i++) {
     let numberHtml, placeholder;
     if (i === 0) {
-      numberHtml = `História`;
-      placeholder = 'A história ou frase completa…';
+      numberHtml = t('setup.storyLabel');
+      placeholder = t('setup.storyPlaceholder');
     } else if (i === count) {
-      numberHtml = `Fase ${i}`;
-      placeholder = 'A senha final (será confirmada abaixo)…';
+      numberHtml = t('setup.phaseLabel', { index: i });
+      placeholder = t('setup.finalPlaceholder');
     } else {
-      numberHtml = `Fase ${i}`;
-      placeholder = `Digite a abreviação/substituição da fase anterior…`;
+      numberHtml = t('setup.phaseLabel', { index: i });
+      placeholder = t('setup.intermediatePlaceholder');
     }
 
     // Use textarea only for phase 0 (story)
@@ -367,10 +380,10 @@ function generatePhaseFields() {
   // Confirmation field for the final password (must match Fase count)
   html += `
     <div class="phase-input-row">
-      <label class="phase-input-row__number" for="setup-phase-confirm">Confirmar senha</label>
+      <label class="phase-input-row__number" for="setup-phase-confirm">${escapeHtml(t('setup.confirmLabel'))}</label>
       <input type="text" class="input input--mono"
              id="setup-phase-confirm"
-             placeholder="Digite novamente a senha final…"
+             placeholder="${escapeHtml(t('setup.confirmPlaceholder'))}"
              maxlength="200" required>
     </div>
   `;
