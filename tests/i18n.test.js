@@ -241,6 +241,55 @@ test('initI18n gives ?lang= precedence over the stored preference and keeps it u
   assert.equal(app.store.get('app:locale'), 'pt-BR', 'URL override is not persisted');
 });
 
+test('domain errors expose codes translated by translateError and default names follow locale', async () => {
+  const app = createApp(
+    ['storage.js', 'crypto.js', 'similarity.js', 'schedule.js', 'services.js', 'services-unlock.js'],
+    { location: { search: '?lang=en-US' } }
+  );
+
+  await app.sandbox.initI18n();
+  assert.equal(app.sandbox.getCurrentLocale(), 'en-US');
+
+  let nameErr;
+  try {
+    app.sandbox.normalizeVaultName('x'.repeat(61));
+  } catch (err) {
+    nameErr = err;
+  }
+  assert.equal(nameErr.code, 'nameTooLong');
+  assert.equal(
+    app.sandbox.translateError(nameErr),
+    'Vault name must be at most 60 characters.'
+  );
+
+  assert.throws(
+    () => app.sandbox.savePhasesObfRaw('x', null),
+    (err) => {
+      assert.equal(err.code, 'noActiveVault');
+      assert.equal(app.sandbox.translateError(err), 'No active vault.');
+      return true;
+    }
+  );
+
+  let backupErr;
+  try {
+    app.sandbox.validateImportedData(null, null, []);
+  } catch (err) {
+    backupErr = err;
+  }
+  assert.equal(backupErr.code, 'backupMetadataInvalid');
+  assert.equal(app.sandbox.translateError(backupErr), 'Backup has no valid metadata.');
+
+  app.sandbox.encryptVaultAsync = async () => 'ct';
+  let persistedMeta = null;
+  app.sandbox.persistVault = async (meta) => { persistedMeta = meta; };
+  await app.sandbox.createVault(
+    ['história', 'MS1', 'MinhaSenha12X', 'MinhaSenha123'],
+    ''
+  );
+  assert.equal(persistedMeta.name, 'Vault 1');
+});
+
 test('blocked localStorage keeps the resolver working from the browser language', async () => {
   const dom = createI18nDom();
   const throwingStorage = {

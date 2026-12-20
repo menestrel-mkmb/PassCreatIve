@@ -6,6 +6,13 @@ const MAX_ATTEMPTS_BEFORE_REVEAL = 10; // total attempt pool per session
 const FINAL_ATTEMPTS_CAP = 3;          // max final-password tries once the last intermediate is released
 const SIMILARITY_BLOCK_THRESHOLD = 0.8; // creation-time: previous phases must not resemble the password this much
 
+function serviceError(code, message, params, extra = {}) {
+  const err = new Error(message);
+  err.code = code;
+  if (params) err.params = params;
+  return Object.assign(err, extra);
+}
+
 // Session-level attempt counter (consumed by every attempt; resets on page reload or unlock)
 let sessionAttemptCount = 0;
 
@@ -24,20 +31,23 @@ function resetAttemptSession() {
 function normalizeVaultName(name) {
   const value = typeof name === 'string' ? name.trim() : '';
   if (value.length > MAX_VAULT_NAME_LENGTH) {
-    const err = new Error(
-      `O nome do cofre deve ter no máximo ${MAX_VAULT_NAME_LENGTH} caracteres.`
+    throw serviceError(
+      'nameTooLong',
+      `O nome do cofre deve ter no máximo ${MAX_VAULT_NAME_LENGTH} caracteres.`,
+      { max: MAX_VAULT_NAME_LENGTH },
+      { field: 'name' }
     );
-    err.field = 'name';
-    throw err;
   }
   return value;
 }
 
 // Throws an error that also carries the phase index, so the UI can highlight
 // the exact input that was rejected.
-function phaseError(phaseIndex, message) {
+function phaseError(phaseIndex, code, message, params) {
   const err = new Error(message);
+  err.code = code;
   err.phaseIndex = phaseIndex;
+  if (params) err.params = params;
   return err;
 }
 
@@ -93,16 +103,20 @@ async function createVault(phases, name) {
   // Validate: phases always include Fase 0 (story) plus the count the user
   // picked (3 to 10), so the array holds 4 to 11 entries.
   if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
-    throw new Error('O cofre precisa ter entre 3 e 10 fases além da Fase 0 (história).');
+    throw serviceError(
+      'phaseCountRange',
+      'O cofre precisa ter entre 3 e 10 fases além da Fase 0 (história).'
+    );
   }
-  const vaultName = normalizeVaultName(name) || `Cofre ${listVaultIds().length + 1}`;
+  const vaultName = normalizeVaultName(name)
+    || t('common.defaultVaultName', { number: listVaultIds().length + 1 });
   const lastPhase = phases[phases.length - 1];
   if (!lastPhase || lastPhase.trim().length === 0) {
-    throw new Error('A última fase (senha final) não pode ser vazia.');
+    throw serviceError('finalEmpty', 'A última fase (senha final) não pode ser vazia.');
   }
   for (let i = 0; i < phases.length; i++) {
     if (!phases[i] || phases[i].trim().length === 0) {
-      throw phaseError(i, `A fase ${i} não pode ser vazia.`);
+      throw phaseError(i, 'phaseEmpty', `A fase ${i} não pode ser vazia.`, { index: i });
     }
   }
 
@@ -120,8 +134,10 @@ async function createVault(phases, name) {
     if (phases[i].includes(final)) {
       throw phaseError(
         i,
+        'phaseContainsFinal',
         `A Fase ${i} contém a senha final (Fase ${phases.length - 1}) como parte do texto. ` +
-          'Fases anteriores devem ser abreviações, não repetições da senha.'
+          'Fases anteriores devem ser abreviações, não repetições da senha.',
+        { index: i, finalIndex: phases.length - 1 }
       );
     }
   }
@@ -130,14 +146,17 @@ async function createVault(phases, name) {
     if (ratio >= SIMILARITY_BLOCK_THRESHOLD) {
       throw phaseError(
         i,
+        'phaseTooSimilar',
         `A Fase ${i} se parece demais com a senha final (${formatPercent(ratio)} de similaridade). ` +
-          'As fases anteriores precisam ser bem diferentes da senha — use uma abreviação mais curta ou palavras distintas.'
+          'As fases anteriores precisam ser bem diferentes da senha — use uma abreviação mais curta ou palavras distintas.',
+        { index: i, similarity: formatPercent(ratio) }
       );
     }
   }
   if (similarity(lastIntermediate, final) < SIMILARITY_THRESHOLD) {
     throw phaseError(
       phases.length - 2,
+      'lastIntermediateSimilarity',
       'A última fase intermediária precisa ter ao menos 75% de similaridade com a senha final (ex.: remover espaços/pontuação mantém alta similaridade).'
     );
   }
@@ -203,7 +222,7 @@ async function createVault(phases, name) {
 
 async function revealIntermediatePhases() {
   const meta = loadMeta();
-  if (!meta) throw new Error('Nenhum cofre encontrado.');
+  if (!meta) throw serviceError('vaultNotFound', 'Nenhum cofre encontrado.');
 
   // Reveal all intermediate phases (N-2 is the last intermediate, N-1 is final)
   meta.maxUnlockedPhase = Math.max(meta.maxUnlockedPhase, meta.totalPhases - 2);

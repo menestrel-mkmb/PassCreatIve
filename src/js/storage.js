@@ -7,6 +7,12 @@ const VAULT_SUFFIXES = ['meta', 'phases_obf', 'salt', 'vault'];
 const VAULT_ID_PATTERN = /^[0-9a-f]{16}$/;
 const MAX_VAULT_NAME_LENGTH = 60;
 
+function storageError(code, message) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+
 // Vault currently open in the dashboard. Null while the list/setup is shown.
 let activeVaultId = null;
 
@@ -87,7 +93,7 @@ function hasAnyVaultData() {
 let _metaSaveChain = Promise.resolve();
 
 function saveMeta(meta, id = activeVaultId) {
-  if (!id) return Promise.reject(new Error('Nenhum cofre ativo.'));
+  if (!id) return Promise.reject(storageError('noActiveVault', 'Nenhum cofre ativo.'));
   const save = _metaSaveChain.then(() => doSaveMeta(meta, id));
   // Keep the chain fulfilled so one failed save does not poison the next one,
   // but hand the real rejection back to the caller.
@@ -150,7 +156,7 @@ function loadPhasesObfRaw(id = activeVaultId) {
 }
 
 function savePhasesObfRaw(obfuscated, id = activeVaultId) {
-  if (!id) throw new Error('Nenhum cofre ativo.');
+  if (!id) throw storageError('noActiveVault', 'Nenhum cofre ativo.');
   localStorage.setItem(vaultKeys(id).PHASES_OBF, obfuscated);
 }
 
@@ -162,7 +168,7 @@ function loadSalt(id = activeVaultId) {
 }
 
 function saveSalt(b64, id = activeVaultId) {
-  if (!id) throw new Error('Nenhum cofre ativo.');
+  if (!id) throw storageError('noActiveVault', 'Nenhum cofre ativo.');
   localStorage.setItem(vaultKeys(id).SALT, b64);
 }
 
@@ -174,7 +180,7 @@ function loadVaultRaw(id = activeVaultId) {
 }
 
 function saveVaultRaw(b64, id = activeVaultId) {
-  if (!id) throw new Error('Nenhum cofre ativo.');
+  if (!id) throw storageError('noActiveVault', 'Nenhum cofre ativo.');
   localStorage.setItem(vaultKeys(id).VAULT, b64);
 }
 
@@ -183,7 +189,7 @@ function saveVaultRaw(b64, id = activeVaultId) {
 // stored values. If any write fails, every key returns to its previous value so
 // a failed create/import/unlock never leaves a half-replaced vault.
 async function persistVault(meta, writes = {}, id = activeVaultId) {
-  if (!id) throw new Error('Nenhum cofre ativo.');
+  if (!id) throw storageError('noActiveVault', 'Nenhum cofre ativo.');
   const keys = vaultKeys(id);
   const snapshot = {
     meta: localStorage.getItem(keys.META),
