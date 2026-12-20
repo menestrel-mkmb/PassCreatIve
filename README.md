@@ -1,4 +1,4 @@
-<img src="src/assets/logo.svg" alt="Logo do PassCreatIve" width="72" height="72" align="right">
+<img src="src/assets/logo.svg" alt="Logo do PassCreatIve" width="72" height="72" align="left">
 
 # PassCreatIve
 
