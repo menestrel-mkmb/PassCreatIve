@@ -3,7 +3,7 @@
 // The inline head boot paints data-theme before CSS; this module keeps the
 // resolved theme, meta theme-color and header control in sync.
 
-const THEME_STORAGE_KEY = 'app:theme';
+const THEME_STORAGE_KEY = STORAGE_NAMESPACE + 'theme';
 const THEME_PREFS = ['light', 'dark', 'system'];
 const THEME_LIGHT_QUERY = '(prefers-color-scheme: light)';
 

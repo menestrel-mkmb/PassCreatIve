@@ -189,7 +189,7 @@ test('theme, typography, focus and motion rules are present', () => {
   assert.match(html, /<meta name="color-scheme" content="dark light">/);
   assert.match(html, /<meta name="theme-color" content="#2E3440" id="meta-theme-color">/);
   assert.ok(
-    html.indexOf("localStorage.getItem('app:theme')") < html.indexOf('<link rel="stylesheet"'),
+    html.indexOf("localStorage.getItem(prefix + 'theme')") < html.indexOf('<link rel="stylesheet"'),
     'head theme boot must run before the stylesheet'
   );
   assert.ok(

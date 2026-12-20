@@ -2,7 +2,7 @@
 // Per-vault localStorage keys: app:v:<id>:meta|phases_obf|salt|vault.
 // activeVaultId lives in memory only: a reload always starts at the vault list.
 
-const VAULT_PREFIX = 'app:v:';
+const VAULT_PREFIX = STORAGE_NAMESPACE + 'v:';
 const VAULT_SUFFIXES = ['meta', 'phases_obf', 'salt', 'vault'];
 const VAULT_ID_PATTERN = /^[0-9a-f]{16}$/;
 const MAX_VAULT_NAME_LENGTH = 60;

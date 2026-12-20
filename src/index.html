@@ -10,8 +10,9 @@
   <script>
     // Resolve the stored theme before the first paint (no FOUC).
     (function () {
+      var prefix = (window.__PASSCREATIVE_STORAGE_NAMESPACE__ || 'app:');
       var pref = 'system';
-      try { pref = localStorage.getItem('app:theme') || 'system'; } catch (e) {}
+      try { pref = localStorage.getItem(prefix + 'theme') || 'system'; } catch (e) {}
       if (pref !== 'light' && pref !== 'dark') pref = 'system';
       var light = pref === 'light' || (pref === 'system' &&
         typeof window.matchMedia === 'function' &&
@@ -390,6 +391,7 @@
   </div>
 
   <!-- Scripts (order matters: dependencies first) -->
+  <script src="js/namespace.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/crypto.js"></script>

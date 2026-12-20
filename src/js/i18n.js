@@ -5,7 +5,7 @@
 // Precedence: ?lang= > localStorage 'app:locale' > navigator.language >
 // defaultLocale (declarative, currently pt-BR).
 
-const I18N_STORAGE_KEY = 'app:locale';
+const I18N_STORAGE_KEY = STORAGE_NAMESPACE + 'locale';
 const I18N_SYSTEM_PREF = 'system';
 const I18N_PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
 

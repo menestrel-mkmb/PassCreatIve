@@ -55,9 +55,9 @@ function createApp(files, extraGlobals = {}) {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
 
-  // The i18n engine is part of the app shell in the browser; load it for every
-  // module test so UI/service code can call t() without extra boilerplate.
-  const loadedFiles = files.includes('i18n.js') ? files : ['i18n.js', ...files];
+  // The storage namespace and i18n engine are part of the app shell in the
+  // browser; load them for every module test so modules can reference them.
+  const loadedFiles = ['namespace.js', ...(files.includes('i18n.js') ? files : ['i18n.js', ...files])];
   for (const file of loadedFiles) {
     const source = fs.readFileSync(path.join(SRC, file), 'utf8');
     vm.runInContext(source, sandbox, { filename: file });
