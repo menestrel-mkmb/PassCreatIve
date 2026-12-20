@@ -4,27 +4,58 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PassCreatIve</title>
+  <meta name="description" content="Treino de memória para senhas com criptografia local, sem servidor." data-i18n-attr="content:meta.description">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#2E3440" id="meta-theme-color">
+  <script>
+    // Resolve the stored theme before the first paint (no FOUC).
+    (function () {
+      var prefix = (window.__PASSCREATIVE_STORAGE_NAMESPACE__ || 'app:');
+      var pref = 'system';
+      try { pref = localStorage.getItem(prefix + 'theme') || 'system'; } catch (e) {}
+      if (pref !== 'light' && pref !== 'dark') pref = 'system';
+      var light = pref === 'light' || (pref === 'system' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
+  <a class="skip-link" href="#conteudo" data-i18n="a11y.skipToContent">Pular para o conteúdo</a>
+
+  <!-- Inline icon sprite: 24px viewBox, 1.8 stroke, currentColor -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3.5 19.5h17L12 4Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  </svg>
+
   <!-- Toast Container -->
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Loading Overlay -->
-  <div id="loading-overlay" class="loading-overlay">
-    <div class="loading-overlay__spinner"></div>
-    <p class="loading-overlay__text">Verificando senha…</p>
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-overlay__spinner" aria-hidden="true"></div>
+    <p class="loading-overlay__text" data-i18n="loading.processing">Processando…</p>
   </div>
 
   <!-- Generic Confirm Modal -->
   <div id="modal-confirm" class="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
-      <h3 class="modal__title" id="modal-confirm-title">Confirmação</h3>
+      <h3 class="modal__title" id="modal-confirm-title" data-i18n="modal.confirmTitle">Confirmação</h3>
       <div class="modal__body" id="modal-confirm-body"></div>
       <div class="modal__actions">
-        <button class="btn btn--outline" id="modal-confirm-cancel">Cancelar</button>
-        <button class="btn btn--danger" id="modal-confirm-ok">Confirmar</button>
+        <button class="btn btn--outline" id="modal-confirm-cancel" data-i18n="common.cancel">Cancelar</button>
+        <button class="btn btn--danger" id="modal-confirm-ok" data-i18n="common.confirm">Confirmar</button>
       </div>
     </div>
   </div>
@@ -32,13 +63,14 @@
   <!-- Password Prompt Modal (sealed backup import) -->
   <div id="modal-password" class="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-password-title">
-      <h3 class="modal__title" id="modal-password-title">Senha do cofre</h3>
-      <div class="modal__body" id="modal-password-body">Digite a senha final para continuar.</div>
+      <h3 class="modal__title" id="modal-password-title" data-i18n="passwordModal.title">Senha do cofre</h3>
+      <div class="modal__body" id="modal-password-body" data-i18n="passwordModal.body">Digite a senha final para continuar.</div>
       <input type="password" id="modal-password-input" class="input input--mono"
-             placeholder="Senha final…" aria-label="Senha final" autocomplete="off" spellcheck="false">
+             placeholder="Senha final…" aria-label="Senha final" autocomplete="off" spellcheck="false"
+             data-i18n-attr="placeholder:passwordModal.placeholder;aria-label:passwordModal.ariaLabel">
       <div class="modal__actions" style="margin-top:16px">
-        <button class="btn btn--outline" id="modal-password-cancel">Cancelar</button>
-        <button class="btn btn--primary" id="modal-password-ok">Importar</button>
+        <button class="btn btn--outline" id="modal-password-cancel" data-i18n="common.cancel">Cancelar</button>
+        <button class="btn btn--primary" id="modal-password-ok" data-i18n="passwordModal.ok">Importar</button>
       </div>
     </div>
   </div>
@@ -46,15 +78,17 @@
   <!-- Delete Recommendation Modal -->
   <div id="modal-delete-recommend" class="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-delete-recommend-title">
-      <h3 class="modal__title" id="modal-delete-recommend-title">Recomendação</h3>
+      <h3 class="modal__title" id="modal-delete-recommend-title" data-i18n="deleteRecommendModal.title">Recomendação</h3>
       <div class="modal__body">
-        Você voltou ao <strong>Step 0</strong> por falhas consecutivas.
-        Isso pode indicar que a senha não está sendo memorizada. Considere
-        <strong>deletar este cofre</strong> e criar uma nova senha mais adequada.
+        <span data-i18n="deleteRecommendModal.beforeStep">Você voltou ao</span>
+        <strong data-i18n="deleteRecommendModal.step">Step 0</strong>
+        <span data-i18n="deleteRecommendModal.afterStep">por falhas consecutivas. Isso pode indicar que a senha não está sendo memorizada. Considere</span>
+        <strong data-i18n="deleteRecommendModal.deleteVault">deletar este cofre</strong>
+        <span data-i18n="deleteRecommendModal.afterDelete">e criar uma nova senha mais adequada.</span>
       </div>
       <div class="modal__actions">
-        <button class="btn btn--outline" id="modal-delete-recommend-dismiss">Depois</button>
-        <button class="btn btn--danger" id="modal-delete-recommend-delete">Deletar Cofre</button>
+        <button class="btn btn--outline" id="modal-delete-recommend-dismiss" data-i18n="deleteRecommendModal.dismiss">Depois</button>
+        <button class="btn btn--danger" id="modal-delete-recommend-delete" data-i18n="deleteRecommendModal.delete">Deletar cofre</button>
       </div>
     </div>
   </div>
@@ -62,18 +96,19 @@
   <!-- Destroy Confirmation Modal (step 2 of delete: retype Fase 0) -->
   <div id="modal-destroy" class="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-destroy-title">
-      <h3 class="modal__title" id="modal-destroy-title">Destruir Cofre</h3>
+      <h3 class="modal__title" id="modal-destroy-title" data-i18n="destroyModal.title">Destruir cofre</h3>
       <div class="modal__body">
-        <p style="margin:0 0 8px">
+        <p style="margin:0 0 8px" data-i18n="destroyModal.prompt">
           Para remover o cofre, por favor, reinsira a frase da história para confirmar a ação:
         </p>
         <strong id="modal-destroy-phase0" class="destroy-phrase"></strong>
       </div>
       <input type="text" id="modal-destroy-input" class="input input--mono"
-             placeholder="Reinsira a Fase 0 (história)…" aria-label="Reinsira a Fase 0 (história)" autocomplete="off" spellcheck="false">
+             placeholder="Reinsira a Fase 0 (história)…" aria-label="Reinsira a Fase 0 (história)" autocomplete="off" spellcheck="false"
+             data-i18n-attr="placeholder:destroyModal.placeholder;aria-label:destroyModal.ariaLabel">
       <div class="modal__actions" style="margin-top:16px">
-        <button class="btn btn--outline" id="modal-destroy-cancel">Cancelar</button>
-        <button class="btn btn--danger" id="modal-destroy-ok">Destruir Cofre</button>
+        <button class="btn btn--outline" id="modal-destroy-cancel" data-i18n="common.cancel">Cancelar</button>
+        <button class="btn btn--danger" id="modal-destroy-ok" data-i18n="destroyModal.ok">Destruir cofre</button>
       </div>
     </div>
   </div>
@@ -84,37 +119,101 @@
     <!-- Header -->
     <header class="app-header">
       <div class="app-header__brand">
-        <span class="app-header__title" id="header-title">PassCreatIve</span>
+        <h1 class="app-header__title" id="header-title">PassCreatIve</h1>
         <span class="app-header__vault" id="header-vault-name"></span>
       </div>
-      <div class="app-header__actions">
-        <button id="btn-back-list" class="btn btn--outline btn--sm" style="display:none">
-          ← Cofres
-        </button>
-        <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
-          Bloqueado
-        </span>
-        <button id="btn-relock" class="btn btn--outline btn--sm" style="display:none">
-          Bloquear
-        </button>
+      <div class="app-header__tools">
+        <fieldset class="theme-switch language-switch" id="language-switch" hidden>
+          <legend class="u-visually-hidden" data-i18n="a11y.language">Idioma</legend>
+          <label class="theme-switch__option" title="Automático" data-i18n-attr="title:a11y.localeAuto">
+            <input type="radio" name="locale" id="locale-system" value="system" class="theme-switch__input u-visually-hidden">
+            <span class="theme-switch__label">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 4 5.4 4 9s-1.5 6.6-4 9c-2.5-2.4-4-5.4-4-9s1.5-6.6 4-9Z"/></svg>
+              <span class="u-visually-hidden" data-i18n="a11y.localeAuto">Automático</span>
+            </span>
+          </label>
+          <label class="theme-switch__option" title="Português (Brasil)">
+            <input type="radio" name="locale" id="locale-pt-BR" value="pt-BR" class="theme-switch__input u-visually-hidden">
+            <span class="theme-switch__label">
+              <svg class="icon language-switch__flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
+                <rect width="28" height="20" class="flag-br-green"/>
+                <path d="M14 2.6 25.6 10 14 17.4 2.4 10Z" class="flag-br-yellow"/>
+                <circle cx="14" cy="10" r="4.1" class="flag-br-blue"/>
+              </svg>
+              <span class="u-visually-hidden" lang="pt-BR">Português (Brasil)</span>
+            </span>
+          </label>
+          <label class="theme-switch__option" title="English (US)">
+            <input type="radio" name="locale" id="locale-en-US" value="en-US" class="theme-switch__input u-visually-hidden">
+            <span class="theme-switch__label">
+              <svg class="icon language-switch__flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
+                <rect width="28" height="20" class="flag-us-white"/>
+                <rect y="0" width="28" height="1.6" class="flag-us-red"/>
+                <rect y="3.1" width="28" height="1.6" class="flag-us-red"/>
+                <rect y="6.2" width="28" height="1.6" class="flag-us-red"/>
+                <rect y="9.2" width="28" height="1.6" class="flag-us-red"/>
+                <rect y="12.3" width="28" height="1.6" class="flag-us-red"/>
+                <rect y="15.4" width="28" height="1.6" class="flag-us-red"/>
+                <rect y="18.4" width="28" height="1.6" class="flag-us-red"/>
+                <rect width="11.5" height="10.8" class="flag-us-blue"/>
+              </svg>
+              <span class="u-visually-hidden" lang="en-US">English (US)</span>
+            </span>
+          </label>
+        </fieldset>
+        <fieldset class="theme-switch" id="theme-switch" hidden>
+          <legend class="u-visually-hidden" data-i18n="theme.legend">Tema</legend>
+          <label class="theme-switch__option" title="Claro" data-i18n-attr="title:theme.light">
+            <input type="radio" name="theme" id="theme-light" value="light" class="theme-switch__input u-visually-hidden">
+            <span class="theme-switch__label">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
+              <span class="u-visually-hidden" data-i18n="theme.light">Claro</span>
+            </span>
+          </label>
+          <label class="theme-switch__option" title="Escuro" data-i18n-attr="title:theme.dark">
+            <input type="radio" name="theme" id="theme-dark" value="dark" class="theme-switch__input u-visually-hidden">
+            <span class="theme-switch__label">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
+              <span class="u-visually-hidden" data-i18n="theme.dark">Escuro</span>
+            </span>
+          </label>
+          <label class="theme-switch__option" title="Sistema" data-i18n-attr="title:theme.system">
+            <input type="radio" name="theme" id="theme-system" value="system" class="theme-switch__input u-visually-hidden">
+            <span class="theme-switch__label">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-monitor"></use></svg>
+              <span class="u-visually-hidden" data-i18n="theme.system">Sistema</span>
+            </span>
+          </label>
+        </fieldset>
+        <div class="app-header__actions">
+          <button id="btn-back-list" class="btn btn--outline btn--sm" style="display:none" data-i18n="header.backToList">
+            ← Cofres
+          </button>
+          <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
+            Bloqueado
+          </span>
+          <button id="btn-relock" class="btn btn--outline btn--sm" style="display:none" data-i18n="header.relock">
+            Bloquear
+          </button>
+        </div>
       </div>
     </header>
 
+    <main id="conteudo" class="app-main">
+
     <!-- ===== VAULT LIST SCREEN ===== -->
-    <section id="vault-list-screen" class="section">
+    <section id="vault-list-screen" class="section" aria-labelledby="vault-list-title">
       <div class="vault-list__header">
         <div>
-          <h2 class="vault-list__title">Meus Cofres</h2>
-          <p class="vault-list__subtitle">
+          <h2 class="vault-list__title" id="vault-list-title" data-i18n="vaultList.title">Meus cofres</h2>
+          <p class="vault-list__subtitle" data-i18n="vaultList.subtitle">
             Cada cofre tem sua própria senha final e progresso independente.
           </p>
         </div>
         <div class="vault-list__actions">
-          <button id="btn-new-vault" class="btn btn--primary">Novo Cofre</button>
-          <label class="btn btn--outline" for="import-file-input-list" style="cursor:pointer">
-            Importar (.json)
-          </label>
-          <input type="file" id="import-file-input-list" accept=".json" style="display:none">
+          <button id="btn-new-vault" class="btn btn--primary" data-i18n="vaultList.newVault">Novo cofre</button>
+          <button type="button" id="btn-import-list" class="btn btn--outline" data-i18n="vaultList.importJson">Importar (.json)</button>
+          <input type="file" id="import-file-input-list" accept=".json" hidden>
         </div>
       </div>
       <div id="vault-list" class="vault-list">
@@ -123,36 +222,37 @@
     </section>
 
     <!-- ===== SETUP SCREEN ===== -->
-    <section id="setup-screen" class="section">
+    <section id="setup-screen" class="section" aria-labelledby="setup-title">
       <div class="card">
         <div class="card__header">
-          <h2 class="card__title">Criar Novo Cofre</h2>
+          <h2 class="card__title" id="setup-title" data-i18n="setup.title">Criar novo cofre</h2>
         </div>
 
         <form id="setup-form" autocomplete="off">
           <!-- Optional vault name (shown on the list and in the header) -->
           <div class="phase-input-row" style="margin-bottom:16px">
-            <label class="phase-input-row__number" for="setup-vault-name">
+            <label class="phase-input-row__number" for="setup-vault-name" data-i18n="setup.nameLabel">
               Nome do cofre
             </label>
             <input type="text" id="setup-vault-name" class="input"
-                   maxlength="60" placeholder="Ex.: Trabalho, Banco… (opcional)">
+                   maxlength="60" placeholder="Ex.: Trabalho, Banco… (opcional)"
+                   data-i18n-attr="placeholder:setup.namePlaceholder">
           </div>
 
           <!-- Number of phases -->
           <div class="phase-input-row" style="margin-bottom:16px">
-            <label class="phase-input-row__number" for="setup-phase-count">
+            <label class="phase-input-row__number" for="setup-phase-count" data-i18n="setup.phaseCountLabel">
               Quantas fases?
             </label>
             <div class="count-stepper">
               <button type="button" class="count-stepper__btn" id="setup-phase-count-minus"
-                      aria-label="Diminuir número de fases" tabindex="-1">−</button>
+                      aria-label="Diminuir número de fases" data-i18n-attr="aria-label:setup.decreaseAria">−</button>
               <input type="number" id="setup-phase-count" class="input count-stepper__input"
                      min="3" max="10" value="3" required>
               <button type="button" class="count-stepper__btn" id="setup-phase-count-plus"
-                      aria-label="Aumentar número de fases" tabindex="-1">+</button>
+                      aria-label="Aumentar número de fases" data-i18n-attr="aria-label:setup.increaseAria">+</button>
             </div>
-            <span class="input-group__hint">Mín 3, máx 10</span>
+            <span class="input-group__hint" data-i18n="setup.hint">Mín 3, máx 10</span>
           </div>
 
           <!-- Dynamic phases container -->
@@ -160,21 +260,22 @@
             <!-- Generated by JS -->
           </div>
 
-          <button type="submit" class="btn btn--primary btn--block">
-            Criar Cofre
+          <button type="submit" class="btn btn--primary btn--block" data-i18n="setup.submit">
+            Criar cofre
           </button>
         </form>
       </div>
     </section>
 
     <!-- ===== DASHBOARD ===== -->
-    <section id="dashboard" class="section">
+    <section id="dashboard" class="section" aria-labelledby="dashboard-title">
+      <h2 class="u-visually-hidden" id="dashboard-title" data-i18n="dashboard.activeVaultTitle">Cofre ativo</h2>
 
       <!-- Visible Phases (sempre visível; colapsa após o desbloqueio) -->
       <div class="card">
         <div class="card__header">
-          <h3 class="card__title">Fases Visíveis</h3>
-          <span id="phases-unlocked-count" style="font-size:0.8rem;color:var(--color-text-muted)"></span>
+          <h3 class="card__title" data-i18n="dashboard.visiblePhases">Fases visíveis</h3>
+          <span id="phases-unlocked-count" class="text-meta"></span>
         </div>
         <div id="phases-list-container">
           <!-- Generated by JS -->
@@ -185,27 +286,29 @@
       <div id="locked-view">
         <div class="card">
           <div class="card__header">
-            <h3 class="card__title">Tentar Fase</h3>
+            <h3 class="card__title" data-i18n="dashboard.tryPhase">Tentar fase</h3>
           </div>
-          <p style="font-size:0.78rem;color:var(--color-text-muted);margin:0 0 12px">
+          <p class="attempt-hint" data-i18n="dashboard.attemptHint">
             Digite uma fase intermediária para revelá-la, ou a senha final para desbloquear o cofre.
             Ao liberar a última fase, restam no máximo 3 tentativas para a senha final.
           </p>
 
-          <div style="display:flex;gap:8px">
+          <div class="attempt-row">
+            <label class="u-visually-hidden" for="attempt-input" data-i18n="dashboard.attemptInputLabel">Fase intermediária ou senha final</label>
             <input type="text" id="attempt-input" class="input input--mono"
-                   placeholder="Fase intermediária ou senha final…" autocomplete="off" spellcheck="false">
-            <button id="btn-attempt" class="btn btn--primary">Enviar</button>
+                   placeholder="Fase intermediária ou senha final…" autocomplete="off" spellcheck="false"
+                   data-i18n-attr="placeholder:dashboard.attemptInputPlaceholder">
+            <button id="btn-attempt" class="btn btn--primary" data-i18n="dashboard.send">Enviar</button>
           </div>
 
-          <div id="attempt-feedback" style="margin-top:10px;min-height:24px"></div>
+          <div id="attempt-feedback" role="status" aria-live="polite" style="margin-top:10px;min-height:24px"></div>
 
-          <div id="surrender-area" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border);display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <span id="attempt-counter" style="font-size:0.82rem;color:var(--color-text-muted)"></span>
-            <button id="btn-surrender" class="btn btn--outline btn--sm" style="color:var(--color-warning);border-color:var(--color-warning)">
+          <div id="surrender-area" class="surrender-area" hidden>
+            <span id="attempt-counter" class="text-meta"></span>
+            <button id="btn-surrender" class="btn btn--limit btn--sm" data-i18n="dashboard.surrender">
               Desistir e revelar fases
             </button>
-            <button id="btn-delete-surrender" class="btn btn--danger btn--sm" style="display:none">
+            <button id="btn-delete-surrender" class="btn btn--danger btn--sm" style="display:none" data-i18n="dashboard.deleteThisVault">
               Deletar esse cofre
             </button>
           </div>
@@ -217,10 +320,12 @@
         <!-- Step Progress -->
         <div class="card">
           <div class="card__header">
-            <h3 class="card__title">Progresso do Calendário</h3>
-            <span id="step-status-text" style="font-size:0.8rem;color:var(--color-text-muted)"></span>
+            <h3 class="card__title" data-i18n="dashboard.progressTitle">Progresso do calendário</h3>
+            <span id="step-status-text" class="text-meta"></span>
           </div>
-          <div class="step-progress" id="step-progress-bar">
+          <div class="step-progress" id="step-progress-bar" role="progressbar"
+               aria-label="Progresso do calendário" data-i18n-attr="aria-label:dashboard.progressAria"
+               aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
             <div class="step-progress__dot"></div>
             <div class="step-progress__dot"></div>
             <div class="step-progress__dot"></div>
@@ -231,9 +336,9 @@
             <div class="step-progress__dot"></div>
           </div>
           <div class="step-progress__label">
-            <span>Step 0</span><span>Step 7 (Concluído)</span>
+            <span>Step 0</span><span data-i18n="dashboard.stepEnd">Step 7 (Concluído)</span>
           </div>
-          <p id="step-next-advance" style="font-size:0.82rem;color:var(--color-text-muted);margin-top:6px"></p>
+          <p id="step-next-advance" class="step-next"></p>
         </div>
 
         <!-- Panels: History + Advanced -->
@@ -241,20 +346,20 @@
           <!-- History Panel -->
           <div class="card">
             <div class="card__header">
-              <h3 class="card__title">Histórico</h3>
+              <h3 class="card__title" data-i18n="dashboard.historyTitle">Histórico</h3>
             </div>
             <div class="table-wrapper">
               <table class="table">
                 <thead>
                   <tr>
-                    <th>Data</th>
-                    <th>Modo</th>
-                    <th>Resultado</th>
-                    <th>Detalhe</th>
+                    <th data-i18n="dashboard.tableDate">Data</th>
+                    <th data-i18n="dashboard.tableMode">Modo</th>
+                    <th data-i18n="dashboard.tableResult">Resultado</th>
+                    <th data-i18n="dashboard.tableDetail">Detalhe</th>
                   </tr>
                 </thead>
                 <tbody id="history-tbody">
-                  <tr><td colspan="4" class="table__empty">
+                  <tr><td colspan="4" class="table__empty" data-i18n="history.locked">
                     Desbloqueie o cofre para ver o histórico
                   </td></tr>
                 </tbody>
@@ -265,15 +370,15 @@
           <!-- Advanced Panel -->
           <div class="card">
             <div class="card__header">
-              <h3 class="card__title">Ações Avançadas</h3>
+              <h3 class="card__title" data-i18n="dashboard.advancedActions">Ações avançadas</h3>
             </div>
             <div style="display:flex;flex-direction:column;gap:10px">
-              <button id="btn-export" class="btn btn--outline btn--block">
-                Exportar Cofre (.json)
+              <button id="btn-export" class="btn btn--outline btn--block" data-i18n="dashboard.exportVault">
+                Exportar cofre (.json)
               </button>
-              <hr style="border-color:var(--color-border);margin:4px 0">
-              <button id="btn-delete" class="btn btn--danger btn--block">
-                Excluir Cofre
+              <hr class="divider">
+              <button id="btn-delete" class="btn btn--danger btn--block" data-i18n="dashboard.deleteVault">
+                Excluir cofre
               </button>
             </div>
           </div>
@@ -281,9 +386,13 @@
       </div>
     </section>
 
+    </main>
+
   </div>
 
   <!-- Scripts (order matters: dependencies first) -->
+  <script src="js/namespace.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/crypto.js"></script>
   <script src="js/worker.js"></script>
@@ -291,6 +400,7 @@
   <script src="js/schedule.js"></script>
   <script src="js/services.js"></script>
   <script src="js/services-unlock.js"></script>
+  <script src="js/theme.js"></script>
   <script src="js/ui-core.js"></script>
   <script src="js/ui-modals.js"></script>
   <script src="js/ui-render.js"></script>

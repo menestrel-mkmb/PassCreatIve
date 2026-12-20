@@ -102,8 +102,8 @@ function showConfirm(title, body) {
 function showPasswordPrompt(title, body) {
   return new Promise((resolve) => {
     const backdrop = document.getElementById('modal-password');
-    document.getElementById('modal-password-title').textContent = title || 'Senha do cofre';
-    document.getElementById('modal-password-body').textContent = body || 'Digite a senha final para continuar.';
+    document.getElementById('modal-password-title').textContent = title || t('passwordModal.title');
+    document.getElementById('modal-password-body').textContent = body || t('passwordModal.body');
     const input = document.getElementById('modal-password-input');
     input.value = '';
     backdrop.classList.add('modal-backdrop--visible');
@@ -152,7 +152,7 @@ function showDestroyConfirmModal(phase0) {
     const onOk = () => {
       if (input.value.trim() !== phase0) {
         input.classList.add('destroy-input--error');
-        showToast('Texto não confere. Exclusão cancelada.', 'warning');
+        showToast(t('toasts.destroyMismatch'), 'warning');
         return;
       }
       cleanup(true);

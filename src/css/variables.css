@@ -1,49 +1,93 @@
-/* === Design Tokens & Custom Properties (Nord Theme) === */
+/* === Design Tokens — Nord semantic roles === */
 /* Palette: https://www.nordtheme.com/ */
 
 :root {
-  /* Background palette - Polar Night */
-  --color-bg-primary: #2e3440;      /* nord0 */
-  --color-bg-card: #3b4252;         /* nord1 */
-  --color-bg-card-hover: #434c5e;   /* nord2 */
-  --color-bg-input: #2e3440;        /* nord0 */
-  --color-bg-overlay: rgba(46, 52, 64, 0.9); /* nord0 + alpha */
-  
-  /* Text palette - Snow Storm */
-  --color-text-primary: #eceff4;    /* nord6 */
-  --color-text-secondary: #d8dee9;  /* nord5 */
-  --color-text-muted: #4c566a;      /* nord3 */
-  
-  /* Accent colors - Frost */
-  --color-accent: #88c0d0;          /* nord8 (cyan) */
-  --color-accent-hover: #81a1c1;    /* nord9 (blue) */
-  --color-success: #a3be8c;         /* nord14 (green) */
-  --color-success-bg: rgba(163, 190, 140, 0.15);
-  --color-warning: #ebcb8b;         /* nord13 (yellow) */
-  --color-warning-bg: rgba(235, 203, 139, 0.15);
-  --color-error: #bf616a;           /* nord11 (red) */
-  --color-error-bg: rgba(191, 97, 106, 0.15);
-  
-  /* Borders - Polar Night */
-  --color-border: #4c566a;          /* nord3 */
-  --color-border-focus: #88c0d0;    /* nord8 */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  
-  /* Typography */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
-  
-  /* Shadows - adjusted for dark theme */
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4);
-  --shadow-modal: 0 8px 40px rgba(0, 0, 0, 0.6);
-  
-  /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-normal: 250ms ease;
-  
-  /* Layout */
+  color-scheme: dark;
+
+  /* Surfaces — Polar Night */
+  --bg: #2e3440;            /* nord0: page, inputs, state surfaces */
+  --surface: #3b4252;       /* nord1: cards */
+  --surface-2: #434c5e;     /* nord2: hover/state — never small accent text */
+  --overlay: rgba(46, 52, 64, 0.9);
+
+  /* Borders — never text */
+  --border: #4c566a;        /* nord3: cards, inputs, controls */
+  --border-soft: rgba(76, 86, 106, 0.55); /* inner dividers, header */
+
+  /* Text — Snow Storm */
+  --text: #eceff4;          /* nord6: headings, values, labels, state text */
+  --text-2: #e5e9f0;        /* nord5: body copy */
+  --text-muted: #d8dee9;    /* nord4: captions, metadata */
+
+  /* Action — Frost */
+  --accent: #88c0d0;        /* nord8: link, focus, active, ghost, info */
+  --accent-2: #8fbcbb;      /* nord7: primary hover */
+  --accent-deep: #5e81ac;   /* nord10: ghost border / active edge */
+  --accent-wash: rgba(136, 192, 208, 0.10);
+
+  /* States — Aurora */
+  --limit: #ebcb8b;         /* nord13: limits, warnings */
+  --limit-wash: rgba(235, 203, 139, 0.09);
+  --ok: #a3be8c;            /* nord14: success / done */
+  --danger: #bf616a;        /* nord11: icon/border only, on --bg */
+
+  /* Elevation — modal is the only window; cards/toasts stay flat */
+  --shadow: 0 28px 70px rgba(17, 20, 26, 0.34);
+
+  /* System typography — no remote fonts */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Flags — language switch only, identical in both themes */
+  --flag-br-green: #009c3b;
+  --flag-br-yellow: #ffdf00;
+  --flag-br-blue: #002776;
+  --flag-us-red: #b22234;
+  --flag-us-blue: #3c3b6e;
+  --flag-us-white: #ffffff;
+
+  /* Shape and motion */
+  --radius-control: 0.5rem;   /* 8px: buttons, inputs, phase chips */
+  --radius-panel: 0.625rem;   /* 10px: cards, toast */
+  --radius-window: 0.875rem;  /* 14px: modal */
+  --radius-pill: 999px;       /* badges, pills */
+  --transition: 180ms ease;
+
+  /* App layout */
   --max-width: 680px;
-  --header-height: 56px;
+}
+
+/* Light theme — Snow Storm surfaces; Frost/Aurora darkened for AA */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces — Snow Storm */
+  --bg: #eceff4;            /* nord6: page, inputs, state surfaces */
+  --surface: #e5e9f0;       /* nord5: cards */
+  --surface-2: #d8dee9;     /* nord4: hover/state */
+  --overlay: rgba(236, 239, 244, 0.9);
+
+  /* Borders — softened nord3 so cards do not read as text */
+  --border: #6c7586;
+  --border-soft: rgba(108, 117, 134, 0.45);
+
+  /* Text — Polar Night over Snow Storm */
+  --text: #2e3440;          /* nord0: headings, values, labels, state text */
+  --text-2: #3b4252;        /* nord1: body copy */
+  --text-muted: #434c5e;    /* nord2: captions, metadata */
+
+  /* Action — Frost darkened for AA on Snow Storm */
+  --accent: #3f628f;        /* link, focus, active, ghost, info */
+  --accent-2: #325377;      /* primary hover */
+  --accent-deep: #5e81ac;   /* nord10: ghost border / active edge */
+  --accent-wash: rgba(63, 98, 143, 0.10);
+
+  /* States — Aurora darkened; danger stays edge/icon only */
+  --limit: #76581a;
+  --limit-wash: rgba(118, 88, 26, 0.10);
+  --ok: #3d6b4a;
+  --danger: #bf616a;
+
+  /* Elevation — modal is the only window; cards/toasts stay flat */
+  --shadow: 0 28px 70px rgba(46, 52, 64, 0.18);
 }

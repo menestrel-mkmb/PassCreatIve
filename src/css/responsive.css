@@ -55,6 +55,16 @@
     gap: 10px;
   }
 
+  .app-header__tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .app-header__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .app-header__vault {
     max-width: 150px;
   }
@@ -66,5 +76,20 @@
 
   .vault-card__actions {
     justify-content: flex-end;
+  }
+}
+
+/* Motion is optional: final state is always the default */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+
+  .toast,
+  .toast--exiting,
+  .modal,
+  .loading-overlay__spinner,
+  .destroy-input--error {
+    animation: none;
   }
 }

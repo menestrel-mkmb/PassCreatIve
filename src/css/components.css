@@ -6,12 +6,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 48px;
   padding: 10px 20px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 700;
   border: 1px solid transparent;
-  transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+  transition: background var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
   white-space: nowrap;
 }
 
@@ -21,38 +22,50 @@
 }
 
 .btn--primary {
-  background: var(--color-accent);
-  color: var(--color-bg-primary);
-  border-color: var(--color-accent);
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: var(--accent-2);
 }
 
 .btn--outline {
   background: transparent;
-  color: var(--color-accent);
-  border-color: var(--color-border);
+  color: var(--accent);
+  border-color: var(--accent-deep);
 }
 
 .btn--outline:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  background: rgba(136, 192, 208, 0.12);
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--text); /* accent on accent-wash over --surface is 4.16:1 */
 }
 
 .btn--danger {
   background: transparent;
-  color: var(--color-error);
-  border-color: var(--color-error);
+  color: var(--text);
+  border-color: var(--danger);
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: var(--color-error-bg);
+  background: var(--surface-2);
+}
+
+.btn--limit {
+  background: transparent;
+  color: var(--limit);
+  border-color: var(--limit);
+}
+
+.btn--limit:hover:not(:disabled) {
+  background: var(--limit-wash);
 }
 
 .btn--sm {
-  padding: 5px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   font-size: 0.8rem;
 }
 
@@ -63,19 +76,19 @@
 /* ---- Inputs ---- */
 .input {
   width: 100%;
+  min-height: 44px;
   padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 0.95rem;
-  transition: border-color var(--transition-fast);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem;
+  transition: border-color var(--transition);
 }
 
-.input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px rgba(136, 192, 208, 0.15);
+.input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 .input--mono {
@@ -89,25 +102,21 @@
 }
 
 .input-group__hint {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  color: var(--text-muted);
   align-self: center;
 }
 
 /* ---- Select (mode selector) ---- */
 .select {
+  min-height: 44px;
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
-  font-size: 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
   cursor: pointer;
-}
-
-.select:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
 }
 
 /* ---- Progress Bar (Step indicator) ---- */
@@ -120,17 +129,16 @@
   flex: 1;
   height: 8px;
   border-radius: 4px;
-  background: var(--color-border);
-  transition: background var(--transition-normal);
+  background: var(--border);
+  transition: background var(--transition);
 }
 
 .step-progress__dot--done {
-  background: var(--color-success);
+  background: var(--ok);
 }
 
 .step-progress__dot--current {
-  background: var(--color-accent);
-  box-shadow: 0 0 8px rgba(136, 192, 208, 0.5);
+  background: var(--accent);
 }
 
 .step-progress__label {
@@ -138,23 +146,23 @@
   justify-content: space-between;
   margin-top: 8px;
   font-size: 0.8rem;
-  color: var(--color-text-secondary);
+  color: var(--text-2);
 }
 
 /* ---- Phase display cards ---- */
 .phase-card {
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   padding: 12px 16px;
   margin-bottom: 8px;
 }
 
 .phase-card__index {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 
@@ -162,18 +170,30 @@
   font-family: var(--font-mono);
   font-size: 0.9rem;
   word-break: break-all;
-  color: var(--color-text-primary);
+  color: var(--text);
 }
 
 .phase-card--locked {
-  opacity: 0.4;
-  filter: blur(3px);
+  border-style: dashed;
+  border-color: var(--border-soft);
   user-select: none;
 }
 
+.phase-card--locked .phase-card__content {
+  color: var(--text-muted);
+}
+
+.locked-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+}
+
 .phase-card--final {
-  border-color: var(--color-accent);
-  background: rgba(136, 192, 208, 0.08);
+  border-color: var(--accent);
+  background: var(--accent-wash);
 }
 
 /* ---- History table ---- */
@@ -193,18 +213,16 @@
 .table td {
   padding: 8px 10px;
   text-align: left;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .table th {
-  color: var(--color-text-muted);
-  font-weight: 500;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
   position: sticky;
   top: 0;
-  background: var(--color-bg-card);
+  background: var(--surface);
 }
 
 .table tr:last-child td {
@@ -213,7 +231,7 @@
 
 .table__empty {
   text-align: center;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   padding: 24px !important;
 }
 
@@ -237,7 +255,7 @@
 
 .phase-input-row__number {
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--accent);
   min-width: 52px;
   padding-top: 10px;
   font-size: 0.85rem;
@@ -245,11 +263,9 @@
 
 .phase-input-row__number small {
   display: block;
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 400;
-  color: var(--color-text-muted);
-  text-transform: none;
-  letter-spacing: 0;
+  color: var(--text-muted);
   line-height: 1.2;
 }
 
@@ -277,26 +293,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-card);
-  color: var(--color-accent);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
 }
 
 .count-stepper__btn:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  background: rgba(136, 192, 208, 0.12);
-  color: var(--color-accent-hover);
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--text);
 }
 
 .count-stepper__btn:active:not(:disabled) {
-  background: rgba(136, 192, 208, 0.2);
+  background: var(--accent-wash);
 }
 
 .count-stepper__btn:disabled {
@@ -306,16 +323,22 @@
 
 /* ---- Form validation error (marks the rejected phase input) ---- */
 .phase-input-row--error .input {
-  border-color: var(--color-error);
-  box-shadow: 0 0 0 3px var(--color-error-bg);
+  border-color: var(--danger);
 }
 
 .phase-input-row__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex-basis: 100%;
-  color: var(--color-error);
+  color: var(--text);
   font-size: 0.78rem;
   margin-top: 4px;
   word-break: break-word;
+}
+
+.phase-input-row__error .icon {
+  color: var(--danger);
 }
 
 /* ---- Collapsible phases (unlocked view) ---- */
@@ -324,49 +347,58 @@
 }
 
 .phases-collapse summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
   cursor: pointer;
   user-select: none;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  color: var(--color-text-secondary);
-  padding: 8px 4px;
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast);
+  color: var(--text-2);
+  padding: 10px 4px;
+  border-radius: var(--radius-control);
+  transition: color var(--transition);
 }
 
 .phases-collapse summary:hover {
-  color: var(--color-accent);
+  color: var(--accent);
 }
 
 .phases-collapse[open] summary {
-  color: var(--color-accent);
+  color: var(--accent);
   margin-bottom: 4px;
 }
 
 /* ---- Feedback badge ---- */
 .feedback-badge {
+  --tone: var(--accent);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 6px 14px;
-  border-radius: 20px;
+  border: 1px solid var(--tone);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text);
   font-size: 0.85rem;
   font-weight: 500;
 }
 
 .feedback-badge--success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
+  --tone: var(--ok);
 }
 
 .feedback-badge--fail {
-  background: var(--color-error-bg);
-  color: var(--color-error);
+  --tone: var(--danger);
 }
 
 .feedback-badge--warn {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  --tone: var(--limit);
+}
+
+.feedback-badge .icon {
+  color: var(--tone);
 }
 
 /* ---- Destroy confirmation (danger zone) ---- */
@@ -374,6 +406,6 @@
   font-family: var(--font-mono);
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--text);
   word-break: break-all;
 }

@@ -26,7 +26,8 @@ A UI é modularizada para separar a renderização da interação:
 
 ### 3. Orquestração e Build (`/scripts`, `src/js/main.js`)
 *   **`src/js/main.js`**: **Ponto de Entrada.** Inicializa a aplicação na tela "Meus Cofres", valida a integridade de todos os cofres e reage a mudanças feitas por outra aba (volta para a lista e descarta a sessão ativa).
-*   **`/scripts/build.js`**: **Script de Compilação.** Como o projeto visa ser um arquivo único para facilitar o uso offline, este script lê a ordem dos imports em `src/css/styles.css` e das tags `<script>` de `src/index.html` e agrupa HTML, CSS e JS em um único arquivo distribuível na pasta `/dist`.
+*   **`/scripts/build.js`**: **Script de Compilação.** Como o projeto visa ser um arquivo único para facilitar o uso offline, este script lê a ordem dos imports em `src/css/styles.css` e das tags `<script>` de `src/index.html` e agrupa HTML, CSS e JS em `dist/index.html` e `dist/demo.html`.
+*   **`/src/demo` e `/scripts/demo-template.js`**: **Demo e Fixtures.** `fixtures.js` define os cofres fictícios (pt-BR/en-US), `demo-template.js` os criptografa/valida no build com o crypto real do app, e `seed.js` popula o `localStorage` sob o prefixo `demo_app:` somente quando não há dados da demo. `src/js/namespace.js` centraliza o prefixo das chaves (`app:` em produção, `demo_app:` na demo).
 
 ---
 

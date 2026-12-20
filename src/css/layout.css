@@ -20,8 +20,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--border-soft);
   margin-bottom: 4px;
 }
 
@@ -34,8 +35,8 @@ body {
 
 .app-header__title {
   font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
+  font-weight: 750;
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -44,13 +45,23 @@ body {
 
 .app-header__vault {
   font-size: 0.8rem;
-  color: var(--color-text-secondary);
-  border-left: 1px solid var(--color-border);
+  color: var(--text-2);
+  border-left: 1px solid var(--border);
   padding-left: 10px;
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.app-header__tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .app-header__actions {
@@ -60,18 +71,91 @@ body {
   flex-shrink: 0;
 }
 
+/* Theme switch: three native radios (light / dark / system) */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+}
+
+.theme-switch__option {
+  display: flex;
+  cursor: pointer;
+}
+
+.theme-switch__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  position: relative;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.theme-switch__label:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.theme-switch__input:focus-visible + .theme-switch__label {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  z-index: 1;
+}
+
+.theme-switch__input:checked + .theme-switch__label {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Language switch reuses the segmented control; flags are inline SVG. */
+.language-switch__flag {
+  width: 22px;
+  height: 15px;
+  stroke: none;
+}
+
+.flag-br-green { fill: var(--flag-br-green); }
+.flag-br-yellow { fill: var(--flag-br-yellow); }
+.flag-br-blue { fill: var(--flag-br-blue); }
+.flag-us-red { fill: var(--flag-us-red); }
+.flag-us-blue { fill: var(--flag-us-blue); }
+.flag-us-white { fill: var(--flag-us-white); }
+
 .app-header__badge {
-  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
   font-weight: 500;
-  padding: 2px 10px;
-  border-radius: 12px;
-  background: var(--color-success-bg);
-  color: var(--color-success);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--ok);
+}
+
+.app-header__badge .icon {
+  color: var(--ok);
 }
 
 .app-header__badge--locked {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  border-color: var(--border);
+  color: var(--text-2);
+}
+
+.app-header__badge--locked .icon {
+  color: var(--text-muted);
 }
 
 /* Section visibility */
@@ -83,6 +167,28 @@ body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 10000;
+  padding: 12px 16px;
+  background: var(--bg);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.skip-link:focus {
+  top: 1rem;
 }
 
 /* Vault list */
@@ -101,7 +207,7 @@ body {
 
 .vault-list__subtitle {
   font-size: 0.82rem;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -124,9 +230,9 @@ body {
   align-items: center;
   gap: 14px;
   padding: 40px 20px;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-panel);
+  color: var(--text-muted);
   text-align: center;
   font-size: 0.9rem;
 }
@@ -137,13 +243,13 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 16px 20px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
 }
 
 .vault-card--corrupt {
-  border-color: var(--color-error);
+  border-color: var(--danger);
 }
 
 .vault-card__info {
@@ -152,7 +258,7 @@ body {
 
 .vault-card__name {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -160,19 +266,26 @@ body {
 
 .vault-card__meta {
   font-size: 0.78rem;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
 .vault-card__badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 6px;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 12px;
-  background: var(--color-error-bg);
-  color: var(--color-error);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--danger);
+}
+
+.vault-card__badge .icon {
+  color: var(--danger);
 }
 
 .vault-card__actions {
@@ -183,22 +296,72 @@ body {
 
 /* Card style */
 .card {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
   padding: 20px;
 }
 
 .card__header {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 14px;
 }
 
 .card__title {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+/* Meta text used by dashboard counters and hints */
+.text-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.attempt-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.surrender-area {
+  display: flex;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attempt-row {
+  display: flex;
+  gap: 8px;
+}
+
+.step-next {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  margin: 4px 0;
+}
+
+/* Text tones for state messages (used with .step-next / .text-meta) */
+.text-ok {
+  color: var(--ok);
+}
+
+.text-accent {
+  color: var(--accent);
 }
 
 /* Panels stacked vertically, one below the other */

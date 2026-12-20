@@ -35,9 +35,9 @@ function markPhaseRowError(inputEl, message) {
   row.classList.add('phase-input-row--error');
   const errEl = document.createElement('div');
   errEl.className = 'phase-input-row__error';
-  errEl.textContent = message;
+  errEl.innerHTML = `${iconSvg('alert')}<span>${escapeHtml(message)}</span>`;
   row.appendChild(errEl);
-  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.scrollIntoView({ block: 'center' });
   if (inputEl.focus) inputEl.focus();
 }
 
@@ -64,8 +64,9 @@ async function handleSetupSubmit(e) {
   // Validate last phase matches confirmation
   const lastPhase = phases[phases.length - 1];
   if (lastPhase !== confirmValue) {
-    markPhaseRowError(confirmEl, 'A senha final e a confirmação não conferem.');
-    showToast('A senha final e a confirmação não conferem.', 'error');
+    const message = t('toasts.setupMismatch');
+    markPhaseRowError(confirmEl, message);
+    showToast(message, 'error');
     return;
   }
 
@@ -80,17 +81,18 @@ async function handleSetupSubmit(e) {
     sessionVault = null;
     resetAttemptSession();
     hideLoading();
-    showToast('Cofre criado com sucesso!', 'success');
+    showToast(t('toasts.vaultCreated'), 'success');
     renderApp();
   } catch (err) {
     hideLoading();
+    const message = translateError(err);
     if (err.phaseIndex !== undefined) {
       const el = document.getElementById(`setup-phase-${err.phaseIndex}`);
-      if (el) markPhaseRowError(el, err.message);
+      if (el) markPhaseRowError(el, message);
     } else if (err.field === 'name' && nameEl) {
-      markPhaseRowError(nameEl, err.message);
+      markPhaseRowError(nameEl, message);
     }
-    showToast(err.message, 'error');
+    showToast(message, 'error');
   }
 }
 
@@ -120,7 +122,7 @@ function openSetup() {
 async function openVault(id) {
   if (!vaultExists(id)) {
     vaultStatus.delete(id);
-    showToast('Este cofre não existe mais.', 'error');
+    showToast(t('toasts.vaultNotFound'), 'error');
     renderApp();
     return;
   }
@@ -130,7 +132,7 @@ async function openVault(id) {
     const intact = await verifyVaultIntegrity(id);
     vaultStatus.set(id, intact);
     if (!intact) {
-      showToast('Este cofre não passou na verificação de integridade.', 'error');
+      showToast(t('toasts.integrityFailed'), 'error');
       renderApp();
       return;
     }
@@ -144,7 +146,7 @@ async function openVault(id) {
         await saveMeta(meta, id);
       } catch (err) {
         vaultStatus.set(id, false);
-        showToast('Não foi possível abrir o cofre: ' + err.message, 'error');
+        showToast(t('toasts.openFailed', { reason: translateError(err) }), 'error');
         renderApp();
         return;
       }
@@ -173,7 +175,7 @@ async function lockActiveVault() {
     try {
       await saveMeta(meta, activeVaultId);
     } catch (err) {
-      showToast('Não foi possível bloquear a sessão: ' + err.message, 'error');
+      showToast(t('toasts.lockFailed', { reason: translateError(err) }), 'error');
       return false;
     }
   }
@@ -206,13 +208,13 @@ async function handleAttempt() {
   if (btn.disabled) return;
 
   if (!input) {
-    showToast('Digite algo antes de enviar.', 'warning');
+    showToast(t('toasts.emptyInput'), 'warning');
     return;
   }
 
   const originalText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Verificando…';
+  btn.textContent = t('attempt.verifying');
 
   try {
     const result = await attemptCombined(input);
@@ -224,16 +226,19 @@ async function handleAttempt() {
       // reusing it avoids a second PBKDF2 derivation and keeps exportToken.
       sessionVault = result.vault;
 
+      const message = result.advanced
+        ? t('attempt.unlockedAdvanced', { step: result.currentStep })
+        : t('attempt.unlockedKept');
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
-          ✓ Desbloqueado! ${result.advanced ? 'Avançou para Step ' + result.currentStep + '!' : 'Step mantido.'}
+          ${iconSvg('check')} ${escapeHtml(message)}
         </span>
       `;
-      showToast('Cofre desbloqueado com sucesso!', 'success');
+      showToast(t('toasts.unlocked'), 'success');
     } else if (result.surrendered) {
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--warn">
-          ⚠️ Tentativas esgotadas! Fases intermediárias reveladas. Step regredido para ${result.currentStep}.
+          ${iconSvg('alert')} ${escapeHtml(t('attempt.surrenderPool', { step: result.currentStep }))}
         </span>
       `;
       if (result.shouldRecommendDelete) {
@@ -244,26 +249,39 @@ async function handleAttempt() {
         }
       }
     } else if (result.training) {
+      const message = t('attempt.training', {
+        phase: result.matchedPhase + 1,
+        percent: formatPercent(result.ratio),
+      });
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--success">
-          ✓ Fase ${result.matchedPhase + 1} liberada — ${formatPercent(result.ratio)} similaridade
+          ${iconSvg('check')} ${escapeHtml(message)}
         </span>
       `;
     } else if (result.close) {
+      const message = t('attempt.close', {
+        phase: result.matchedPhase + 1,
+        percent: formatPercent(result.ratio),
+        threshold: Math.round(SIMILARITY_RELEASE_THRESHOLD * 100),
+      });
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--warn">
-          ✗ Fase ${result.matchedPhase + 1} se aproxima (${formatPercent(result.ratio)}) — precisa de ≥${Math.round(SIMILARITY_RELEASE_THRESHOLD * 100)}% para liberar
+          ${iconSvg('x')} ${escapeHtml(message)}
         </span>
       `;
     } else {
+      const message = t('attempt.noMatch', {
+        percent: formatPercent(result.bestRatio),
+        threshold: Math.round(SIMILARITY_THRESHOLD * 100),
+      });
       feedbackEl.innerHTML = `
         <span class="feedback-badge feedback-badge--fail">
-          ✗ Não reconhecido — ${formatPercent(result.bestRatio)} similaridade (mín ${Math.round(SIMILARITY_THRESHOLD * 100)}%)
+          ${iconSvg('x')} ${escapeHtml(message)}
         </span>
       `;
 
       if (result.stepDegraded) {
-        showToast(`Penalidade aplicada: Step reduzido para ${result.currentStep}.`, 'warning');
+        showToast(t('toasts.penaltyApplied', { step: result.currentStep }), 'warning');
       }
       if (result.shouldRecommendDelete) {
         const shouldDelete = await showDeleteRecommendModal();
@@ -276,7 +294,7 @@ async function handleAttempt() {
 
     renderApp();
   } catch (err) {
-    showToast(err.message, 'error');
+    showToast(translateError(err), 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = originalText;
@@ -289,7 +307,7 @@ async function handleAttempt() {
 
 async function handleExport() {
   if (!sessionUnlocked) {
-    showToast('Desbloqueie o cofre primeiro para exportar.', 'warning');
+    showToast(t('toasts.exportFirst'), 'warning');
     return;
   }
 
@@ -300,15 +318,15 @@ async function handleExport() {
 
     const a = document.createElement('a');
     a.href = url;
-    a.download = `cofre-senhas-backup-${dataKey}.json`;
+    a.download = t('export.filename', { key: dataKey });
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    showToast('Backup exportado com sucesso!', 'success');
+    showToast(t('toasts.exportSuccess'), 'success');
   } catch (err) {
-    showToast('Erro ao exportar: ' + err.message, 'error');
+    showToast(t('toasts.exportFailed', { reason: translateError(err) }), 'error');
   }
 }
 
@@ -322,13 +340,17 @@ async function performImport(file) {
     const text = await file.text();
     const data = JSON.parse(text);
     const keys = Object.keys(data);
-    if (keys.length !== 1) throw new Error('Formato de backup inválido.');
+    if (keys.length !== 1) {
+      throw Object.assign(new Error('Formato de backup inválido.'), {
+        code: 'backupInvalidFormat',
+      });
+    }
     const dataKey = keys[0];
     const value = String(data[dataKey]);
 
     const password = await showPasswordPrompt(
-      'Importar Cofre',
-      'Digite a senha final deste cofre para liberar o backup.'
+      t('modals.importTitle'),
+      t('modals.importBody')
     );
     if (!password) return; // cancelled
 
@@ -348,10 +370,10 @@ async function performImport(file) {
     sessionVault = null;
     resetAttemptSession();
 
-    showToast(`Cofre "${result.meta.name}" importado com sucesso!`, 'success');
+    showToast(t('toasts.importSuccess', { name: result.meta.name }), 'success');
     renderApp();
   } catch (err) {
-    showToast(err.message, 'error');
+    showToast(translateError(err), 'error');
   }
 }
 
@@ -370,8 +392,8 @@ async function handleDeleteVault(id = activeVaultId) {
   } else {
     // Corrupt/orphaned vault: there is no readable Fase 0 to retype.
     confirmed = await showConfirm(
-      'Excluir cofre corrompido?',
-      'Os dados deste cofre estão ilegíveis. Excluir remove definitivamente as chaves dele. Continuar?'
+      t('modals.deleteCorruptTitle'),
+      t('modals.deleteCorruptBody')
     );
   }
   if (!confirmed) return;
@@ -379,7 +401,7 @@ async function handleDeleteVault(id = activeVaultId) {
   try {
     clearVault(id);
   } catch (err) {
-    showToast('Não foi possível excluir o cofre: ' + err.message, 'error');
+    showToast(t('toasts.deleteFailed', { reason: translateError(err) }), 'error');
     return;
   }
 
@@ -393,7 +415,7 @@ async function handleDeleteVault(id = activeVaultId) {
     resetAttemptSession();
   }
 
-  showToast('Cofre excluído com sucesso.', 'info');
+  showToast(t('toasts.deleted'), 'info');
   renderApp();
 }
 
@@ -411,8 +433,8 @@ async function handleSurrender() {
   if (remaining <= 0) return;
 
   const confirmed = await showConfirm(
-    'Revelar fases intermediárias?',
-    `Você ainda tem ${remaining} tentativas restantes. Ao desistir, as fases intermediárias serão reveladas, a senha final permanecerá criptografada e o Step será regredido como penalidade. Você não poderá mais tentar nesta sessão (recarregue a página para uma nova sessão).`
+    t('modals.surrenderTitle'),
+    t('modals.surrenderBody', { count: remaining, remaining })
   );
 
   if (!confirmed) return;
@@ -424,7 +446,7 @@ async function handleSurrender() {
     const feedbackEl = document.getElementById('attempt-feedback');
     feedbackEl.innerHTML = `
       <span class="feedback-badge feedback-badge--warn">
-        ⚠️ Fases intermediárias reveladas! Step regredido para ${result.currentStep}.
+        ${iconSvg('alert')} ${escapeHtml(t('attempt.surrenderRevealed', { step: result.currentStep }))}
       </span>
     `;
 
@@ -436,10 +458,10 @@ async function handleSurrender() {
       }
     }
 
-    showToast('Fases intermediárias reveladas.', 'warning');
+    showToast(t('toasts.phasesRevealed'), 'warning');
     renderApp();
   } catch (err) {
-    showToast(err.message, 'error');
+    showToast(translateError(err), 'error');
   }
 }
 
@@ -449,7 +471,7 @@ async function handleRelock() {
   // Re-lock obfuscates the phases again: only Fase 0 stays visible.
   if (!(await lockActiveVault())) return;
 
-  showToast('Sessão bloqueada. Fases bloqueadas novamente.', 'info');
+  showToast(t('toasts.sessionLocked'), 'info');
   renderApp();
 }
 
@@ -477,6 +499,9 @@ function attachEventHandlers() {
   }));
 
   // Import on the vault list (always adds, never overwrites)
+  document.getElementById('btn-import-list').addEventListener('click', () => {
+    document.getElementById('import-file-input-list').click();
+  });
   document.getElementById('import-file-input-list').addEventListener('change', serializeAction(async (e) => {
     const file = e.target.files[0];
     if (file) await performImport(file);

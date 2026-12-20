@@ -22,13 +22,20 @@ const SIMILARITY_RELEASE_THRESHOLD = 0.80;
 // forever. 500 entries keep 20 vaults comfortably inside localStorage quota.
 const MAX_VAULT_LOG = 500;
 
+function unlockError(code, message, params) {
+  const err = new Error(message);
+  err.code = code;
+  if (params) err.params = params;
+  return err;
+}
+
 async function attemptCombined(input) {
   const meta = loadMeta();
-  if (!meta) throw new Error('Nenhum cofre encontrado.');
+  if (!meta) throw unlockError('vaultNotFound', 'Nenhum cofre encontrado.');
 
   const salt = loadSalt();
   const vaultRaw = loadVaultRaw();
-  if (!salt || !vaultRaw) throw new Error('Dados do cofre ausentes.');
+  if (!salt || !vaultRaw) throw unlockError('vaultDataMissing', 'Dados do cofre ausentes.');
 
   // Every attempt (training or password) consumes one slot.
   sessionAttemptCount++;
@@ -329,9 +336,11 @@ function parseBackupBundle(value) {
 
 // Rejects decryptable but malformed backups before they overwrite a working vault.
 function validateImportedData(meta, vault, fases) {
-  if (!meta || typeof meta !== 'object') throw new Error('Backup sem metadados válidos.');
+  if (!meta || typeof meta !== 'object') {
+    throw unlockError('backupMetadataInvalid', 'Backup sem metadados válidos.');
+  }
   if (typeof meta.phase0 !== 'string' || !meta.phase0.trim()) {
-    throw new Error('Backup com Fase 0 inválida.');
+    throw unlockError('backupPhase0Invalid', 'Backup com Fase 0 inválida.');
   }
   if (meta.name !== undefined) {
     if (
@@ -339,30 +348,32 @@ function validateImportedData(meta, vault, fases) {
       !meta.name.trim() ||
       meta.name.trim().length > MAX_VAULT_NAME_LENGTH
     ) {
-      throw new Error('Backup com nome de cofre inválido.');
+      throw unlockError('backupNameInvalid', 'Backup com nome de cofre inválido.');
     }
   }
   if (!Number.isInteger(meta.totalPhases) || meta.totalPhases < 4 || meta.totalPhases > 11) {
-    throw new Error('Backup com número de fases inválido.');
+    throw unlockError('backupPhaseCountInvalid', 'Backup com número de fases inválido.');
   }
   if (!Number.isInteger(meta.currentStep) || meta.currentStep < MIN_STEP || meta.currentStep > MAX_STEP) {
-    throw new Error('Backup com Step inválido.');
+    throw unlockError('backupStepInvalid', 'Backup com Step inválido.');
   }
   if (typeof meta.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(meta.createdAt)) {
-    throw new Error('Backup com data de criação inválida.');
+    throw unlockError('backupDateInvalid', 'Backup com data de criação inválida.');
   }
   if (!Array.isArray(fases) || fases.length !== meta.totalPhases - 2) {
-    throw new Error('Backup com fases intermediárias inconsistentes.');
+    throw unlockError('backupPhasesInconsistent', 'Backup com fases intermediárias inconsistentes.');
   }
   if (!fases.every((fase) => typeof fase === 'string' && fase.trim())) {
-    throw new Error('Backup com fase intermediária vazia.');
+    throw unlockError('backupPhaseEmpty', 'Backup com fase intermediária vazia.');
   }
-  if (!vault || typeof vault !== 'object') throw new Error('Backup sem cofre válido.');
+  if (!vault || typeof vault !== 'object') {
+    throw unlockError('backupVaultInvalid', 'Backup sem cofre válido.');
+  }
   if (!Array.isArray(vault.stepLog) || !Array.isArray(vault.successfulUnlockTimestamps)) {
-    throw new Error('Backup com histórico inválido.');
+    throw unlockError('backupHistoryInvalid', 'Backup com histórico inválido.');
   }
   if (typeof vault.exportToken !== 'string' || !vault.exportToken) {
-    throw new Error('Backup sem token de exportação.');
+    throw unlockError('backupTokenMissing', 'Backup sem token de exportação.');
   }
 }
 
@@ -371,7 +382,7 @@ function validateImportedData(meta, vault, fases) {
 async function exportBackup() {
   const meta = loadMeta();
   if (!meta || !activeVaultId || !sessionUnlocked || !sessionPassword || !sessionVault) {
-    throw new Error('Desbloqueie o cofre para exportar.');
+    throw unlockError('unlockToExport', 'Desbloqueie o cofre para exportar.');
   }
 
   const iterations =
@@ -423,7 +434,7 @@ async function importBackup(value, dataKey, password) {
   try {
     segments = parseBackupBundle(value);
   } catch {
-    throw new Error('Formato de backup inválido ou incompatível.');
+    throw unlockError('backupInvalidFormat', 'Formato de backup inválido ou incompatível.');
   }
   const { vaultCt, metaCt, fasesCt, salt, hmac, iterations } = segments;
 
@@ -435,7 +446,7 @@ async function importBackup(value, dataKey, password) {
     vault = await decryptVaultAsync(vaultCt, password, salt, iterations);
     fases = await decryptVaultAsync(fasesCt, password, metaSaltB64, iterations);
   } catch {
-    throw new Error('Senha incorreta ou arquivo corrompido.');
+    throw unlockError('backupWrongPassword', 'Senha incorreta ou arquivo corrompido.');
   }
 
   validateImportedData(meta, vault, fases);
@@ -445,7 +456,7 @@ async function importBackup(value, dataKey, password) {
   const content = value.slice(0, value.length - 64);
   const expected = await hmacSha256Hex(vault.exportToken, content);
   if (expected !== hmac) {
-    throw new Error('Arquivo adulterado: a verificação de integridade falhou.');
+    throw unlockError('backupTampered', 'Arquivo adulterado: a verificação de integridade falhou.');
   }
 
   // Persist in the local format (meta plaintext, phases XOR-obfuscated,
@@ -456,7 +467,7 @@ async function importBackup(value, dataKey, password) {
   const id = resolveImportId(dataKey);
   meta.version = 2;
   meta.kdfIterations = iterations;
-  meta.name = meta.name ? meta.name.trim() : 'Cofre importado';
+  meta.name = meta.name ? meta.name.trim() : t('common.importedVaultName');
   if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
   meta.maxUnlockedPhase = 0;
   await persistVault(meta, {
