@@ -72,9 +72,9 @@ As senhas e fases abaixo são públicas e existem apenas para a demo.
 
 ## Imagens do README
 
-As imagens em `docs/pt-BR/` e `docs/en-US/` foram capturadas manualmente da demo via Chromium/Playwright (sessão automatizada por CLI, sem dependência adicionada ao projeto):
+As imagens em `docs/pt-BR/` e `docs/en-US/` foram capturadas manualmente da demo via Chromium/Playwright (sessão automatizada por CLI, sem dependência adicionada ao projeto) e refletem o layout atual: header com marca + seletores de idioma/tema e barra do cofre (`← Cofres`/`← Vaults`, nome do cofre centralizado, estado bloqueado/desbloqueado) abaixo dele.
 
-- `Creation.png` — tela de criação preenchida com o cofre fictício `Viagem`/`Trip`.
+- `Creation.png` — tela de criação preenchida com o cofre fictício `Viagem`/`Trip`; a barra acima do card mostra o botão de voltar.
 - `Blocked.png` — `Viagem`/`Trip` bloqueado com as Fases 1 e 2 liberadas.
 - `Blocked2.png` — `Café`/`Coffee` bloqueado com todas as intermediárias liberadas (teto de 3 tentativas).
 - `Unblocked.png` — `Foguete`/`Rocket` desbloqueado com a senha final, mostrando progresso e histórico.

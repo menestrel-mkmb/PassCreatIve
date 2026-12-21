@@ -6,7 +6,7 @@ Tornar toda a interface do PassCreatIve traduzível por arquivos JSON
 declarativos, com resolução de idioma pelo navegador/URL/preferência salva e
 troca ao vivo pelo cabeçalho. A entrega cobre pt-BR (idioma-fonte) e en-US
 (100% traduzido), formatação de datas/números via `Intl`, plurais e gênero,
-e preserva o app offline em arquivo único (`dist/index.html`), sem novas
+e preserva o app offline em arquivo único (`dist/vault/index.html`), sem novas
 dependências.
 
 ## Decisões fechadas
@@ -38,7 +38,7 @@ dependências.
    Datas com `Intl.DateTimeFormat(locale)`, percentuais/números com
    `Intl.NumberFormat(locale)`.
 6. **Carregamento:** `scripts/build.js` lê `config.json` e os dicionários e
-   embute `I18N_CONFIG`/`I18N_MESSAGES` no `dist/index.html` antes dos scripts
+   embute `I18N_CONFIG`/`I18N_MESSAGES` no `dist/vault/index.html` antes dos scripts
    do app. Em desenvolvimento a partir de `src/`, `i18n.js` carrega via
    `fetch('i18n/...')` (requer HTTP local). O harness de teste injeta os JSONs
    lidos do disco e carrega `i18n.js` automaticamente.
@@ -91,7 +91,7 @@ dependências.
 ## Critérios de aceitação
 
 - `npm test` e `npm run build` passam.
-- `dist/index.html` funciona offline em `file://`, com todo texto traduzido
+- `dist/vault/index.html` funciona offline em `file://`, com todo texto traduzido
   para o locale resolvido e sem requisições externas.
 - `?lang=en-US` e `?lang=EN-us` resolvem en-US; `?lang=fr-FR` cai no
   `defaultLocale`; escolha manual persiste em `app:locale` e a URL tem
@@ -105,7 +105,7 @@ dependências.
 
 ## Riscos e rollback
 
-- Como os dicionários são embutidos no build, o `dist/index.html` cresce com
+- Como os dicionários são embutidos no build, o `dist/vault/index.html` cresce com
   o tamanho dos JSONs (pequeno para dois idiomas).
 - Em `src/` via `file://` o `fetch` dos JSONs falha por design; usar build ou
   servidor HTTP local para desenvolvimento.

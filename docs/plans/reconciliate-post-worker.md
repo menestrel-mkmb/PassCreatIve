@@ -9,6 +9,11 @@ Escopo: mapear o que já está reconciliado e o que ainda pode divergir entre
 código, build, landing, demo, screenshots e documentação. Este documento não
 altera código nem imagens.
 
+> **Status (20/12/2026):** plano executado — 10 prints recapturados em
+> `docs/pt-BR/` e `docs/en-US/`, documentação e referências históricas
+> atualizadas, `dashboard.activeVaultTitle` removido dos catálogos i18n e
+> `npm run build` regenerado.
+
 ## Contrato visual atual (fonte da verdade)
 
 - **Header** (`src/index.html` → `.app-header`):
@@ -83,30 +88,30 @@ Depois de recapturar, `npm run build` propaga `Blocked*` e `Unblocked` para
 
 ### Planos históricos (`docs/plans/`)
 
-Não são contrato de código; atualizar só se virarem referência ativa.
+Não são contrato de código; referências desatualizadas foram reconciliadas
+na execução deste plano.
 
-- `i18n-app.md`: ainda cita o app como `dist/index.html` (hoje é `dist/vault/index.html`).
-- `nord-design-system.md`: descreve `.app-header__actions` e badge no header;
-  hoje os controles vivem em `.vault-bar`. Obs.: a classe CSS
-  `.app-header__badge` continua sendo reutilizada dentro da barra (cosmético,
-  sem impacto funcional).
-- `multi-pass-wrapper.md`: menciona `“← Cofres”` e impacto no “header”; o
-  comportamento não mudou, apenas a posição visual.
+- `i18n-app.md`: cita o app como `dist/vault/index.html` (saída atual).
+- `nord-design-system.md`: recebeu nota pós-worker apontando que o nome do
+  cofre, `← Cofres`, badge de estado e `Bloquear` vivem em `.vault-bar`. Obs.:
+  a classe CSS `.app-header__badge` continua sendo reutilizada dentro da barra
+  (cosmético, sem impacto funcional).
+- `multi-pass-wrapper.md`: texto de `← Cofres` e arquivos afetados atualizado
+  para a barra do cofre; comportamento inalterado.
 - `landing-page.md` e `worker-for-landing.md`: caminhos e deploy já coerentes
   com o worker; sem pendência encontrada.
 
 ## Itens residuais de baixo impacto
 
-- `dashboard.activeVaultTitle` (“Cofre ativo”/“Active vault”) permanece nos
-  catálogos `src/i18n/*.json`, mas não é mais usado no DOM estático — o título
-  visível agora é o nome do cofre. Pode ser removido em limpeza futura.
+- `dashboard.activeVaultTitle` (“Cofre ativo”/“Active vault”) foi removido de
+  `src/i18n/pt-BR.json` e `src/i18n/en-US.json` na execução deste plano.
 - `tests/design-system.test.js` ainda referencia `.app-header__badge`; válido
   enquanto a classe for mantida no markup da barra.
 
 ## Checklist de reconciliação
 
-- [ ] Recapturar os 5 prints em `docs/pt-BR/` e os 5 em `docs/en-US/` a partir de `dist/vault/demo.html`.
-- [ ] Rodar `npm run build` para atualizar `dist/index.html` e `dist/assets/` (saída ignorada pelo git, mas usada no deploy).
-- [ ] Atualizar a seção 8 de `README.md` e `README.pt-BR.md` para header × barra do cofre.
-- [ ] Atualizar `docs/demo.md` (descrição dos prints) e `codebase_index.md` (saídas do build e landing).
-- [ ] Opcional: atualizar referências históricas em `docs/plans/i18n-app.md` e `docs/plans/nord-design-system.md`.
+- [x] Recapturar os 5 prints em `docs/pt-BR/` e os 5 em `docs/en-US/` a partir de `dist/vault/demo.html`.
+- [x] Rodar `npm run build` para atualizar `dist/index.html` e `dist/assets/` (saída ignorada pelo git, mas usada no deploy).
+- [x] Atualizar a seção 8 de `README.md` e `README.pt-BR.md` para header × barra do cofre.
+- [x] Atualizar `docs/demo.md` (descrição dos prints) e `codebase_index.md` (saídas do build e landing).
+- [x] Atualizar referências históricas em `docs/plans/i18n-app.md`, `docs/plans/nord-design-system.md` e `docs/plans/multi-pass-wrapper.md`.

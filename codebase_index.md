@@ -26,7 +26,8 @@ A UI é modularizada para separar a renderização da interação:
 
 ### 3. Orquestração e Build (`/scripts`, `src/js/main.js`)
 *   **`src/js/main.js`**: **Ponto de Entrada.** Inicializa a aplicação na tela "Meus Cofres", valida a integridade de todos os cofres e reage a mudanças feitas por outra aba (volta para a lista e descarta a sessão ativa).
-*   **`/scripts/build.js`**: **Script de Compilação.** Como o projeto visa ser um arquivo único para facilitar o uso offline, este script lê a ordem dos imports em `src/css/styles.css` e das tags `<script>` de `src/index.html` e agrupa HTML, CSS e JS em `dist/index.html` e `dist/demo.html`.
+*   **`/scripts/build.js`**: **Script de Compilação.** Limpa `dist/` e gera o app offline em `dist/vault/index.html`, a demo em `dist/vault/demo.html` e delega a landing a `scripts/build-landing.js`. As listas de CSS/JS do app vêm de `src/css/styles.css` e das tags `<script>` de `src/index.html`; o HTML, CSS, JS, catálogos i18n e o logo SVG ficam embutidos no arquivo único.
+*   **`/scripts/build-landing.js` e `/src/landing`**: **Landing Page.** Markup, CSS, JS e catálogos i18n declarativos (`pt-BR`/`en-US`) da landing. O build gera `dist/index.html`, valida o exemplo do tutorial com as regras do app e copia os prints de `docs/<locale>/` para `dist/assets/<locale>/`.
 *   **`/src/demo` e `/scripts/demo-template.js`**: **Demo e Fixtures.** `fixtures.js` define os cofres fictícios (pt-BR/en-US), `demo-template.js` os criptografa/valida no build com o crypto real do app, e `seed.js` popula o `localStorage` sob o prefixo `demo_app:` somente quando não há dados da demo. `src/js/namespace.js` centraliza o prefixo das chaves (`app:` em produção, `demo_app:` na demo).
 
 ---
