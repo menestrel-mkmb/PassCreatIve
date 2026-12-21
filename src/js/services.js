@@ -56,6 +56,48 @@ function phaseError(phaseIndex, code, message, params) {
 // similarity and step data only — never the typed input.
 const MAX_ATTEMPT_LOG = 50;
 
+function isValidDateString(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day, 12);
+  return (
+    date.getFullYear() === year
+    && date.getMonth() === month - 1
+    && date.getDate() === day
+  );
+}
+
+function isValidLogEntry(entry) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+  if (!isValidDateString(entry.date)) return false;
+  if (!['unlock', 'train', 'surrender'].includes(entry.mode)) return false;
+  if (entry.success !== undefined && typeof entry.success !== 'boolean') return false;
+  if (
+    entry.similarity !== undefined
+    && (typeof entry.similarity !== 'number'
+      || !Number.isFinite(entry.similarity)
+      || entry.similarity < 0
+      || entry.similarity > 1)
+  ) {
+    return false;
+  }
+  for (const key of ['phaseMatched', 'attemptCount']) {
+    if (
+      entry[key] !== undefined
+      && (!Number.isInteger(entry[key]) || entry[key] < 0)
+    ) {
+      return false;
+    }
+  }
+  if (
+    entry.newStep !== undefined
+    && (!Number.isInteger(entry.newStep) || entry.newStep < MIN_STEP || entry.newStep > MAX_STEP)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function pushMetaLog(meta, entry) {
   if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
   meta.attemptLog.push(entry);

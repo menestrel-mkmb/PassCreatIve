@@ -281,7 +281,10 @@ function renderHistory() {
     return;
   }
 
-  const log = sessionVault.stepLog || [];
+  const rawLog = Array.isArray(sessionVault.stepLog) ? sessionVault.stepLog : [];
+  const log = rawLog.filter(
+    (entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+  );
   if (log.length === 0) {
     tbody.innerHTML = `<tr><td colspan="4" class="table__empty">
       ${escapeHtml(t('history.empty'))}

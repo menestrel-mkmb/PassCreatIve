@@ -247,9 +247,11 @@ async function applyUnlockSuccess(vault, password, meta) {
   });
 
   // Move the bounded pre-unlock log (failures included) into the encrypted
-  // vault now that it can be opened.
-  if (Array.isArray(meta.attemptLog) && meta.attemptLog.length > 0) {
-    vault.stepLog.push(...meta.attemptLog);
+  // vault now that it can be opened. Malformed legacy entries are dropped so
+  // they cannot break the history renderer.
+  if (Array.isArray(meta.attemptLog)) {
+    const validEntries = meta.attemptLog.filter(isValidLogEntry);
+    if (validEntries.length > 0) vault.stepLog.push(...validEntries);
   }
   meta.attemptLog = [];
 
@@ -357,8 +359,39 @@ function validateImportedData(meta, vault, fases) {
   if (!Number.isInteger(meta.currentStep) || meta.currentStep < MIN_STEP || meta.currentStep > MAX_STEP) {
     throw unlockError('backupStepInvalid', 'Backup com Step inválido.');
   }
-  if (typeof meta.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(meta.createdAt)) {
-    throw unlockError('backupDateInvalid', 'Backup com data de criação inválida.');
+  if (!isValidDateString(meta.createdAt)) {
+    throw unlockError('backupDateInvalid', 'Backup com data inválida.');
+  }
+  if (
+    meta.lastStepChangeDate !== undefined
+    && !isValidDateString(meta.lastStepChangeDate)
+  ) {
+    throw unlockError('backupDateInvalid', 'Backup com data inválida.');
+  }
+  if (
+    meta.lastAttemptDate !== undefined
+    && meta.lastAttemptDate !== null
+    && !isValidDateString(meta.lastAttemptDate)
+  ) {
+    throw unlockError('backupDateInvalid', 'Backup com data inválida.');
+  }
+  if (
+    meta.consecutiveFailures !== undefined
+    && (!Number.isInteger(meta.consecutiveFailures) || meta.consecutiveFailures < 0)
+  ) {
+    throw unlockError('backupTrackingInvalid', 'Backup com estado de tentativas inválido.');
+  }
+  if (
+    meta.maxUnlockedPhase !== undefined
+    && (!Number.isInteger(meta.maxUnlockedPhase) || meta.maxUnlockedPhase < 0)
+  ) {
+    throw unlockError('backupTrackingInvalid', 'Backup com estado de tentativas inválido.');
+  }
+  if (
+    meta.attemptLog !== undefined
+    && (!Array.isArray(meta.attemptLog) || !meta.attemptLog.every(isValidLogEntry))
+  ) {
+    throw unlockError('backupHistoryInvalid', 'Backup com histórico inválido.');
   }
   if (!Array.isArray(fases) || fases.length !== meta.totalPhases - 2) {
     throw unlockError('backupPhasesInconsistent', 'Backup com fases intermediárias inconsistentes.');
@@ -369,7 +402,12 @@ function validateImportedData(meta, vault, fases) {
   if (!vault || typeof vault !== 'object') {
     throw unlockError('backupVaultInvalid', 'Backup sem cofre válido.');
   }
-  if (!Array.isArray(vault.stepLog) || !Array.isArray(vault.successfulUnlockTimestamps)) {
+  if (
+    !Array.isArray(vault.stepLog)
+    || !vault.stepLog.every(isValidLogEntry)
+    || !Array.isArray(vault.successfulUnlockTimestamps)
+    || !vault.successfulUnlockTimestamps.every((ts) => typeof ts === 'string')
+  ) {
     throw unlockError('backupHistoryInvalid', 'Backup com histórico inválido.');
   }
   if (typeof vault.exportToken !== 'string' || !vault.exportToken) {
