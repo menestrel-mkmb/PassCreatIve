@@ -269,7 +269,7 @@ test('escapeHtml escapes quotes and markup', () => {
 test('vault list escapes quotes in storage-derived vault ids', () => {
   const container = { innerHTML: '' };
   const document = browserLikeDocument({ 'vault-list': container });
-  const app = createApp(['storage.js', 'ui-core.js', 'ui-render.js'], { document });
+  const app = createApp(['storage.js', 'schedule.js', 'ui-core.js', 'ui-render.js'], { document });
   const evilId = 'x" onmouseover="alert(1)';
 
   app.store.set(`app:v:${evilId}:meta`, '{}');
