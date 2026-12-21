@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { buildDemoTemplate } = require('./demo-template');
+const { buildLanding } = require('./build-landing');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
@@ -219,6 +220,10 @@ async function main() {
   fs.writeFileSync(demoPath, demoHtml, 'utf8');
   const demoKb = (fs.statSync(demoPath).size / 1024).toFixed(1);
   console.log(`  ✓ dist/demo.html (${demoKb} KB)`);
+
+  // Write landing page (single HTML + localized prints)
+  console.log('\nLanding:');
+  await buildLanding();
 
   console.log('\n✅ Done!\n');
 }
