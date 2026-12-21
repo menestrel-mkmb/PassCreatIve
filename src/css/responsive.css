@@ -51,7 +51,6 @@
 /* Compact header and stacked vault cards on narrow screens */
 @media (max-width: 520px) {
   .app-header {
-    flex-wrap: wrap;
     gap: 10px;
   }
 
@@ -63,10 +62,6 @@
   .app-header__actions {
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-
-  .app-header__vault {
-    max-width: 150px;
   }
 
   .vault-card {

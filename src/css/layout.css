@@ -20,6 +20,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--border-soft);
@@ -31,6 +32,7 @@ body {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .app-header__logo {
@@ -55,10 +57,13 @@ body {
   color: var(--text-2);
   border-left: 1px solid var(--border);
   padding-left: 10px;
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.app-header__vault:empty {
+  display: none;
 }
 
 .app-header__tools {
@@ -69,6 +74,7 @@ body {
   gap: 8px;
   min-width: 0;
   max-width: 100%;
+  margin-left: auto;
 }
 
 .app-header__actions {

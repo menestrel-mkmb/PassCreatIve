@@ -306,6 +306,18 @@ test('brand logo is wired as favicon and header title mark', () => {
   assert.match(read('scripts/build.js'), /assets\/logo\.svg/);
 });
 
+test('active vault name stays visible in the header and empty state hides separator', () => {
+  assert.match(css['layout.css'], /\.app-header\s*\{[^}]*flex-wrap:\s*wrap/s);
+  const vaultRule = css['layout.css'].match(/\.app-header__vault\s*\{([^}]*)\}/s)[1];
+  assert.doesNotMatch(
+    vaultRule,
+    /max-width|overflow:\s*hidden|text-overflow:\s*ellipsis|white-space:\s*nowrap/
+  );
+  assert.match(vaultRule, /white-space:\s*normal/);
+  assert.match(css['layout.css'], /\.app-header__vault:empty\s*\{[^}]*display:\s*none/s);
+  assert.doesNotMatch(css['responsive.css'], /\.app-header__vault\s*\{[^}]*max-width/s);
+});
+
 test('document semantics, labels and live regions are wired', () => {
   assert.match(html, /<html lang="pt-BR">/);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
