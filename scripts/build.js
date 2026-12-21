@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * build.js — Concatenates the referenced CSS/JS into a single dist/index.html
+ * build.js — Builds the static site into dist/
  *
  * Usage: node scripts/build.js
  *
@@ -9,7 +9,10 @@
  *   src/index.html       (<script src="js/..."> order defines the JS bundle)
  *
  * Output:
- *   dist/index.html   (monolithic, self-contained file)
+ *   dist/vault/index.html   (monolithic, self-contained app)
+ *   dist/vault/demo.html    (app with demo namespace + seeded template)
+ *   dist/index.html         (landing, via build-landing.js)
+ *   dist/assets/<locale>/   (landing prints, via build-landing.js)
  */
 
 const fs = require('fs');
@@ -152,7 +155,13 @@ async function buildDemoHtml(baseHtml) {
 // ---- Main ----
 
 async function main() {
-  console.log('\n🔨 Building dist/index.html and dist/demo.html...\n');
+  console.log('\n🔨 Building landing page, vault app and demo into dist/...\n');
+
+  // Start from a clean output directory so stale layouts never ship.
+  if (fs.existsSync(DIST)) {
+    fs.rmSync(DIST, { recursive: true, force: true });
+  }
+
   console.log('CSS:');
   const cssContent = readFiles(CSS_DIR, readCssList());
 
@@ -202,24 +211,23 @@ async function main() {
     `${i18nScript}\n  <script>\n${jsContent}\n  </script>\n</body>`
   );
 
-  // Ensure dist directory exists
-  if (!fs.existsSync(DIST)) {
-    fs.mkdirSync(DIST, { recursive: true });
-  }
+  // Ensure vault directory exists
+  const vaultDir = path.join(DIST, 'vault');
+  fs.mkdirSync(vaultDir, { recursive: true });
 
   // Write production output
-  const outPath = path.join(DIST, 'index.html');
+  const outPath = path.join(vaultDir, 'index.html');
   fs.writeFileSync(outPath, html, 'utf8');
   const kb = (fs.statSync(outPath).size / 1024).toFixed(1);
-  console.log(`  ✓ dist/index.html (${kb} KB)`);
+  console.log(`  ✓ dist/vault/index.html (${kb} KB)`);
 
   // Write demo output (same app + demo_ namespace + seeded template)
   console.log('\nDemo:');
   const demoHtml = await buildDemoHtml(html);
-  const demoPath = path.join(DIST, 'demo.html');
+  const demoPath = path.join(vaultDir, 'demo.html');
   fs.writeFileSync(demoPath, demoHtml, 'utf8');
   const demoKb = (fs.statSync(demoPath).size / 1024).toFixed(1);
-  console.log(`  ✓ dist/demo.html (${demoKb} KB)`);
+  console.log(`  ✓ dist/vault/demo.html (${demoKb} KB)`);
 
   // Write landing page (single HTML + localized prints)
   console.log('\nLanding:');
