@@ -89,7 +89,6 @@
     "confirmPlaceholder": "Digite novamente a senha final…"
   },
   "dashboard": {
-    "activeVaultTitle": "Cofre ativo",
     "visiblePhases": "Fases visíveis",
     "tryPhase": "Tentar fase",
     "attemptHint": "Digite uma fase intermediária para revelá-la, ou a senha final para desbloquear o cofre. Ao liberar a última fase, restam no máximo 3 tentativas para a senha final.",

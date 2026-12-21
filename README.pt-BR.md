@@ -190,8 +190,8 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 2.  **Setup Screen:** formulário dinâmico para criação do cofre, com nome opcional e as fases.
 3.  **Dashboard do cofre ativo (visibilidade por estado):**
     - **Bloqueado:** apenas as **Fases Visíveis** (Fase 0 + fases liberadas até `maxUnlockedPhase`) e o **campo único de input** — sem seletor; o sistema detecta treino × senha final automaticamente. Contador de tentativas e botão "Desistir e revelar fases" visíveis.
-    - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão "🔒 Bloquear" no header rebloqueia a sessão sem recarregar a página.
-    - O header mostra o nome do cofre ativo e o botão **"← Cofres"**, que rebloqueia o cofre e volta para a lista.
+    - **Desbloqueado:** aparecem o **Progresso do Calendário** (Step 0 a 7), o **Histórico** e as **Ações Avançadas** (exportar/excluir). O input some e as fases são **colapsadas** (Fase 0 + Senha Final, com as intermediárias em um `<details>` expansível). O botão **Bloquear** na barra do cofre rebloqueia a sessão sem recarregar a página.
+    - O header mantém apenas a marca e os seletores de idioma/tema. Abaixo dele, a barra do cofre mostra o nome do cofre ativo centralizado, o botão **"← Cofres"** à esquerda (que rebloqueia o cofre e volta para a lista) e o estado **Bloqueado/Desbloqueado** à direita, com o botão **Bloquear** quando desbloqueado. Na tela de criação a barra mostra apenas o botão de voltar.
 4.  **Painel de Ajuda (Feedback):**
     - Ao errar a senha, informa que a tentativa não foi reconhecida (as fases intermediárias **nunca** são reveladas por tentativa errada — apenas por treino de ≥ 80% ou pela desistência).
     - Ao acertar, exibe todas as fases de 0 a N-1.

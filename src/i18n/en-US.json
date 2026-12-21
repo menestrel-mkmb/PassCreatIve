@@ -89,7 +89,6 @@
     "confirmPlaceholder": "Type the final password again…"
   },
   "dashboard": {
-    "activeVaultTitle": "Active vault",
     "visiblePhases": "Visible phases",
     "tryPhase": "Try a phase",
     "attemptHint": "Type an intermediate phase to reveal it, or the final password to unlock the vault. Once the last phase is released, at most 3 attempts remain for the final password.",

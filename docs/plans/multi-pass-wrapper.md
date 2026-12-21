@@ -75,7 +75,7 @@ descriptografia falhar, cai no treino de fases. Tudo opera no cofre ativo.
 
 ### Voltar
 
-"← Cofres" rebloqueia o cofre ativo (salva `maxUnlockedPhase = 0`), limpa a
+"← Cofres" (na barra do cofre, abaixo do header) rebloqueia o cofre ativo (salva `maxUnlockedPhase = 0`), limpa a
 sessão e volta para a lista. Se o save falhar, permanece no dashboard.
 
 ### Excluir
@@ -119,7 +119,7 @@ Na lista, pede a senha do backup, valida e grava em `app:v:<id>:*`:
 - `src/js/ui-events.js`: abrir, voltar, criar, importar, excluir e rebloquear.
 - `src/js/main.js`: boot na lista e reação a mudanças de outra aba.
 - `src/index.html`: seção "Meus Cofres", nome no setup e botão de voltar.
-- `src/css/layout.css`, `src/css/components.css`: cards da lista e header.
+- `src/css/layout.css`, `src/css/components.css`: cards da lista e barra do cofre/header.
 - `tests/*`: seeds namespaced, importação com id, isolamento entre cofres e
   escape do nome.
 - `README.md`, `codebase_index.md`: documentação da arquitetura e do backup.

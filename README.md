@@ -190,8 +190,8 @@ The application is a single HTML file with embedded CSS and JavaScript, split in
 2.  **Setup Screen:** dynamic form for creating a vault, with an optional name and the phases.
 3.  **Active Vault Dashboard (visibility by state):**
     - **Locked:** only the **Visible Phases** (Phase 0 + phases released up to `maxUnlockedPhase`) and the **single input field** — no selector; the system detects training × final password automatically. Attempt counter and "Give up and reveal phases" button are visible.
-    - **Unlocked:** **Calendar Progress** (Step 0 to 7), **History**, and **Advanced Actions** (export/delete) appear. The input disappears and the phases are **collapsed** (Phase 0 + Final Password, with intermediates inside an expandable `<details>`). The "Lock" button in the header re-locks the session without reloading the page.
-    - The header shows the active vault name and the **"← Vaults"** button, which re-locks the vault and returns to the list.
+    - **Unlocked:** **Calendar Progress** (Step 0 to 7), **History**, and **Advanced Actions** (export/delete) appear. The input disappears and the phases are **collapsed** (Phase 0 + Final Password, with intermediates inside an expandable `<details>`). The **Lock** button in the vault title bar re-locks the session without reloading the page.
+    - The header keeps only the brand and the language/theme selectors. Below it, the vault title bar shows the active vault name centered, the **"← Vaults"** button on the left (which re-locks the vault and returns to the list), and the **Locked/Unlocked** state on the right with the **Lock** button when unlocked. On the setup screen the bar shows only the back button.
 4.  **Help Panel (Feedback):**
     - On a wrong password, it reports that the attempt was not recognized (intermediate phases are **never** revealed by a wrong attempt — only by training ≥ 80% or surrender).
     - On success, it shows every phase from 0 to N-1.

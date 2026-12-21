@@ -11,6 +11,12 @@ SPA offline, sem palcos/ilustrações/escala de marketing).
 > seletor Claro/Escuro/Sistema** (no fim deste documento) amplia o escopo com um
 > tema claro medido e um seletor de tema; onde houver conflito com o texto
 > original, vale a adição.
+>
+> **Nota pós-worker (20/12/2026):** o nome do cofre ativo, o botão `← Cofres`,
+> o badge de estado e o botão `Bloquear` saíram do header para a `.vault-bar`
+> (dentro do `<main>`, abaixo do header). O header ficou só com a marca e os
+> seletores de tema/idioma; `.app-header__badge` permanece como classe do badge
+> dentro da barra. Ver `docs/plans/reconciliate-post-worker.md`.
 
 Fonte única de verdade: `src/css/variables.css`. Sem CSS de tema paralelo e sem
 aliases legados (`--color-*` somem; não há consumidor externo).
