@@ -8,7 +8,7 @@ Arquitetura Definitiva para o Utilitário Offline de Treino de Senhas Fortes
 
 ## Amostra
 
-Todas as imagens abaixo são capturadas da demo com dados fictícios (`dist/demo.html`), nunca de cofres pessoais.
+Todas as imagens abaixo são capturadas da demo com dados fictícios (`dist/vault/demo.html`), nunca de cofres pessoais.
 
 ### Criação do Cofre
 
@@ -209,7 +209,7 @@ A aplicação é um arquivo HTML único com CSS e JavaScript embutidos, dividido
 ---
 
 ## 10. Demonstração (dados fictícios)
-O build também gera `dist/demo.html`, uma cópia do app que grava somente em chaves com prefixo `demo_app:` no `localStorage` — as chaves reais `app:*` nunca são lidas nem alteradas. Se não houver dados da demo salvos, um seed embutido cria três cofres fictícios (em `pt-BR` ou `en-US`) com fases, histórico e progresso de exemplo.
+O build também gera `dist/vault/demo.html`, uma cópia do app que grava somente em chaves com prefixo `demo_app:` no `localStorage` — as chaves reais `app:*` nunca são lidas nem alteradas. Se não houver dados da demo salvos, um seed embutido cria três cofres fictícios (em `pt-BR` ou `en-US`) com fases, histórico e progresso de exemplo.
 
 - `demo.html?reset=1` apaga apenas as chaves `demo_app:*` e recria o template inicial.
 - `demo.html?lang=en-US&reset=1` recria o template com os dados fictícios em inglês.
@@ -217,7 +217,22 @@ O build também gera `dist/demo.html`, uma cópia do app que grava somente em ch
 - As senhas e fases dos cofres de demonstração estão em [`docs/demo.md`](docs/demo.md).
 
 ## 11. Build e Testes
-- **Build single-file:** `node scripts/build.js` (ou `npm run build`) gera `dist/index.html` e `dist/demo.html`.
+- **Build em um comando:** `node scripts/build.js` (ou `npm run build`) limpa `dist/` e gera:
+  - `dist/index.html` + `dist/assets/<locale>/` — landing page (HTML único + prints localizados);
+  - `dist/vault/index.html` — o app offline;
+  - `dist/vault/demo.html` — a demo com dados fictícios.
 - **Testes:** `npm test` (Node 18+) usa o runner nativo `node --test`, sem dependências de runtime.
-- As listas de CSS e JS do build são lidas de `src/css/styles.css` e dos `<script>` de `src/index.html`; o build falha se algum arquivo de `src/js` ou `src/css` ficar sem referência.
+- As listas de CSS e JS do app são lidas de `src/css/styles.css` e dos `<script>` de `src/index.html`; o build falha se algum arquivo de `src/js` ou `src/css` ficar sem referência.
+- O conteúdo da landing e o exemplo do tutorial ficam em `src/landing/i18n/` e são validados por `scripts/build-landing.js` (chamado por `scripts/build.js`).
 - O template da demo é gerado no build (`scripts/demo-template.js`) com a mesma criptografia e validação de fases do app, então os cofres fictícios passam na verificação de integridade.
+
+## 12. Deploy (Cloudflare Pages)
+O build em `dist/` é um site estático pronto para o Cloudflare Pages:
+- **Framework preset:** None
+- **Comando de build:** `npm run build`
+- **Diretório de saída:** `dist`
+- **Root directory:** raiz do repositório (padrão)
+- **Branch de produção:** `main`
+- **Node:** a build image v3 padrão (Node 22) funciona; o build usa só APIs nativas do Node (Node 18+).
+
+Rotas: `/` serve a landing page, `/vault/` serve o app e `/vault/demo.html` serve a demo. A landing e o app precisam estar na mesma origem (ex.: `passcreative.lertsn.im`) para manter os cofres `app:v:*` existentes no `localStorage` e as preferências compartilhadas `app:locale`/`app:theme`. Sem um `404.html`, o Cloudflare Pages faz fallback de rotas inexistentes para o `index.html` da raiz (a landing).

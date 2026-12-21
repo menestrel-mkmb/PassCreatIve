@@ -8,7 +8,7 @@ Definitive Architecture for the Offline Strong Password Training Utility
 
 ## Sample
 
-All images below are captured from the demo with fictional data (`dist/demo.html`), never from personal vaults.
+All images below are captured from the demo with fictional data (`dist/vault/demo.html`), never from personal vaults.
 
 ### Vault Creation
 
@@ -209,7 +209,7 @@ The application is a single HTML file with embedded CSS and JavaScript, split in
 ---
 
 ## 10. Demo (fictional data)
-The build also generates `dist/demo.html`, a copy of the app that writes only to keys prefixed with `demo_app:` in `localStorage` — real `app:*` keys are never read or modified. If no demo data is saved, an embedded seed creates three fictional vaults (in `pt-BR` or `en-US`) with sample phases, history, and progress.
+The build also generates `dist/vault/demo.html`, a copy of the app that writes only to keys prefixed with `demo_app:` in `localStorage` — real `app:*` keys are never read or modified. If no demo data is saved, an embedded seed creates three fictional vaults (in `pt-BR` or `en-US`) with sample phases, history, and progress.
 
 - `demo.html?reset=1` deletes only the `demo_app:*` keys and recreates the initial template.
 - `demo.html?lang=en-US&reset=1` recreates the template with the English fictional data.
@@ -217,7 +217,22 @@ The build also generates `dist/demo.html`, a copy of the app that writes only to
 - The demo vault passwords and phases are listed in [`docs/demo.md`](docs/demo.md).
 
 ## 11. Build and Tests
-- **Single-file build:** `node scripts/build.js` (or `npm run build`) generates `dist/index.html` and `dist/demo.html`.
+- **Single-command build:** `node scripts/build.js` (or `npm run build`) cleans `dist/` and generates:
+  - `dist/index.html` + `dist/assets/<locale>/` — landing page (single-file HTML + localized prints);
+  - `dist/vault/index.html` — the offline app;
+  - `dist/vault/demo.html` — the demo with fictional data.
 - **Tests:** `npm test` (Node 18+) uses the native `node --test` runner, with no runtime dependencies.
-- The CSS and JS lists for the build are read from `src/css/styles.css` and the `<script>` tags in `src/index.html`; the build fails if any file in `src/js` or `src/css` is left unreferenced.
+- The app CSS and JS lists are read from `src/css/styles.css` and the `<script>` tags in `src/index.html`; the build fails if any file in `src/js` or `src/css` is left unreferenced.
+- The landing page content and tutorial example live in `src/landing/i18n/` and are validated by `scripts/build-landing.js` (called by `scripts/build.js`).
 - The demo template is generated at build time (`scripts/demo-template.js`) using the app's own encryption and phase validation, so the fictional vaults pass the integrity check.
+
+## 12. Deploy (Cloudflare Pages)
+The build output in `dist/` is a static site ready for Cloudflare Pages:
+- **Framework preset:** None
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Root directory:** repository root (default)
+- **Production branch:** `main`
+- **Node:** the default v3 build image (Node 22) works; the build only uses Node built-ins (Node 18+).
+
+Routes: `/` serves the landing page, `/vault/` serves the app, and `/vault/demo.html` serves the demo. The landing and the app must share the same origin (e.g. `passcreative.lertsn.im`) to keep the existing `app:v:*` vaults in `localStorage` and the shared `app:locale`/`app:theme` preferences. Without a `404.html`, Cloudflare Pages falls back to the root `index.html` (the landing) for unknown routes.

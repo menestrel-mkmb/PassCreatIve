@@ -1,4 +1,4 @@
-// Demo-only seeder, inlined in dist/demo.html before the theme boot script.
+// Demo-only seeder, inlined in dist/vault/demo.html before the theme boot script.
 // Writes the initial template under the demo namespace only when no demo vault
 // exists. ?reset=1 clears demo_app:* keys and reseeds; ?lang= selects which
 // localized template to seed on a fresh/reset demo.

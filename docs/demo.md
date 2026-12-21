@@ -1,14 +1,14 @@
 # Demo — dados fictícios e captura de imagens
 
-A demo é gerada pelo build em `dist/demo.html` a partir do mesmo código do app. Ela usa apenas chaves `demo_app:*` no `localStorage`; as chaves reais (`app:*`) não são lidas nem alteradas.
+A demo é gerada pelo build em `dist/vault/demo.html` a partir do mesmo código do app. Ela usa apenas chaves `demo_app:*` no `localStorage`; as chaves reais (`app:*`) não são lidas nem alteradas.
 
 ## Uso
 
 ```bash
 npm run build
-# sirva a pasta dist (ou abra dist/demo.html diretamente)
+# sirva a pasta dist (ou abra dist/vault/demo.html diretamente)
 python3 -m http.server 8123 --directory dist
-# http://127.0.0.1:8123/demo.html
+# http://127.0.0.1:8123/vault/demo.html
 ```
 
 - `demo.html` — cria o template inicial (3 cofres fictícios em `pt-BR`, tema escuro) se não houver dados `demo_app:v:*` salvos.

@@ -10,11 +10,11 @@
  *   src/landing/landing.js         (landing behavior)
  *   src/landing/i18n/*.json        (copy, example and image references)
  *   src/js/{namespace,i18n,theme}.js (reused app modules)
- *   docs/<locale>/*.png            (prints copied to dist/landing/assets/<locale>/)
+ *   docs/<locale>/*.png            (prints copied to dist/assets/<locale>/)
  *
  * Output:
- *   dist/landing/index.html        (single file + catalog + CSS + JS)
- *   dist/landing/assets/<locale>/  (images referenced by the catalog)
+ *   dist/index.html        (single file + catalog + CSS + JS)
+ *   dist/assets/<locale>/  (images referenced by the catalog)
  */
 
 const fs = require('node:fs');
@@ -27,7 +27,7 @@ const I18N_DIR = path.join(LANDING_DIR, 'i18n');
 const JS_DIR = path.join(ROOT, 'src', 'js');
 const DOCS_DIR = path.join(ROOT, 'docs');
 const ASSETS_DIR = path.join(ROOT, 'src', 'assets');
-const DIST_LANDING = path.join(ROOT, 'dist', 'landing');
+const DIST_LANDING = path.join(ROOT, 'dist');
 
 const SIMILARITY_BLOCK_THRESHOLD = 0.8;
 const SIMILARITY_THRESHOLD = 0.75;
@@ -249,10 +249,11 @@ async function buildLanding({ outDir = DIST_LANDING, silent = false } = {}) {
   const assets = copyLandingAssets(messages, config.locales, path.join(outDir, 'assets'));
 
   if (!silent) {
+    const outLabel = path.relative(ROOT, outDir) || '.';
     const kb = (fs.statSync(outPath).size / 1024).toFixed(1);
-    console.log(`  ✓ landing/index.html (${kb} KB)`);
+    console.log(`  ✓ ${path.join(outLabel, 'index.html')} (${kb} KB)`);
     console.log(`  ✓ landing scripts: ${sources.join(', ')}`);
-    for (const asset of assets) console.log(`  ✓ landing/${asset}`);
+    for (const asset of assets) console.log(`  ✓ ${path.join(outLabel, asset)}`);
   }
   return { outPath, assets, sources };
 }

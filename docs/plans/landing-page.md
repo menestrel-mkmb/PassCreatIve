@@ -8,15 +8,16 @@ gerenciador de senhas, backup do autenticador 2FA, criptografia de arquivos)
 e converter o visitante no app. A camada técnica aparece em seção própria de
 apoio. A página é bilíngue (pt-BR + en-US), usa o design system Nord do app,
 não tem servidor nem dependências externas e é gerada pelo mesmo pipeline de
-build em `dist/landing/index.html`.
+build em `dist/index.html`.
 
 ## Decisões fechadas
 
 1. **Público e tom:** usuários leigos primeiro; o aspecto técnico fica em
    seção separada ("Segurança e privacidade"), honesta e sem exageros.
-2. **URL e deploy (pendência):** arquitetura-alvo é landing na raiz
-   (`passcreative.lertsn.im`) e app em `/vault/`. O roteamento/deploy fica
-   fora deste escopo; o CTA já aponta para `/vault/`.
+2. **URL e deploy:** arquitetura-alvo é landing na raiz
+   (`passcreative.lertsn.im`) e app em `/vault/`; o layout de saída foi
+   resolvido depois em [`worker-for-landing.md`](worker-for-landing.md). O
+   CTA já aponta para `/vault/`.
 3. **CTA único:** a frase **"Quero ter senhas seguras e fortes"** aparece no
    hero e num CTA final antes do footer, ambos apontando para `/vault/`. Sem
    botão no header, sem CTA intermediário e **sem link para a demo** — a demo
@@ -50,8 +51,8 @@ build em `dist/landing/index.html`.
     camadas; **sem** o rótulo "zero knowledge"; fases intermediárias apenas
     ofuscadas) → FAQ (7 perguntas) → CTA final → footer com GitHub discreto.
 11. **Build:** `scripts/build-landing.js` lê o catálogo, valida o exemplo,
-    embute catálogo + CSS + JS em um único `dist/landing/index.html`, copia
-    os prints usados de `docs/<locale>/` para `dist/landing/assets/<locale>/`
+    embute catálogo + CSS + JS em um único `dist/index.html`, copia
+    os prints usados de `docs/<locale>/` para `dist/assets/<locale>/`
     e é chamado por `scripts/build.js` (`npm run build`).
 12. **Fora de escopo:** roteamento/deploy, trocar exemplos/prints da demo e
     READMEs, alinhar o fallback do app para en-US, regionalizar o exemplo
@@ -101,8 +102,8 @@ build em `dist/landing/index.html`.
 ## Critérios de aceitação
 
 - `npm test` e `npm run build` passam.
-- `dist/landing/index.html` é um único HTML com CSS/JS/catálogo embutidos,
-  sem requisições externas, e os prints ficam em `dist/landing/assets/<locale>/`.
+- `dist/index.html` é um único HTML com CSS/JS/catálogo embutidos,
+  sem requisições externas, e os prints ficam em `dist/assets/<locale>/`.
 - Trocar `tutorial.example.phases` em um catálogo e rodar o build atualiza o
   stepper; exemplo inválido (regras de criação do app) falha o build.
 - A landing resolve idioma por `?lang=` > `app:locale` > navegador > en-US,
@@ -121,7 +122,7 @@ build em `dist/landing/index.html`.
 
 - Os prints atuais mostram os exemplos antigos da demo (passphrase) até a
   troca declarativa dos exemplos da demo, que está fora de escopo.
-- O CTA aponta para `/vault/` antes de o roteamento existir; até lá o link
-  fica pendente de deploy.
+- O CTA aponta para `/vault/`; o app é publicado em `dist/vault/index.html`
+  (ver [`worker-for-landing.md`](worker-for-landing.md)).
 - O build da landing cresce com os catálogos e os prints; nada é gerado em
   runtime e cada commit é reversível isoladamente.
