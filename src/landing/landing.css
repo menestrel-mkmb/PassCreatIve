@@ -761,6 +761,10 @@ body {
 /* ---- Responsive ---- */
 
 @media (max-width: 900px) {
+  .site-header {
+    position: static;
+  }
+
   .hero {
     grid-template-columns: 1fr;
     gap: 32px;
@@ -788,17 +792,31 @@ body {
   }
 
   .site-header__inner {
-    gap: 8px 12px;
+    gap: 6px 12px;
+  }
+
+  .site-header__tools {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .github-link {
+    padding: 0 6px;
+    border-color: transparent;
+    font-size: 0.82rem;
   }
 
   .site-nav {
     order: 3;
     width: 100%;
+    gap: 0;
   }
 
   .site-nav a {
-    padding: 0 8px;
-    font-size: 0.9rem;
+    padding: 0 4px;
+    font-size: 0.82rem;
   }
 
   .section {
