@@ -59,9 +59,8 @@
     justify-content: space-between;
   }
 
-  .app-header__actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
+  .vault-bar {
+    gap: 8px;
   }
 
   .vault-card {

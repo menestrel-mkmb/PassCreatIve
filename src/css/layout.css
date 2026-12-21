@@ -52,20 +52,6 @@ body {
   flex-shrink: 0;
 }
 
-.app-header__vault {
-  font-size: 0.8rem;
-  color: var(--text-2);
-  border-left: 1px solid var(--border);
-  padding-left: 10px;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.app-header__vault:empty {
-  display: none;
-}
-
 .app-header__tools {
   display: flex;
   align-items: center;
@@ -77,11 +63,38 @@ body {
   margin-left: auto;
 }
 
-.app-header__actions {
+/* Vault title bar: back button, centered vault name and state */
+.vault-bar {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) minmax(min-content, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vault-bar__side {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
+}
+
+.vault-bar__side--end {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.vault-bar__title {
+  font-size: 1.25rem;
+  font-weight: 750;
+  color: var(--text);
+  text-align: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vault-bar__title:empty {
+  display: none;
 }
 
 /* Theme switch: three native radios (light / dark / system) */

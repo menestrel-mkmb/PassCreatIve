@@ -20,7 +20,8 @@ function renderApp() {
   const unlockedView = document.getElementById('unlocked-view');
   const relockBtn = document.getElementById('btn-relock');
   const backBtn = document.getElementById('btn-back-list');
-  const vaultNameEl = document.getElementById('header-vault-name');
+  const vaultBar = document.getElementById('vault-bar');
+  const vaultNameEl = document.getElementById('dashboard-title');
 
   // An active vault without a readable meta can never be rendered safely.
   if (currentScreen === 'dashboard' && (!activeVaultId || !loadMeta())) {
@@ -33,6 +34,7 @@ function renderApp() {
     setScreenVisible(listScreen, true);
     setScreenVisible(setupScreen, false);
     setScreenVisible(dashboard, false);
+    if (vaultBar) vaultBar.hidden = true;
     if (relockBtn) relockBtn.style.display = 'none';
     if (backBtn) backBtn.style.display = 'none';
     if (vaultNameEl) vaultNameEl.textContent = '';
@@ -46,6 +48,7 @@ function renderApp() {
     setScreenVisible(listScreen, false);
     setScreenVisible(setupScreen, true);
     setScreenVisible(dashboard, false);
+    if (vaultBar) vaultBar.hidden = false;
     if (relockBtn) relockBtn.style.display = 'none';
     if (backBtn) backBtn.style.display = '';
     if (vaultNameEl) vaultNameEl.textContent = '';
@@ -58,6 +61,7 @@ function renderApp() {
   setScreenVisible(listScreen, false);
   setScreenVisible(setupScreen, false);
   setScreenVisible(dashboard, true);
+  if (vaultBar) vaultBar.hidden = false;
   if (backBtn) backBtn.style.display = '';
   if (vaultNameEl) vaultNameEl.textContent = meta.name || t('common.vault');
 

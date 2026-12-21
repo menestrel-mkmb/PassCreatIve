@@ -306,16 +306,29 @@ test('brand logo is wired as favicon and header title mark', () => {
   assert.match(read('scripts/build.js'), /assets\/logo\.svg/);
 });
 
-test('active vault name stays visible in the header and empty state hides separator', () => {
-  assert.match(css['layout.css'], /\.app-header\s*\{[^}]*flex-wrap:\s*wrap/s);
-  const vaultRule = css['layout.css'].match(/\.app-header__vault\s*\{([^}]*)\}/s)[1];
-  assert.doesNotMatch(
-    vaultRule,
-    /max-width|overflow:\s*hidden|text-overflow:\s*ellipsis|white-space:\s*nowrap/
+test('vault title bar sits below the header with centered title and state', () => {
+  const appHeader = html.match(/<header class="app-header">([\s\S]*?)<\/header>/)[1];
+  assert.doesNotMatch(appHeader, /id="btn-back-list"|id="header-badge"|id="btn-relock"|id="dashboard-title"/);
+
+  const mainStart = html.indexOf('<main id="conteudo"');
+  const barIndex = html.indexOf('<div class="vault-bar"');
+  const sectionIndex = html.indexOf('<section id="vault-list-screen"');
+  assert.ok(mainStart < barIndex && barIndex < sectionIndex);
+
+  const bar = html.match(/<div class="vault-bar"[\s\S]*?<\/h2>[\s\S]*?<\/div>\s*<\/div>/)[0];
+  assert.ok(bar.indexOf('id="btn-back-list"') < bar.indexOf('id="dashboard-title"'));
+  assert.ok(bar.indexOf('id="dashboard-title"') < bar.indexOf('id="header-badge"'));
+  assert.match(bar, /<h2 class="vault-bar__title" id="dashboard-title"><\/h2>/);
+  assert.match(html, /<section id="dashboard" class="section" aria-labelledby="dashboard-title">/);
+  assert.doesNotMatch(html, /class="u-visually-hidden" id="dashboard-title"/);
+
+  assert.match(
+    css['layout.css'],
+    /\.vault-bar\s*\{[^}]*grid-template-columns:\s*minmax\(min-content,\s*1fr\) minmax\(0,\s*auto\) minmax\(min-content,\s*1fr\)/s
   );
-  assert.match(vaultRule, /white-space:\s*normal/);
-  assert.match(css['layout.css'], /\.app-header__vault:empty\s*\{[^}]*display:\s*none/s);
-  assert.doesNotMatch(css['responsive.css'], /\.app-header__vault\s*\{[^}]*max-width/s);
+  assert.match(css['layout.css'], /\.vault-bar__title\s*\{[^}]*font-size:\s*1\.25rem/s);
+  assert.match(css['layout.css'], /\.vault-bar__title:empty\s*\{[^}]*display:\s*none/s);
+  assert.match(js, /getElementById\('dashboard-title'\)/);
 });
 
 test('document semantics, labels and live regions are wired', () => {
