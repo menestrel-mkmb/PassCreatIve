@@ -101,6 +101,39 @@ function saveMeta(meta, id = activeVaultId) {
   return save;
 }
 
+// Recursively sorts object keys so nested fields (e.g. attemptLog entries) are
+// included in the canonical hash. The old JSON.stringify(value, keyArray)
+// replacer filtered nested keys too, serializing each entry as "{}".
+function sortKeysDeep(value) {
+  if (Array.isArray(value)) return value.map(sortKeysDeep);
+  if (value && typeof value === 'object') {
+    const sorted = {};
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = sortKeysDeep(value[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function metaIntegrityPayload(meta, phases, salt, vault, legacy = false) {
+  const withoutIntegrity = {};
+  for (const key of Object.keys(meta)) {
+    if (key !== 'integrity') withoutIntegrity[key] = meta[key];
+  }
+  if (legacy) {
+    // Old scheme: replacer array filters nested object keys too. Kept only to
+    // verify (and migrate) v2 vaults saved before the recursive canonical form.
+    const metaKeys = Object.keys(withoutIntegrity).sort();
+    return JSON.stringify(withoutIntegrity, metaKeys) + phases + salt + vault;
+  }
+  return JSON.stringify(sortKeysDeep(withoutIntegrity)) + phases + salt + vault;
+}
+
+async function hashMetaVault(meta, phases, salt, vault, legacy = false) {
+  return sha256Hex(metaIntegrityPayload(meta, phases, salt, vault, legacy));
+}
+
 async function doSaveMeta(meta, id) {
   const keys = vaultKeys(id);
   // Integrity: SHA-256 over the canonical meta (without the integrity field)
@@ -110,9 +143,7 @@ async function doSaveMeta(meta, id) {
     const phases = loadPhasesObfRaw(id) || '';
     const salt = loadSalt(id) || '';
     const vault = loadVaultRaw(id) || '';
-    const metaKeys = Object.keys(meta).filter((k) => k !== 'integrity').sort();
-    const canonical = JSON.stringify(meta, metaKeys);
-    meta.integrity = await sha256Hex(canonical + phases + salt + vault);
+    meta.integrity = await hashMetaVault(meta, phases, salt, vault);
   } catch {
     // no crypto available: persist without the integrity field
   }
@@ -122,7 +153,8 @@ async function doSaveMeta(meta, id) {
 // Verifies the stored integrity on first load. Returns true when the vault is
 // intact; returns false when the data was tampered with. Only pre-v2 vaults
 // (no version field) adopt a computed hash — v2 always stores it, so a missing
-// field there means the meta was edited.
+// field there means the meta was edited. Legacy-scheme hashes are accepted
+// once and rewritten with the current canonical scheme (best-effort).
 async function verifyVaultIntegrity(id = activeVaultId) {
   if (!id) return false;
   const meta = loadMeta(id);
@@ -132,17 +164,28 @@ async function verifyVaultIntegrity(id = activeVaultId) {
   const phases = loadPhasesObfRaw(id) || '';
   const salt = loadSalt(id) || '';
   const vault = loadVaultRaw(id) || '';
-  const metaKeys = Object.keys(meta).filter((k) => k !== 'integrity').sort();
-  const canonical = JSON.stringify(meta, metaKeys);
-  const hash = await sha256Hex(canonical + phases + salt + vault);
+  const currentHash = await hashMetaVault(meta, phases, salt, vault);
 
-  if (stored && stored !== hash) {
-    return false; // corrupted / adulterated
+  if (stored && stored === currentHash) return true;
+
+  if (stored) {
+    const legacyHash = await hashMetaVault(meta, phases, salt, vault, true);
+    if (legacyHash !== stored) return false; // corrupted / adulterated
+    meta.integrity = currentHash;
+    try {
+      localStorage.setItem(keys.META, JSON.stringify(meta));
+    } catch {
+      // write failed: keep the vault usable and retry migration next load
+    }
+    return true;
   }
-  if (!stored) {
-    if (meta.version) return false;
-    meta.integrity = hash;
+
+  if (meta.version) return false;
+  meta.integrity = currentHash;
+  try {
     localStorage.setItem(keys.META, JSON.stringify(meta));
+  } catch {
+    // storage read-only/full: adopt the hash in memory, boot continues
   }
   return true;
 }
