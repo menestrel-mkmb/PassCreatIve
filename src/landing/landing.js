@@ -150,22 +150,28 @@ const problemController = (() => {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  function createRow(attempt) {
-    const ok = !!attempt.ok;
-    const row = createEl('li', 'problem-row');
+  function setRowOk(row, ok) {
     row.dataset.ok = String(ok);
-    const icon = createIcon(ok ? 'i-check' : 'i-x', 'icon problem-row__icon');
+    const use = row.querySelector('.problem-row__icon use');
+    if (use) use.setAttribute('href', ok ? '#i-check' : '#i-x');
+  }
+
+  function createRow() {
+    const row = createEl('li', 'problem-row');
+    const icon = createIcon('i-x', 'icon problem-row__icon');
     row.append(
       icon,
       createEl('code', 'problem-row__value'),
       createEl('span', 'problem-row__status'),
       createEl('span', 'problem-row__reason')
     );
+    setRowOk(row, false);
     return row;
   }
 
   function fillRow(row, attempt) {
     row.hidden = false;
+    setRowOk(row, !!attempt.ok);
     row.querySelector('.problem-row__value').textContent = attempt.value || '';
     row.querySelector('.problem-row__status').textContent = attempt.label || '';
     row.querySelector('.problem-row__reason').textContent = attempt.reason || '';
@@ -221,6 +227,7 @@ const problemController = (() => {
 
     rows.forEach((row) => {
       row.hidden = true;
+      setRowOk(row, false);
       row.querySelector('.problem-row__value').textContent = '';
       row.querySelector('.problem-row__status').textContent = '';
       row.querySelector('.problem-row__reason').textContent = '';
@@ -231,20 +238,42 @@ const problemController = (() => {
       const attempt = attempts[i];
       const row = rows[i];
       if (!attempt) continue;
+      // The accepted attempt only turns green when its last character (the
+      // missing symbol) is typed; until then it shares the previous failure.
+      const previous = attempts[i - 1];
+      const pendingFailure = attempt.ok && previous && !previous.ok ? previous : null;
+      const statusEl = row.querySelector('.problem-row__status');
+      const reasonEl = row.querySelector('.problem-row__reason');
       row.hidden = false;
       const valueEl = row.querySelector('.problem-row__value');
       valueEl.classList.add('is-typing');
       for (const char of attempt.value) {
         if (id !== runId) return;
         valueEl.textContent += char;
+        if (pendingFailure && valueEl.textContent === pendingFailure.value
+            && valueEl.textContent !== attempt.value) {
+          statusEl.textContent = pendingFailure.label || '';
+          reasonEl.textContent = pendingFailure.reason || '';
+        }
+        if (attempt.ok && valueEl.textContent === attempt.value) {
+          setRowOk(row, true);
+          statusEl.textContent = attempt.label || '';
+          reasonEl.textContent = attempt.reason || '';
+        }
         await sleep(48);
       }
       valueEl.classList.remove('is-typing');
-      await sleep(240);
-      if (id !== runId) return;
-      row.querySelector('.problem-row__status').textContent = attempt.label || '';
-      row.querySelector('.problem-row__reason').textContent = attempt.reason || '';
-      await sleep(attempt.ok ? 200 : 520);
+      if (attempt.ok) {
+        setRowOk(row, true);
+        statusEl.textContent = attempt.label || '';
+        reasonEl.textContent = attempt.reason || '';
+      } else {
+        await sleep(240);
+        if (id !== runId) return;
+        statusEl.textContent = attempt.label || '';
+        reasonEl.textContent = attempt.reason || '';
+      }
+      await sleep(attempt.ok ? 440 : 520);
     }
     if (id === runId) setReplayDisabled(false);
   }
@@ -254,8 +283,8 @@ const problemController = (() => {
     if (!list) return;
     runId++;
     list.replaceChildren();
-    itemsFrom('problem.attempts').forEach((attempt) => {
-      const row = createRow(attempt);
+    itemsFrom('problem.attempts').forEach(() => {
+      const row = createRow();
       row.hidden = true;
       list.appendChild(row);
     });
