@@ -122,7 +122,6 @@
       <div class="app-header__brand">
         <img class="app-header__logo" src="assets/logo.svg" alt="" width="32" height="32">
         <h1 class="app-header__title" id="header-title">PassCreatIve</h1>
-        <span class="app-header__vault" id="header-vault-name"></span>
       </div>
       <div class="app-header__tools">
         <fieldset class="theme-switch language-switch" id="language-switch" hidden>
@@ -187,21 +186,28 @@
             </span>
           </label>
         </fieldset>
-        <div class="app-header__actions">
-          <button id="btn-back-list" class="btn btn--outline btn--sm" style="display:none" data-i18n="header.backToList">
-            ← Cofres
-          </button>
-          <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
-            Bloqueado
-          </span>
-          <button id="btn-relock" class="btn btn--outline btn--sm" style="display:none" data-i18n="header.relock">
-            Bloquear
-          </button>
-        </div>
       </div>
     </header>
 
     <main id="conteudo" class="app-main">
+
+    <!-- Active vault title bar: back · title · state/relock -->
+    <div class="vault-bar" id="vault-bar" hidden>
+      <div class="vault-bar__side">
+        <button type="button" id="btn-back-list" class="btn btn--outline btn--sm" style="display:none" data-i18n="header.backToList">
+          ← Cofres
+        </button>
+      </div>
+      <h2 class="vault-bar__title" id="dashboard-title"></h2>
+      <div class="vault-bar__side vault-bar__side--end">
+        <span class="app-header__badge app-header__badge--locked" id="header-badge" style="display:none">
+          Bloqueado
+        </span>
+        <button type="button" id="btn-relock" class="btn btn--outline btn--sm" style="display:none" data-i18n="header.relock">
+          Bloquear
+        </button>
+      </div>
+    </div>
 
     <!-- ===== VAULT LIST SCREEN ===== -->
     <section id="vault-list-screen" class="section" aria-labelledby="vault-list-title">
@@ -271,8 +277,6 @@
 
     <!-- ===== DASHBOARD ===== -->
     <section id="dashboard" class="section" aria-labelledby="dashboard-title">
-      <h2 class="u-visually-hidden" id="dashboard-title" data-i18n="dashboard.activeVaultTitle">Cofre ativo</h2>
-
       <!-- Visible Phases (sempre visível; colapsa após o desbloqueio) -->
       <div class="card">
         <div class="card__header">
