@@ -1,0 +1,236 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const { createApp } = require('./helpers');
+const { buildLanding, validateExample, readLandingCatalog } = require('../scripts/build-landing');
+
+const ROOT = path.resolve(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const LANDING_HTML = read('src/landing/index.html');
+const LANDING_CSS = read('src/landing/landing.css');
+const LANDING_JS = read('src/landing/landing.js');
+const I18N_DIR = path.join(ROOT, 'src', 'landing', 'i18n');
+
+function flatten(value, prefix = '', out = {}) {
+  if (Array.isArray(value)) {
+    value.forEach((child, index) => flatten(child, `${prefix}.${index}`, out));
+    return out;
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      flatten(child, prefix ? `${prefix}.${key}` : key, out);
+    }
+    return out;
+  }
+  out[prefix] = value;
+  return out;
+}
+
+function getPath(value, keyPath) {
+  return keyPath.split('.').reduce((cur, part) => (cur == null ? undefined : cur[part]), value);
+}
+
+const { config, messages } = readLandingCatalog();
+const similarity = createApp(['similarity.js']).run('similarity');
+
+test('landing catalogs share keys, keep non-empty copy and fall back to en-US', () => {
+  assert.deepEqual(config.locales, ['pt-BR', 'en-US']);
+  assert.equal(config.defaultLocale, 'en-US');
+
+  const pt = flatten(messages['pt-BR']);
+  const en = flatten(messages['en-US']);
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(pt).sort());
+  for (const [key, value] of Object.entries(pt)) {
+    assert.equal(typeof value, typeof en[key], `type mismatch at ${key}`);
+  }
+  for (const [locale, catalog] of Object.entries(messages)) {
+    for (const [key, value] of Object.entries(flatten(catalog))) {
+      if (typeof value === 'string') {
+        assert.notEqual(value.trim(), '', `${locale}: empty message at ${key}`);
+      }
+    }
+    assert.equal(catalog.tutorial.example.phases.length, 7, `${locale}: example phases`);
+    assert.equal(catalog.problem.attempts.length, 4, `${locale}: problem attempts`);
+    assert.equal(catalog.learning.schedule.length, 7, `${locale}: schedule`);
+    assert.equal(catalog.faq.items.length, 7, `${locale}: faq`);
+  }
+
+  // Real i18n engine + landing catalog: stored > system > en-US fallback.
+  const context = {
+    I18N_CONFIG: config,
+    I18N_MESSAGES: messages,
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(read('src/js/namespace.js'), context, { filename: 'namespace.js' });
+  vm.runInContext(read('src/js/i18n.js'), context, { filename: 'i18n.js' });
+  assert.equal(
+    vm.runInContext("resolveLocale({ pref: 'system', browserLanguage: 'fr-FR', search: '' })", context),
+    'en-US'
+  );
+  assert.equal(
+    vm.runInContext("resolveLocale({ pref: 'system', browserLanguage: 'pt-BR', search: '' })", context),
+    'pt-BR'
+  );
+  assert.equal(
+    vm.runInContext("resolveLocale({ pref: 'pt-BR', browserLanguage: 'en-US', search: '' })", context),
+    'pt-BR'
+  );
+  assert.equal(
+    vm.runInContext("resolveLocale({ pref: 'system', browserLanguage: 'en-US', search: '?lang=pt-BR' })", context),
+    'pt-BR'
+  );
+});
+
+test('tutorial examples satisfy the app vault creation rules in both locales', () => {
+  for (const locale of config.locales) {
+    const example = messages[locale].tutorial.example;
+    assert.doesNotThrow(() => validateExample(example, locale, similarity));
+
+    const containsFinal = {
+      ...example,
+      phases: example.phases.map((phase, index) => (index === 0 ? example.phases[6] : phase)),
+    };
+    assert.throws(() => validateExample(containsFinal, locale, similarity), /contains the final/);
+
+    const tooDifferent = {
+      ...example,
+      phases: example.phases.map((phase, index) => (index === 5 ? 'resumo curto' : phase)),
+    };
+    assert.throws(() => validateExample(tooDifferent, locale, similarity), />= 75%/);
+
+    assert.throws(
+      () => validateExample({ ...example, phases: example.phases.slice(0, 3) }, locale, similarity),
+      /4 to 11/
+    );
+    assert.throws(
+      () => validateExample({ ...example, punchline: '  ' }, locale, similarity),
+      /punchline/
+    );
+  }
+});
+
+test('landing markup keys exist in both locales and keep the agreed CTAs/selectors', () => {
+  const staticKeys = new Set();
+  for (const match of LANDING_HTML.matchAll(/data-i18n="([^"]+)"/g)) staticKeys.add(match[1]);
+  for (const match of LANDING_HTML.matchAll(/data-i18n-attr="([^"]+)"/g)) {
+    for (const part of match[1].split(';')) {
+      const sep = part.indexOf(':');
+      if (sep > 0) staticKeys.add(part.slice(sep + 1).trim());
+    }
+  }
+  for (const key of staticKeys) {
+    for (const locale of config.locales) {
+      assert.equal(typeof getPath(messages[locale], key), 'string', `${locale}: missing ${key}`);
+    }
+  }
+
+  const dynamicKeys = new Set();
+  for (const match of LANDING_JS.matchAll(/\b(?:landingLookup|itemsFrom|t)\('([^']+)'/g)) {
+    dynamicKeys.add(match[1]);
+  }
+  for (const key of dynamicKeys) {
+    for (const locale of config.locales) {
+      assert.notEqual(getPath(messages[locale], key), undefined, `${locale}: missing ${key}`);
+    }
+  }
+
+  assert.match(LANDING_HTML, /<html lang="en-US">/);
+  assert.ok(LANDING_HTML.indexOf("localStorage.getItem(prefix + 'theme')") <
+    LANDING_HTML.indexOf('<link rel="stylesheet"'));
+  assert.equal((LANDING_HTML.match(/<h1[\s>]/g) || []).length, 1);
+  assert.equal((LANDING_HTML.match(/<main[\s>]/g) || []).length, 1);
+  assert.match(LANDING_HTML, /<a class="skip-link" href="#conteudo"/);
+  assert.match(LANDING_HTML, /id="language-switch" hidden/);
+  assert.match(LANDING_HTML, /id="theme-switch" hidden/);
+  assert.match(LANDING_HTML, /id="meta-theme-color"/);
+  for (const value of ['system', 'pt-BR', 'en-US']) {
+    assert.match(LANDING_HTML, new RegExp(`id="locale-${value}" value="${value}"`));
+  }
+  for (const value of ['system', 'light', 'dark']) {
+    assert.match(LANDING_HTML, new RegExp(`id="theme-${value}" value="${value}"`));
+  }
+  assert.match(LANDING_HTML, /<script src="\.\.\/js\/namespace\.js"><\/script>/);
+  assert.match(LANDING_HTML, /<script src="\.\.\/js\/i18n\.js"><\/script>/);
+  assert.match(LANDING_HTML, /<script src="\.\.\/js\/theme\.js"><\/script>/);
+  assert.match(LANDING_HTML, /<script src="landing\.js"><\/script>/);
+
+  assert.equal(messages['pt-BR'].hero.cta, 'Quero ter senhas seguras e fortes');
+  assert.equal(messages['pt-BR'].hero.cta, messages['pt-BR'].cta.label);
+  const ctaLinks = LANDING_HTML.match(/class="btn btn--primary btn--lg" href="\/vault\/"/g) || [];
+  assert.equal(ctaLinks.length, 2);
+  assert.doesNotMatch(LANDING_HTML + LANDING_JS, /demo\.html/);
+  assert.match(LANDING_HTML, /https:\/\/github\.com\/menestrel-mkmb\/PassCreatIve/);
+  assert.doesNotMatch(LANDING_HTML + LANDING_JS + LANDING_CSS, /zero[- ]knowledge/i);
+});
+
+test('landing CSS reuses Nord tokens with accessible motion and focus rules', () => {
+  assert.match(LANDING_CSS, /@import '\.\.\/css\/variables\.css';/);
+  assert.match(LANDING_CSS, /@import '\.\.\/css\/reset\.css';/);
+  assert.doesNotMatch(LANDING_CSS, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(LANDING_CSS, /text-transform\s*:\s*uppercase/i);
+  assert.doesNotMatch(LANDING_CSS, /outline\s*:\s*(none|0)/);
+  assert.doesNotMatch(LANDING_CSS, /url\(['"]?https?:\/\//);
+  assert.match(LANDING_CSS, /prefers-reduced-motion:\s*reduce/);
+  assert.match(LANDING_CSS, /\.problem-card__replay\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(LANDING_CSS, /\.theme-switch__label\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s);
+  assert.match(LANDING_CSS, /\.btn\s*\{[^}]*min-height:\s*48px/s);
+  assert.match(LANDING_CSS, /\.btn--sm\s*\{[^}]*min-height:\s*44px/s);
+  assert.doesNotMatch(LANDING_JS, /behavior:\s*['"]smooth['"]/);
+  assert.match(LANDING_JS, /prefers-reduced-motion:\s*reduce/);
+  assert.doesNotMatch(LANDING_CSS, /box-shadow\s*:/);
+});
+
+test('buildLanding emits a single self-contained HTML and localized assets', async () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'passcreative-landing-'));
+  try {
+    const result = await buildLanding({ outDir, silent: true });
+    const html = fs.readFileSync(result.outPath, 'utf8');
+
+    assert.ok(html.includes('<style>'));
+    assert.ok(html.includes('window.I18N_CONFIG = '));
+    assert.ok(html.includes('window.I18N_MESSAGES = '));
+    assert.doesNotMatch(html, /<link[^>]+href="landing\.css"/);
+    assert.doesNotMatch(html, /<script\s+src=/);
+    assert.doesNotMatch(html, /@import\s+['"]/);
+    assert.doesNotMatch(html, /assets\/logo\.svg/);
+    assert.match(html, /data:image\/svg\+xml/);
+    assert.ok(html.includes('No final de 2012'));
+    assert.ok(html.includes('D2012O->#Gav=uu=[H][_]'));
+    assert.ok(html.includes('github.com/menestrel-mkmb/PassCreatIve'));
+    const externalUrls = [...html.matchAll(/https?:\/\/[^\s"'<>]+/g)]
+      .map((match) => match[0])
+      .filter((url) => url !== 'http://www.w3.org/2000/svg')
+      .filter((url) => url !== 'https://www.nordtheme.com/')
+      .filter((url) => !url.startsWith('https://github.com/menestrel-mkmb/PassCreatIve'));
+    assert.deepEqual(externalUrls, []);
+
+    assert.deepEqual(
+      result.assets.slice().sort(),
+      [
+        'assets/en-US/Blocked.png',
+        'assets/en-US/Blocked2.png',
+        'assets/en-US/Creation.png',
+        'assets/en-US/Unblocked.png',
+        'assets/pt-BR/Blocked.png',
+        'assets/pt-BR/Blocked2.png',
+        'assets/pt-BR/Creation.png',
+        'assets/pt-BR/Unblocked.png',
+      ]
+    );
+    for (const asset of result.assets) {
+      const file = path.join(outDir, asset);
+      assert.ok(fs.existsSync(file), `missing built asset ${asset}`);
+      assert.ok(fs.statSync(file).size > 0, `empty built asset ${asset}`);
+    }
+    assert.match(read('scripts/build.js'), /require\('\.\/build-landing'\)/);
+    assert.match(read('scripts/build.js'), /await buildLanding\(\)/);
+    assert.ok(fs.existsSync(path.join(I18N_DIR, 'config.json')));
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
