@@ -5,7 +5,6 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const { createApp } = require('./helpers');
 const { buildLanding, validateExample, readLandingCatalog } = require('../scripts/build-landing');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -35,7 +34,6 @@ function getPath(value, keyPath) {
 }
 
 const { config, messages } = readLandingCatalog();
-const similarity = createApp(['similarity.js']).run('similarity');
 
 test('landing catalogs share keys, keep non-empty copy and fall back to en-US', () => {
   assert.deepEqual(config.locales, ['pt-BR', 'en-US']);
@@ -89,26 +87,26 @@ test('landing catalogs share keys, keep non-empty copy and fall back to en-US', 
 test('tutorial examples satisfy the app vault creation rules in both locales', () => {
   for (const locale of config.locales) {
     const example = messages[locale].tutorial.example;
-    assert.doesNotThrow(() => validateExample(example, locale, similarity));
+    assert.doesNotThrow(() => validateExample(example, locale));
 
     const containsFinal = {
       ...example,
       phases: example.phases.map((phase, index) => (index === 0 ? example.phases[6] : phase)),
     };
-    assert.throws(() => validateExample(containsFinal, locale, similarity), /contains the final/);
+    assert.throws(() => validateExample(containsFinal, locale), /contém a senha final/);
 
     const tooDifferent = {
       ...example,
       phases: example.phases.map((phase, index) => (index === 5 ? 'resumo curto' : phase)),
     };
-    assert.throws(() => validateExample(tooDifferent, locale, similarity), />= 75%/);
+    assert.throws(() => validateExample(tooDifferent, locale), /75%/);
 
     assert.throws(
-      () => validateExample({ ...example, phases: example.phases.slice(0, 3) }, locale, similarity),
-      /4 to 11/
+      () => validateExample({ ...example, phases: example.phases.slice(0, 3) }, locale),
+      /entre 3 e 10 fases/
     );
     assert.throws(
-      () => validateExample({ ...example, punchline: '  ' }, locale, similarity),
+      () => validateExample({ ...example, punchline: '  ' }, locale),
       /punchline/
     );
   }

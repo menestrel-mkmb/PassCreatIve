@@ -141,17 +141,21 @@ function getRemainingAttempts() {
 
 // ---- Create Vault ----
 
-async function createVault(phases, name) {
-  // Validate: phases always include Fase 0 (story) plus the count the user
-  // picked (3 to 10), so the array holds 4 to 11 entries.
+function assertPhaseCountRange(phases) {
+  // Phases always include Fase 0 (story) plus the count the user picked
+  // (3 to 10), so the array holds 4 to 11 entries.
   if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
     throw serviceError(
       'phaseCountRange',
       'O cofre precisa ter entre 3 e 10 fases além da Fase 0 (história).'
     );
   }
-  const vaultName = normalizeVaultName(name)
-    || t('common.defaultVaultName', { number: listVaultIds().length + 1 });
+}
+
+// Creation-time rules shared by createVault, the build scripts (demo/landing)
+// and tests. Throws phaseError/serviceError with code and phaseIndex.
+function validateVaultPhases(phases) {
+  assertPhaseCountRange(phases);
   const lastPhase = phases[phases.length - 1];
   if (!lastPhase || lastPhase.trim().length === 0) {
     throw serviceError('finalEmpty', 'A última fase (senha final) não pode ser vazia.');
@@ -202,7 +206,15 @@ async function createVault(phases, name) {
       'A última fase intermediária precisa ter ao menos 75% de similaridade com a senha final (ex.: remover espaços/pontuação mantém alta similaridade).'
     );
   }
+}
 
+async function createVault(phases, name) {
+  assertPhaseCountRange(phases);
+  const vaultName = normalizeVaultName(name)
+    || t('common.defaultVaultName', { number: listVaultIds().length + 1 });
+  validateVaultPhases(phases);
+
+  const final = phases[phases.length - 1];
   const totalPhases = phases.length;
   const phase0 = phases[0];
   const intermediates = phases.slice(1, totalPhases - 1);

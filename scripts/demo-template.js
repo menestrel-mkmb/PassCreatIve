@@ -11,7 +11,8 @@ const ROOT = path.resolve(__dirname, '..');
 const JS_DIR = path.join(ROOT, 'src', 'js');
 const FIXTURES = require(path.join(ROOT, 'src', 'demo', 'fixtures.js'));
 
-function loadAppModule(file, exportNames) {
+function loadAppModule(files, exportNames) {
+  const list = Array.isArray(files) ? files : [files];
   const context = {
     crypto: webcrypto,
     TextEncoder,
@@ -22,38 +23,25 @@ function loadAppModule(file, exportNames) {
   };
   context.window = context;
   vm.createContext(context);
-  const source = fs.readFileSync(path.join(JS_DIR, file), 'utf8');
+  for (const file of list) {
+    const source = fs.readFileSync(path.join(JS_DIR, file), 'utf8');
+    vm.runInContext(source, context, { filename: file });
+  }
   const exportExpr = `;globalThis.__exports = { ${exportNames.join(', ')} };`;
-  vm.runInContext(source + exportExpr, context, { filename: file });
+  vm.runInContext(exportExpr, context, { filename: list.join('+') });
   return context.__exports;
 }
 
-function validatePhases(phases, similarity, vaultName) {
-  if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
-    throw new Error(`Demo vault "${vaultName}" must have 4-11 phase entries.`);
-  }
-  const final = phases[phases.length - 1];
-  const lastIntermediate = phases[phases.length - 2];
-  phases.forEach((phase, i) => {
-    if (!phase || !phase.trim()) {
-      throw new Error(`Demo vault "${vaultName}" phase ${i} is empty.`);
-    }
-    if (i < phases.length - 1 && phase.includes(final)) {
-      throw new Error(`Demo vault "${vaultName}" phase ${i} contains the final password.`);
-    }
-  });
-  for (let i = 0; i < phases.length - 2; i++) {
-    if (similarity(phases[i], final) >= 0.8) {
-      throw new Error(`Demo vault "${vaultName}" phase ${i} is too similar to the final password.`);
-    }
-  }
-  if (similarity(lastIntermediate, final) < 0.75) {
-    throw new Error(`Demo vault "${vaultName}" last intermediate is too different from the final password.`);
+function validatePhases(phases, validateVaultPhases, vaultName) {
+  try {
+    validateVaultPhases(phases);
+  } catch (err) {
+    throw new Error(`Demo vault "${vaultName}": ${err.message}`);
   }
 }
 
-async function buildVaultEntry(fixture, cryptoModule, similarity) {
-  validatePhases(fixture.phases, similarity, fixture.name);
+async function buildVaultEntry(fixture, cryptoModule, validateVaultPhases) {
+  validatePhases(fixture.phases, validateVaultPhases, fixture.name);
   const finalPhase = fixture.phases[fixture.phases.length - 1];
   const intermediates = fixture.phases.slice(1, -1);
   const salt = cryptoModule.generateSalt();
@@ -100,12 +88,15 @@ async function buildDemoTemplate() {
     'generateSalt',
     'generateTokenB64',
   ]);
-  const similarityModule = loadAppModule('similarity.js', ['similarity']);
+  const { validateVaultPhases } = loadAppModule(
+    ['similarity.js', 'ui-core.js', 'services.js'],
+    ['validateVaultPhases']
+  );
   const template = {};
   for (const [locale, vaults] of Object.entries(FIXTURES)) {
     const entries = [];
     for (const fixture of vaults) {
-      entries.push(await buildVaultEntry(fixture, cryptoModule, similarityModule.similarity));
+      entries.push(await buildVaultEntry(fixture, cryptoModule, validateVaultPhases));
     }
     template[locale] = entries;
   }

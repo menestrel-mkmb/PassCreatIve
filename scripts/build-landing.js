@@ -29,9 +29,6 @@ const DOCS_DIR = path.join(ROOT, 'docs');
 const ASSETS_DIR = path.join(ROOT, 'src', 'assets');
 const DIST_LANDING = path.join(ROOT, 'dist');
 
-const SIMILARITY_BLOCK_THRESHOLD = 0.8;
-const SIMILARITY_THRESHOLD = 0.75;
-
 function readJson(filePath, label) {
   if (!fs.existsSync(filePath)) throw new Error(`Missing ${label}: ${filePath}`);
   try {
@@ -86,50 +83,34 @@ function assertCatalogParity(config, messages) {
   }
 }
 
-function loadSimilarity() {
-  const source = fs.readFileSync(path.join(JS_DIR, 'similarity.js'), 'utf8');
+let _validateVaultPhases = null;
+
+function getVaultPhaseValidator() {
+  if (_validateVaultPhases) return _validateVaultPhases;
   const context = {};
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(`${source}\n;globalThis.__similarity = similarity;`, context, {
-    filename: 'similarity.js',
-  });
-  return context.__similarity;
+  for (const file of ['similarity.js', 'ui-core.js', 'services.js']) {
+    const source = fs.readFileSync(path.join(JS_DIR, file), 'utf8');
+    vm.runInContext(source, context, { filename: file });
+  }
+  vm.runInContext('globalThis.__validateVaultPhases = validateVaultPhases;', context);
+  _validateVaultPhases = context.__validateVaultPhases;
+  return _validateVaultPhases;
 }
 
 // The tutorial example is declarative; the build enforces the same creation
 // rules the app applies to a real vault so a swapped example cannot break it.
-function validateExample(example, locale, similarity) {
+function validateExample(example, locale) {
   const label = `landing example (${locale})`;
   if (!example || typeof example !== 'object') throw new Error(`${label}: missing example`);
-  const phases = example.phases;
-  if (!Array.isArray(phases) || phases.length < 4 || phases.length > 11) {
-    throw new Error(`${label}: phases must hold 4 to 11 entries (phase 0 + 3 to 10 phases)`);
-  }
-  phases.forEach((phase, index) => {
-    if (typeof phase !== 'string' || phase.trim() === '') {
-      throw new Error(`${label}: phase ${index} must be a non-empty string`);
-    }
-  });
   if (typeof example.punchline !== 'string' || example.punchline.trim() === '') {
     throw new Error(`${label}: missing punchline`);
   }
-
-  const normalized = phases.map((phase) => phase.trim());
-  const final = normalized[normalized.length - 1];
-  for (let i = 0; i < normalized.length - 1; i++) {
-    if (normalized[i].includes(final)) {
-      throw new Error(`${label}: phase ${i} contains the final password`);
-    }
-  }
-  for (let i = 0; i < normalized.length - 2; i++) {
-    if (similarity(normalized[i], final) >= SIMILARITY_BLOCK_THRESHOLD) {
-      throw new Error(`${label}: phase ${i} is too similar to the final password (>= 80%)`);
-    }
-  }
-  const lastIntermediate = normalized[normalized.length - 2];
-  if (similarity(lastIntermediate, final) < SIMILARITY_THRESHOLD) {
-    throw new Error(`${label}: last intermediate phase must be >= 75% similar to the final password`);
+  try {
+    getVaultPhaseValidator()(example.phases);
+  } catch (err) {
+    throw new Error(`${label}: ${err.message}`);
   }
 }
 
@@ -209,9 +190,8 @@ function copyLandingAssets(messages, locales, assetsRoot) {
 async function buildLanding({ outDir = DIST_LANDING, silent = false } = {}) {
   const { config, messages } = readLandingCatalog();
   assertCatalogParity(config, messages);
-  const similarity = loadSimilarity();
   for (const locale of config.locales) {
-    validateExample(messages[locale].tutorial && messages[locale].tutorial.example, locale, similarity);
+    validateExample(messages[locale].tutorial && messages[locale].tutorial.example, locale);
   }
 
   let html = fs.readFileSync(path.join(LANDING_DIR, 'index.html'), 'utf8');
