@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.js",
-    "test": "node --test"
+    "test": "node --test",
+    "audit:fixtures": "node scripts/build.js && node scripts/make-audit-fixtures.js"
   }
 }

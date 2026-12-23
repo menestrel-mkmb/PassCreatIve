@@ -13,7 +13,13 @@ const vaultStatus = new Map(); // vault id -> integrity result
 async function refreshVaultIntegrity() {
   const ids = listVaultIds();
   for (const id of ids) {
-    vaultStatus.set(id, await verifyVaultIntegrity(id));
+    let intact = false;
+    try {
+      intact = await verifyVaultIntegrity(id);
+    } catch {
+      intact = false;
+    }
+    vaultStatus.set(id, intact);
   }
   for (const id of [...vaultStatus.keys()]) {
     if (!ids.includes(id)) vaultStatus.delete(id);
@@ -79,9 +85,15 @@ function hideLoading() {
 // ---- Helpers ----
 
 function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str).replace(/[&<>"']/g, (ch) => {
+    switch (ch) {
+      case '&': return '&amp;';
+      case '<': return '&lt;';
+      case '>': return '&gt;';
+      case '"': return '&quot;';
+      default: return '&#39;';
+    }
+  });
 }
 
 function formatDate(isoStr) {

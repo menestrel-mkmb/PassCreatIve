@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('./helpers');
 
-const FILES = ['storage.js', 'crypto.js', 'schedule.js', 'services-unlock.js'];
+const FILES = ['storage.js', 'crypto.js', 'similarity.js', 'schedule.js', 'services.js', 'services-unlock.js'];
 
 function len(value) {
   return value.length.toString(16).padStart(6, '0');

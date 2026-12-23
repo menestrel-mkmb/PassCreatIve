@@ -129,7 +129,12 @@ async function openVault(id) {
 
   showLoading();
   try {
-    const intact = await verifyVaultIntegrity(id);
+    let intact = false;
+    try {
+      intact = await verifyVaultIntegrity(id);
+    } catch {
+      intact = false;
+    }
     vaultStatus.set(id, intact);
     if (!intact) {
       showToast(t('toasts.integrityFailed'), 'error');

@@ -47,29 +47,17 @@ const STUB_TEMPLATE = {
 };
 
 test('demo fixtures pass the app creation rules in every locale', () => {
-  const app = createApp(['similarity.js']);
-  const similarity = app.run('similarity');
+  const app = createApp(['similarity.js', 'ui-core.js', 'services.js']);
+  const validateVaultPhases = app.sandbox.validateVaultPhases;
 
   assert.deepEqual(Object.keys(FIXTURES).sort(), ['en-US', 'pt-BR']);
   for (const [locale, vaults] of Object.entries(FIXTURES)) {
     assert.ok(vaults.length >= 2, `${locale}: expected demo vaults`);
     for (const vault of vaults) {
-      const phases = vault.phases;
-      const final = phases[phases.length - 1];
       assert.match(vault.id, /^[0-9a-f]{16}$/, `${locale}/${vault.name}: id`);
-      assert.ok(phases.length >= 4 && phases.length <= 11, `${locale}/${vault.name}: phase count`);
-      phases.forEach((phase, i) => {
-        assert.ok(phase.trim().length > 0, `${locale}/${vault.name}: phase ${i} non-empty`);
-        if (i < phases.length - 1) {
-          assert.equal(phase.includes(final), false, `${locale}/${vault.name}: phase ${i} must not contain final`);
-        }
-      });
-      for (let i = 0; i < phases.length - 2; i++) {
-        assert.ok(similarity(phases[i], final) < 0.8, `${locale}/${vault.name}: phase ${i} too close to final`);
-      }
-      assert.ok(
-        similarity(phases[phases.length - 2], final) >= 0.75,
-        `${locale}/${vault.name}: last intermediate must resemble final`
+      assert.doesNotThrow(
+        () => validateVaultPhases(vault.phases),
+        `${locale}/${vault.name}: invalid phases`
       );
     }
   }
