@@ -131,8 +131,8 @@ body {
 }
 
 .site-nav {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
@@ -161,10 +161,11 @@ body {
 
 .site-header__tools {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-wrap: nowrap;
+  gap: 8px;
   width: 100%;
   min-width: 0;
 }
@@ -933,6 +934,7 @@ body {
 
   .site-nav {
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     gap: 2px;
   }
@@ -948,9 +950,12 @@ body {
   }
 
   .site-header__tools {
+    flex-direction: row;
+    align-items: center;
     width: auto;
     margin-left: auto;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 4px;
   }
 
