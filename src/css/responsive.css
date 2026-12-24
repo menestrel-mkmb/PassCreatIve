@@ -60,7 +60,25 @@
   }
 
   .vault-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
+  }
+
+  .vault-bar__side:first-child {
+    order: 1;
+  }
+
+  .vault-bar__side--end {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .vault-bar__title {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left;
   }
 
   .vault-card {
@@ -70,6 +88,17 @@
 
   .vault-card__actions {
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 340px) {
+  .app-container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .app-header__tools {
+    gap: 4px;
   }
 }
 

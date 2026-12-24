@@ -42,9 +42,11 @@
   inset: 0;
   z-index: 9500;
   background: var(--overlay);
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-backdrop--visible {
@@ -58,6 +60,7 @@
   padding: 24px;
   max-width: 440px;
   width: 100%;
+  margin: auto;
   box-shadow: var(--shadow);
   animation: modal-in 0.18s ease;
 }

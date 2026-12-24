@@ -309,6 +309,23 @@ test('brand logo is wired as favicon and header title mark', () => {
   assert.match(read('scripts/build.js'), /assets\/logo\.svg/);
 });
 
+test('vault narrow-screen layout and modal scrolling rules are present', () => {
+  assert.match(
+    css['responsive.css'],
+    /@media \(max-width:\s*520px\)[\s\S]*?\.vault-bar\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s
+  );
+  assert.match(
+    css['responsive.css'],
+    /\.vault-bar__title\s*\{[^}]*flex-basis:\s*100%[^}]*text-align:\s*left/s
+  );
+  assert.match(
+    css['responsive.css'],
+    /@media \(max-width:\s*340px\)[\s\S]*?\.app-container\s*\{[^}]*padding-left:\s*12px/s
+  );
+  assert.match(css['modal.css'], /\.modal-backdrop\s*\{[^}]*overflow-y:\s*auto/s);
+  assert.match(css['modal.css'], /\.modal\s*\{[^}]*margin:\s*auto/s);
+});
+
 test('vault title bar sits below the header with centered title and state', () => {
   const appHeader = html.match(/<header class="app-header">([\s\S]*?)<\/header>/)[1];
   assert.doesNotMatch(appHeader, /id="btn-back-list"|id="header-badge"|id="btn-relock"|id="dashboard-title"/);
