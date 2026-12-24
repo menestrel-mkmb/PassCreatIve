@@ -222,6 +222,9 @@ test('interactive targets and component states follow the system', () => {
   assert.match(css['toast.css'], /\.toast\s*\{[^}]*background:\s*var\(--bg\)[^}]*color:\s*var\(--text\)/s);
   assert.match(css['layout.css'], /\.app-header__badge\s*\{[^}]*border-radius:\s*var\(--radius-pill\)/s);
   assert.match(css['modal.css'], /\.modal\s*\{[^}]*border-radius:\s*var\(--radius-window\)[^}]*box-shadow:\s*var\(--shadow\)/s);
+  assert.match(css['layout.css'], /\.panel-grid > \*\s*\{[^}]*min-width:\s*0/s);
+  assert.match(css['components.css'], /\.table-wrapper\s*\{[^}]*max-width:\s*100%/s);
+  assert.match(css['layout.css'], /\.vault-card__actions\s*\{[^}]*flex-wrap:\s*wrap/s);
 });
 
 test('header theme switch exposes three accessible radio options', () => {

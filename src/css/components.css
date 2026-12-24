@@ -198,9 +198,11 @@
 
 /* ---- History table ---- */
 .table-wrapper {
+  max-width: 100%;
   overflow-x: auto;
   max-height: 360px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table {

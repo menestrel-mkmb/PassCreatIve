@@ -316,6 +316,7 @@ body {
 
 .vault-card__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
 }
@@ -395,6 +396,10 @@ body {
   display: grid;
   grid-template-columns: 1fr;
   gap: 20px;
+}
+
+.panel-grid > * {
+  min-width: 0;
 }
 
 /* Locked/unlocked view wrappers: vertical rhythm like the rest of the app */
