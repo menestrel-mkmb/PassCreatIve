@@ -132,16 +132,22 @@
     "prints": [
       {
         "asset": "Creation.png",
+        "width": 760,
+        "height": 900,
         "alt": "Vault creation screen with the example phases filled in.",
         "caption": "Creating the vault: the story and each phase typed into the form."
       },
       {
         "asset": "Blocked2.png",
+        "width": 760,
+        "height": 1079,
         "alt": "Locked vault screen with every intermediate phase revealed and the attempt counter.",
         "caption": "Training: revealed phases stay visible and every attempt counts."
       },
       {
         "asset": "Unblocked.png",
+        "width": 760,
+        "height": 1420,
         "alt": "Unlocked vault screen with calendar progress, history and advanced actions.",
         "caption": "Unlocked: calendar, history and backup appear."
       }

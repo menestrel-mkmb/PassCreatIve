@@ -172,6 +172,8 @@ function renderTutorialPrints() {
     const figure = createEl('figure', 'print');
     const img = document.createElement('img');
     img.src = `assets/${locale}/${print.asset}`;
+    img.width = print.width;
+    img.height = print.height;
     img.alt = print.alt || '';
     img.loading = 'lazy';
     img.decoding = 'async';

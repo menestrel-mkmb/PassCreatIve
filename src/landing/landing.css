@@ -146,6 +146,7 @@ body {
   font-size: 0.94rem;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   transition: background var(--transition), color var(--transition);
 }
 
@@ -347,8 +348,9 @@ body {
 
 .btn--lg {
   min-height: 56px;
-  padding: 0 28px;
+  padding: 12px 28px;
   font-size: 1.05rem;
+  line-height: 1.25;
 }
 
 /* ---- Hero ---- */
@@ -511,12 +513,12 @@ body {
 .card-grid {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
 .card-grid--two {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: 1fr;
 }
 
 .info-card {
@@ -535,6 +537,7 @@ body {
 .info-card p {
   color: var(--text-2);
   font-size: 0.96rem;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Tutorial ---- */
@@ -542,7 +545,7 @@ body {
 .step-grid {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: 1fr;
   gap: 14px;
 }
 
@@ -571,6 +574,7 @@ body {
 .step-card p {
   color: var(--text-2);
   font-size: 0.93rem;
+  overflow-wrap: anywhere;
 }
 
 .example {
@@ -626,6 +630,11 @@ body {
 }
 
 .phase-list__item--final code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  vertical-align: bottom;
   font-family: var(--font-mono);
   color: var(--text);
   font-size: 1rem;
@@ -642,14 +651,16 @@ body {
 
 .print-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: 1fr;
   gap: 20px;
+  align-items: start;
 }
 
 .print {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .print img {
@@ -684,8 +695,12 @@ body {
 .schedule {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+.schedule > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .schedule__item {
@@ -826,6 +841,71 @@ body {
 
 /* ---- Responsive ---- */
 
+@media (min-width: 560px) {
+  .step-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 600px) {
+  .schedule {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .schedule > li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 640px) {
+  .card-grid,
+  .card-grid--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card-grid > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .print-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .print-grid > .print:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: calc(50% - 10px);
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .step-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .card-grid > li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .print-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .print-grid > .print:last-child:nth-child(odd) {
+    grid-column: auto;
+    width: auto;
+    margin-inline: 0;
+  }
+
+  .schedule {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1100px) {
   .site-header {
     position: sticky;
@@ -834,7 +914,6 @@ body {
   }
 
   .site-header__inner {
-    flex-wrap: nowrap;
     gap: 8px 12px;
   }
 
@@ -848,7 +927,7 @@ body {
 
   .site-nav {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 2px;
   }
 
@@ -866,7 +945,6 @@ body {
     width: auto;
     margin-left: auto;
     justify-content: flex-end;
-    flex-wrap: nowrap;
     gap: 4px;
   }
 
@@ -884,11 +962,7 @@ body {
   }
 
   .hero__media {
-    justify-content: flex-start;
-  }
-
-  .shot--hero {
-    max-width: 380px;
+    justify-content: center;
   }
 
   .section {
@@ -930,8 +1004,26 @@ body {
   }
 
   .hero__actions,
-  .hero__actions .btn {
+  .hero__actions .btn,
+  .cta-card .btn {
     width: 100%;
+  }
+}
+
+@media (max-width: 414px) {
+  .btn--lg {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .btn--lg {
+    font-size: 1rem;
+  }
+
+  .phase-list__item--final code {
+    font-size: 0.88rem;
   }
 }
 

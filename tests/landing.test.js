@@ -55,6 +55,11 @@ test('landing catalogs share keys, keep non-empty copy and fall back to en-US', 
     assert.equal(catalog.problem.attempts.length, 4, `${locale}: problem attempts`);
     assert.equal(catalog.learning.schedule.length, 7, `${locale}: schedule`);
     assert.equal(catalog.faq.items.length, 7, `${locale}: faq`);
+    assert.deepEqual(
+      catalog.tutorial.prints.map((print) => [print.width, print.height]),
+      [[760, 900], [760, 1079], [760, 1420]],
+      `${locale}: print dimensions`
+    );
   }
 
   // Real i18n engine + landing catalog: stored > system > en-US fallback.
@@ -140,6 +145,7 @@ test('landing markup keys exist in both locales and keep the agreed CTAs/selecto
   assert.match(LANDING_HTML, /<html lang="en-US">/);
   assert.ok(LANDING_HTML.indexOf("localStorage.getItem(prefix + 'theme')") <
     LANDING_HTML.indexOf('<link rel="stylesheet"'));
+  assert.match(LANDING_HTML, /id="hero-shot"[^>]*width="760" height="1085"/);
   assert.equal((LANDING_HTML.match(/<h1[\s>]/g) || []).length, 1);
   assert.equal((LANDING_HTML.match(/<main[\s>]/g) || []).length, 1);
   assert.match(LANDING_HTML, /<a class="skip-link" href="#conteudo"/);
@@ -216,6 +222,18 @@ test('landing CSS reuses Nord tokens with accessible motion and focus rules', ()
   assert.match(LANDING_JS, /function initLandingHeaderOffset/);
   assert.match(LANDING_JS, /--landing-header-offset/);
   assert.match(LANDING_JS, /ResizeObserver/);
+  assert.match(LANDING_JS, /img\.width = print\.width/);
+  assert.match(LANDING_JS, /img\.height = print\.height/);
+
+  assert.match(LANDING_CSS, /\.step-grid\s*\{[^}]*grid-template-columns:\s*1fr/s);
+  assert.match(LANDING_CSS, /\.card-grid\s*\{[^}]*grid-template-columns:\s*1fr/s);
+  assert.match(LANDING_CSS, /\.print-grid\s*\{[^}]*grid-template-columns:\s*1fr/s);
+  assert.match(LANDING_CSS, /\.schedule\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+  assert.match(LANDING_CSS, /\.btn--lg\s*\{[^}]*padding:\s*12px 28px[^}]*line-height:\s*1\.25/s);
+  assert.match(LANDING_CSS, /\.cta-card \.btn\s*\{[^}]*width:\s*100%/s);
+  assert.match(LANDING_CSS, /\.phase-list__item--final code\s*\{[^}]*white-space:\s*nowrap/s);
+  assert.match(LANDING_CSS, /\.step-card p\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+  assert.match(LANDING_CSS, /\.info-card p\s*\{[^}]*overflow-wrap:\s*anywhere/s);
 });
 
 test('buildLanding emits a single self-contained HTML and localized assets', async () => {

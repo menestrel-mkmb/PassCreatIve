@@ -132,16 +132,22 @@
     "prints": [
       {
         "asset": "Creation.png",
+        "width": 760,
+        "height": 900,
         "alt": "Tela de criação de cofre com as fases do exemplo preenchidas.",
         "caption": "Criando o cofre: a história e cada fase digitadas no formulário."
       },
       {
         "asset": "Blocked2.png",
+        "width": 760,
+        "height": 1079,
         "alt": "Tela bloqueada do cofre com todas as fases intermediárias liberadas e o contador de tentativas.",
         "caption": "Treinando: as fases liberadas ficam visíveis e cada tentativa conta."
       },
       {
         "asset": "Unblocked.png",
+        "width": 760,
+        "height": 1420,
         "alt": "Tela desbloqueada do cofre com o progresso do calendário, o histórico e as ações avançadas.",
         "caption": "Desbloqueado: calendário, histórico e backup aparecem."
       }
