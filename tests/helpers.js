@@ -75,4 +75,10 @@ function createApp(files, extraGlobals = {}) {
   };
 }
 
-module.exports = { createApp, I18N_CATALOG };
+function operationError(message = 'The operation failed for an operation-specific reason') {
+  const err = new Error(message);
+  err.name = 'OperationError';
+  return err;
+}
+
+module.exports = { createApp, I18N_CATALOG, operationError };

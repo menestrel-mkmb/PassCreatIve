@@ -5,7 +5,8 @@
     "vault": "Cofre",
     "defaultVaultName": "Cofre {number}",
     "importedVaultName": "Cofre importado",
-    "stepOf": "Step {step} de {max}"
+    "stepOf": "Step {step} de {max}",
+    "autoImportedName": "Cofre importado {date}"
   },
   "meta": {
     "description": "Treino de memória para senhas com criptografia local, sem servidor."
@@ -69,7 +70,10 @@
     "unreadable": "Dados ilegíveis",
     "createdOn": "Criado em {date}",
     "open": "Abrir",
-    "delete": "Excluir"
+    "delete": "Excluir",
+    "rename": "Renomear",
+    "verifyErrorBadge": "Não foi possível verificar",
+    "verifyErrorProgress": "Verificação indisponível"
   },
   "setup": {
     "title": "Criar novo cofre",
@@ -179,7 +183,9 @@
     "deleted": "Cofre excluído com sucesso.",
     "phasesRevealed": "Fases intermediárias reveladas.",
     "sessionLocked": "Sessão bloqueada. Fases bloqueadas novamente.",
-    "destroyMismatch": "Texto não confere. Exclusão cancelada."
+    "destroyMismatch": "Texto não confere. Exclusão cancelada.",
+    "renamed": "Cofre renomeado.",
+    "importResetSuccess": "Cofre \"{name}\" importado com o progresso resetado (Step 0)."
   },
   "modals": {
     "importTitle": "Importar cofre",
@@ -218,9 +224,54 @@
     "unlockToExport": "Desbloqueie o cofre para exportar.",
     "backupInvalidFormat": "Formato de backup inválido ou incompatível.",
     "backupWrongPassword": "Senha incorreta ou arquivo corrompido.",
-    "backupTampered": "Arquivo adulterado: a verificação de integridade falhou."
+    "backupTampered": "Arquivo adulterado: a verificação de integridade falhou.",
+    "nameEmpty": "Digite um nome para o cofre.",
+    "vaultIntegrityFailed": "A integridade deste cofre não pôde ser confirmada. Nada foi alterado.",
+    "storageSaveFailed": "Não foi possível salvar os dados do cofre.",
+    "integrityFailed": "Não foi possível calcular a integridade do cofre."
   },
   "export": {
     "filename": "cofre-senhas-backup-{key}.json"
+  },
+  "renameModal": {
+    "title": "Renomear cofre",
+    "label": "Nome do cofre",
+    "placeholder": "Ex.: Trabalho, Banco…",
+    "ok": "Renomear"
+  },
+  "resetImportModal": {
+    "title": "Backup com dados inconsistentes",
+    "body": "A senha está correta e o arquivo não parece adulterado, mas há dados inválidos de data/estado/histórico. Você pode importar mesmo assim recriando o cofre: as mesmas fases e a senha final serão mantidas, mas o cofre volta ao Step 0, perde todo o histórico e recebe novas chaves internas. O nome atual será mantido (ou você poderá renomear depois).",
+    "nameNote": "Nome inválido: será usado um nome automático com data/hora.",
+    "listTitle": "Isto será apagado:",
+    "itemStep": "Progresso do Step",
+    "itemHistory": "Histórico de tentativas",
+    "itemDates": "Datas de progresso",
+    "ok": "Importar e voltar para Step 0"
+  },
+  "errorModal": {
+    "title": "Algo deu errado",
+    "backupTitle": "Importação bloqueada",
+    "close": "Entendi",
+    "detailsSummary": "Detalhes técnicos",
+    "unexpected": "Ocorreu um erro inesperado. Se o problema continuar, recarregue a página.",
+    "uncertain": "Algo deu errado e não foi possível confirmar o estado dos dados. Recarregue a página antes de continuar ou importe um backup.",
+    "startup": "Não foi possível iniciar. Recarregue a página.",
+    "unlockScreen": "O cofre foi desbloqueado, mas a tela não pôde ser atualizada. Seus dados foram salvos. Recarregue a página.",
+    "saveAttempt": "Não foi possível concluir a tentativa. Nada foi salvo ou alterado.",
+    "setup": "Não foi possível criar o cofre. Nada foi salvo ou alterado.",
+    "setupSaved": "O cofre foi criado, mas a tela não pôde ser atualizada. Recarregue a página.",
+    "surrender": "Não foi possível concluir a desistência. Nada foi salvo ou alterado.",
+    "openVault": "Não foi possível abrir o cofre. Nada foi alterado. Tente novamente ou recarregue a página.",
+    "openVaultSaved": "O cofre foi aberto, mas a tela não pôde ser atualizada. Recarregue a página.",
+    "lockVault": "Não foi possível bloquear a sessão. Nada foi alterado.",
+    "export": "Não foi possível exportar o cofre. Nenhum arquivo foi gerado.",
+    "import": "Não foi possível importar o backup. Nada foi salvo ou alterado.",
+    "importSaved": "O cofre foi importado, mas a tela não pôde ser atualizada. Recarregue a página.",
+    "delete": "Não foi possível excluir o cofre. Nada foi alterado.",
+    "rename": "Não foi possível renomear o cofre. Nada foi alterado.",
+    "renameSaved": "O nome foi salvo, mas a tela não pôde ser atualizada. Recarregue a página.",
+    "render": "A tela não pôde ser atualizada. Recarregue a página.",
+    "landing": "Não foi possível carregar a página. Recarregue ou tente novamente."
   }
 }

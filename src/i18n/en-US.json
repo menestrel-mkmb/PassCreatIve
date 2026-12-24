@@ -5,7 +5,8 @@
     "vault": "Vault",
     "defaultVaultName": "Vault {number}",
     "importedVaultName": "Imported vault",
-    "stepOf": "Step {step} of {max}"
+    "stepOf": "Step {step} of {max}",
+    "autoImportedName": "Imported vault {date}"
   },
   "meta": {
     "description": "Memory training for passwords with local encryption, no server."
@@ -69,7 +70,10 @@
     "unreadable": "Unreadable data",
     "createdOn": "Created on {date}",
     "open": "Open",
-    "delete": "Delete"
+    "delete": "Delete",
+    "rename": "Rename",
+    "verifyErrorBadge": "Could not verify",
+    "verifyErrorProgress": "Verification unavailable"
   },
   "setup": {
     "title": "Create new vault",
@@ -179,7 +183,9 @@
     "deleted": "Vault deleted successfully.",
     "phasesRevealed": "Intermediate phases revealed.",
     "sessionLocked": "Session locked. Phases locked again.",
-    "destroyMismatch": "Text does not match. Deletion cancelled."
+    "destroyMismatch": "Text does not match. Deletion cancelled.",
+    "renamed": "Vault renamed.",
+    "importResetSuccess": "Vault \"{name}\" imported with progress reset (Step 0)."
   },
   "modals": {
     "importTitle": "Import vault",
@@ -218,9 +224,54 @@
     "unlockToExport": "Unlock the vault to export.",
     "backupInvalidFormat": "Invalid or incompatible backup format.",
     "backupWrongPassword": "Wrong password or corrupted file.",
-    "backupTampered": "Tampered file: integrity verification failed."
+    "backupTampered": "Tampered file: integrity verification failed.",
+    "nameEmpty": "Enter a vault name.",
+    "vaultIntegrityFailed": "This vault's integrity could not be verified. Nothing was changed.",
+    "storageSaveFailed": "Could not save the vault data.",
+    "integrityFailed": "Could not compute the vault integrity."
   },
   "export": {
     "filename": "password-vault-backup-{key}.json"
+  },
+  "renameModal": {
+    "title": "Rename vault",
+    "label": "Vault name",
+    "placeholder": "E.g. Work, Bank…",
+    "ok": "Rename"
+  },
+  "resetImportModal": {
+    "title": "Backup with inconsistent data",
+    "body": "The password is correct and the file does not look tampered with, but there is invalid date/state/history data. You can still import by recreating the vault: the same phases and final password are kept, but the vault goes back to Step 0, loses all history and gets new internal keys. The current name is kept (or you can rename it later).",
+    "nameNote": "Invalid name: an automatic name with date/time will be used.",
+    "listTitle": "This will be erased:",
+    "itemStep": "Step progress",
+    "itemHistory": "Attempt history",
+    "itemDates": "Progress dates",
+    "ok": "Import and return to Step 0"
+  },
+  "errorModal": {
+    "title": "Something went wrong",
+    "backupTitle": "Import blocked",
+    "close": "Got it",
+    "detailsSummary": "Technical details",
+    "unexpected": "An unexpected error occurred. If the problem continues, reload the page.",
+    "uncertain": "Something went wrong and the data state could not be confirmed. Reload the page before continuing or import a backup.",
+    "startup": "Could not start. Reload the page.",
+    "unlockScreen": "The vault was unlocked, but the screen could not be updated. Your data was saved. Reload the page.",
+    "saveAttempt": "The attempt could not be completed. Nothing was saved or changed.",
+    "setup": "The vault could not be created. Nothing was saved or changed.",
+    "setupSaved": "The vault was created, but the screen could not be updated. Reload the page.",
+    "surrender": "The surrender could not be completed. Nothing was saved or changed.",
+    "openVault": "The vault could not be opened. Nothing was changed. Try again or reload the page.",
+    "openVaultSaved": "The vault opened, but the screen could not be updated. Reload the page.",
+    "lockVault": "The session could not be locked. Nothing was changed.",
+    "export": "The vault could not be exported. No file was generated.",
+    "import": "The backup could not be imported. Nothing was saved or changed.",
+    "importSaved": "The vault was imported, but the screen could not be updated. Reload the page.",
+    "delete": "The vault could not be deleted. Nothing was changed.",
+    "rename": "The vault could not be renamed. Nothing was changed.",
+    "renameSaved": "The name was saved, but the screen could not be updated. Reload the page.",
+    "render": "The screen could not be updated. Reload the page.",
+    "landing": "The page could not be loaded. Reload or try again."
   }
 }

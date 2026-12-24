@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createApp } = require('./helpers');
+const { createApp, operationError } = require('./helpers');
 
 const FILES = [
   'storage.js',
@@ -48,7 +48,7 @@ test('a valid password is decrypted even when an earlier phase ties the last one
   const calls = [];
   app.sandbox.decryptVaultAsync = async (...args) => {
     calls.push(args);
-    throw new Error('wrong password');
+    throw operationError();
   };
 
   const result = await app.sandbox.attemptCombined('MinhaSenha123');
@@ -64,7 +64,7 @@ test('a failed password attempt is persisted in meta and survives a reload', asy
   const app = createApp(FILES);
   seedVault(app, baseMeta(), ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']);
   app.sandbox.decryptVaultAsync = async () => {
-    throw new Error('wrong password');
+    throw operationError();
   };
 
   await app.sandbox.attemptCombined('zzzzzzzzzzzz');
@@ -81,7 +81,7 @@ test('the final-password cap only engages after the last intermediate', async ()
   const app = createApp(FILES);
   seedVault(app, baseMeta(), ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']);
   app.sandbox.decryptVaultAsync = async () => {
-    throw new Error('wrong password');
+    throw operationError();
   };
 
   const result = await app.sandbox.attemptCombined('zzzzzzzzzzzz');
@@ -177,4 +177,22 @@ test('createVault stores a name and returns the new vault id', async () => {
   assert.equal(persisted[0].writes.vaultRaw, 'ct');
   assert.ok(persisted[0].writes.salt);
   assert.ok(persisted[0].writes.phasesObf);
+});
+
+test('environment error in decrypt does not consume an attempt or save meta', async () => {
+  const app = createApp(FILES);
+  seedVault(app, baseMeta(), ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']);
+  app.sandbox.decryptVaultAsync = async () => {
+    throw new TypeError('crypto unavailable');
+  };
+
+  await assert.rejects(
+    app.sandbox.attemptCombined('MinhaSenha123'),
+    (err) => err.name === 'TypeError'
+  );
+
+  assert.equal(app.sandbox.getRemainingAttempts().remaining, 10);
+  const saved = JSON.parse(app.store.get('app:v:v1:meta'));
+  assert.equal(saved.attemptLog.length, 0);
+  assert.equal(saved.consecutiveFailures, 0);
 });

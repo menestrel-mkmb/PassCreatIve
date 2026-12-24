@@ -20,7 +20,10 @@ test('saveMeta rejects a failed write but keeps the chain usable', async () => {
   activate(app);
 
   app.setMetaFailure(true);
-  await assert.rejects(app.sandbox.saveMeta({ totalPhases: 4 }), /quota exceeded/);
+  await assert.rejects(
+    app.sandbox.saveMeta({ totalPhases: 4 }),
+    (err) => err.code === 'storageSaveFailed'
+  );
 
   app.setMetaFailure(false);
   await app.sandbox.saveMeta({ totalPhases: 4 });
@@ -38,7 +41,7 @@ test('persistVault rolls every key back when the meta write fails', async () => 
       { totalPhases: 4 },
       { phasesObf: 'new-phases', salt: 'new-salt', vaultRaw: 'new-vault' }
     ),
-    /quota exceeded/
+    (err) => err.code === 'storageSaveFailed'
   );
   app.setMetaFailure(false);
 
@@ -137,4 +140,44 @@ test('a missing meta marks the vault as corrupt', async () => {
   app.store.set('app:v:v1:salt', 'orphan');
 
   assert.equal(await app.sandbox.verifyVaultIntegrity('v1'), false);
+});
+
+test('saveMeta rejects when the integrity hash fails and writes nothing', async () => {
+  const app = createApp(FILES);
+  activate(app);
+  seedVault(app);
+
+  app.sandbox.hashMetaVault = async () => {
+    throw new Error('digest failed');
+  };
+
+  await assert.rejects(
+    app.sandbox.saveMeta({ totalPhases: 4 }),
+    (err) => err.code === 'integrityFailed'
+  );
+  assert.equal(app.store.get('app:v:v1:meta'), 'old-meta');
+});
+
+test('persistVault flags an error when rollback itself fails', async () => {
+  const app = createApp(FILES);
+  activate(app);
+  seedVault(app);
+
+  const storage = app.sandbox.localStorage;
+  const originalSetItem = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key.endsWith(':meta')) throw new Error('quota exceeded');
+    if (key.endsWith(':phases_obf') && value === 'old-phases') {
+      throw new Error('restore failed');
+    }
+    originalSetItem(key, value);
+  };
+
+  await assert.rejects(
+    app.sandbox.persistVault(
+      { totalPhases: 4 },
+      { phasesObf: 'new-phases', salt: 'new-salt', vaultRaw: 'new-vault' }
+    ),
+    (err) => err.rollbackFailed === true
+  );
 });

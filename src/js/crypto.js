@@ -124,6 +124,14 @@ function bytesToHex(bytes) {
   return hex;
 }
 
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
 async function sha256Hex(input) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
   return bytesToHex(new Uint8Array(digest));
@@ -150,6 +158,32 @@ async function hmacSha256Hex(keyB64, message) {
   );
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
   return bytesToHex(new Uint8Array(sig));
+}
+
+// Constant-time verification through WebCrypto: verify() compares the tag
+// without leaking timing information. Returns false for any malformed input.
+async function hmacSha256VerifyHex(keyB64, message, signatureHex) {
+  if (typeof signatureHex !== 'string' || !/^[0-9a-f]{64}$/i.test(signatureHex)) {
+    return false;
+  }
+  try {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      base64ToBytes(keyB64),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const signature = hexToBytes(signatureHex);
+    return await crypto.subtle.verify(
+      'HMAC',
+      key,
+      signature,
+      new TextEncoder().encode(message)
+    );
+  } catch {
+    return false;
+  }
 }
 
 // Random export token (32 bytes), stored INSIDE the encrypted vault — it only

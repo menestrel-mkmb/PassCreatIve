@@ -232,3 +232,11 @@ test('buildLanding emits a single self-contained HTML and localized assets', asy
     fs.rmSync(outDir, { recursive: true, force: true });
   }
 });
+
+test('landing ships a static catalog-independent error notice', () => {
+  assert.match(LANDING_HTML, /id="landing-error"/);
+  assert.match(LANDING_HTML, /Não foi possível carregar a página/);
+  assert.match(LANDING_JS, /function showLandingError/);
+  assert.match(LANDING_JS, /animate\(\)\.catch\(showLandingError\)/);
+  assert.match(LANDING_JS, /initLanding\(\)\.catch\(showLandingError\)/);
+});

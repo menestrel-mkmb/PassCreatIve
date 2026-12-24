@@ -205,6 +205,13 @@ function t(key, params = {}) {
   return resolveI18nMessage(key, params);
 }
 
+// Resolves a message key, falling back to literal text when the catalog is not
+// available (e.g. boot failed before initI18n loaded it).
+function tOr(key, fallback, params = {}) {
+  if (hasI18nMessage(key)) return t(key, params);
+  return interpolateI18n(fallback !== undefined ? fallback : key, params);
+}
+
 function hasI18nMessage(key) {
   const messages = getI18nMessages();
   const locale = getCurrentLocale();
@@ -274,9 +281,14 @@ function setLocalePref(pref, { persist = false } = {}) {
   _currentLocalePref = normalizeLocalePref(pref);
   _currentLocale = resolveLocaleForPref(_currentLocalePref);
   if (persist) saveLocalePref(_currentLocalePref);
-  applyTranslations();
-  syncLanguageUi();
-  if (typeof renderApp === 'function') renderApp();
+  try {
+    applyTranslations();
+    syncLanguageUi();
+    if (typeof renderApp === 'function') renderApp();
+  } catch (err) {
+    if (typeof reportUnexpectedError === 'function') reportUnexpectedError(err, 'render');
+    else throw err;
+  }
   return _currentLocale;
 }
 
@@ -312,7 +324,12 @@ async function initI18n() {
         : null;
       if (!input || typeof input.addEventListener !== 'function') continue;
       input.addEventListener('change', () => {
-        if (input.checked) setLocalePref(pref, { persist: true });
+        if (!input.checked) return;
+        try {
+          setLocalePref(pref, { persist: true });
+        } catch (err) {
+          if (typeof reportUnexpectedError === 'function') reportUnexpectedError(err, 'render');
+        }
       });
     }
   }

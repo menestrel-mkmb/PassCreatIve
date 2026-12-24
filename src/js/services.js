@@ -41,6 +41,41 @@ function normalizeVaultName(name) {
   return value;
 }
 
+// Automatic name for imports with an invalid/missing name. Keeps the local
+// date/time and fits inside the 60-character vault name limit.
+function autoVaultName(now = new Date()) {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const date = `${year}-${month}-${day} ${hours}:${minutes}`;
+  return t('common.autoImportedName', { date });
+}
+
+// Rename re-validates integrity first: saving meta recomputes integrity, so a
+// rename on a tampered vault would overwrite the evidence with a valid hash.
+async function renameVault(id, name) {
+  const normalized = normalizeVaultName(name);
+  if (!normalized) {
+    throw serviceError('nameEmpty', 'Digite um nome para o cofre.');
+  }
+  const meta = loadMeta(id);
+  if (!meta) {
+    throw serviceError('vaultNotFound', 'Nenhum cofre encontrado.');
+  }
+  const intact = await verifyVaultIntegrity(id);
+  if (!intact) {
+    throw serviceError(
+      'vaultIntegrityFailed',
+      'A integridade deste cofre não pôde ser confirmada. Nada foi alterado.'
+    );
+  }
+  meta.name = normalized;
+  await saveMeta(meta, id);
+  return meta;
+}
+
 // Throws an error that also carries the phase index, so the UI can highlight
 // the exact input that was rejected.
 function phaseError(phaseIndex, code, message, params) {

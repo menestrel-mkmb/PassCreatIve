@@ -8,9 +8,12 @@
  * a valid v2 header, HMAC and encrypted segments. Fictional password only.
  *
  * Output (dist/ is ignored by git):
- *   step-log-null.json  valid backup whose decrypted vault.stepLog is [null]
- *   invalid-date.json   valid backup whose meta.lastStepChangeDate is garbage
- *   quote-key.html      helper that plants a quote-breaking vault key
+ *   step-log-null.json     valid backup whose decrypted vault.stepLog is [null]
+ *   invalid-date.json      valid backup whose meta.lastStepChangeDate is garbage
+ *   invalid-name.json      valid backup whose meta.name exceeds 60 characters
+ *   tampered-step-log.json step-log-null.json with the last HMAC hex char flipped
+ *   oversized-kdf.json     bundle with a v2 header above the 2M KDF ceiling
+ *   quote-key.html         helper that plants a quote-breaking vault key
  */
 
 const fs = require('node:fs');
@@ -177,6 +180,14 @@ async function main() {
   });
   writeJson('step-log-null.json', stepLogNull.json);
 
+  const tampered = JSON.parse(JSON.stringify(stepLogNull.json));
+  const tamperedKey = Object.keys(tampered)[0];
+  const tamperedValue = tampered[tamperedKey];
+  const lastChar = tamperedValue.slice(-1);
+  const replacement = lastChar.toLowerCase() === 'e' ? 'f' : 'e';
+  tampered[tamperedKey] = tamperedValue.slice(0, -1) + replacement;
+  writeJson('tampered-step-log.json', tampered);
+
   const invalidDate = await buildSealedBackup({
     id: 'ad17000000000002',
     meta: buildMeta({ lastStepChangeDate: 'garbage' }),
@@ -187,6 +198,23 @@ async function main() {
     },
   });
   writeJson('invalid-date.json', invalidDate.json);
+
+  const oversized = JSON.parse(JSON.stringify(invalidDate.json));
+  const oversizedKey = Object.keys(oversized)[0];
+  // Rejects in the format parser before any PBKDF2 (8,388,607 > 2,000,000).
+  oversized[oversizedKey] = 'v2:7fffff' + oversized[oversizedKey].slice(9);
+  writeJson('oversized-kdf.json', oversized);
+
+  const invalidName = await buildSealedBackup({
+    id: 'ad17000000000003',
+    meta: buildMeta({ name: 'Cofre com nome inválido '.repeat(3) }),
+    vault: {
+      stepLog: [],
+      successfulUnlockTimestamps: [],
+      exportToken: createAppSandbox().generateTokenB64(),
+    },
+  });
+  writeJson('invalid-name.json', invalidName.json);
 
   fs.writeFileSync(path.join(OUT_DIR, 'quote-key.html'), quoteKeyPage(), 'utf8');
   console.log('  ✓ dist/audit-fixtures/quote-key.html');

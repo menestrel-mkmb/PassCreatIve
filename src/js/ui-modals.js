@@ -170,6 +170,157 @@ function showDestroyConfirmModal(phase0) {
   });
 }
 
+// ---- Error Modal (unexpected errors and hard-block import failures) ----
+
+let _errorModalOpen = null;
+
+function showErrorModal({ title, message, details } = {}) {
+  const backdrop = document.getElementById('modal-error');
+  if (!backdrop) return Promise.resolve();
+  const titleEl = document.getElementById('modal-error-title');
+  const bodyEl = document.getElementById('modal-error-body');
+  const detailsEl = document.getElementById('modal-error-details');
+  const summaryEl = document.getElementById('modal-error-details-summary');
+  const detailsTextEl = document.getElementById('modal-error-details-text');
+  const closeBtn = document.getElementById('modal-error-close');
+
+  const closeLabel = typeof tOr === 'function' ? tOr('errorModal.close', 'Entendi') : 'Entendi';
+  const summaryLabel = typeof tOr === 'function'
+    ? tOr('errorModal.detailsSummary', 'Detalhes técnicos')
+    : 'Detalhes técnicos';
+  const applyContent = () => {
+    if (titleEl) titleEl.textContent = title || '';
+    if (bodyEl) bodyEl.textContent = message || '';
+    if (detailsTextEl) detailsTextEl.textContent = details || '';
+    if (detailsEl) detailsEl.hidden = !details;
+    if (summaryEl) summaryEl.textContent = summaryLabel;
+    if (closeBtn) closeBtn.textContent = closeLabel;
+  };
+
+  if (_errorModalOpen) {
+    applyContent();
+    return _errorModalOpen.promise;
+  }
+
+  let resolvePromise;
+  const promise = new Promise((resolve) => { resolvePromise = resolve; });
+  let deactivate = () => {};
+
+  const cleanup = () => {
+    deactivate();
+    closeBtn.removeEventListener('click', onClose);
+    backdrop.classList.remove('modal-backdrop--visible');
+    _errorModalOpen = null;
+    resolvePromise();
+  };
+  const onClose = () => cleanup();
+
+  applyContent();
+  backdrop.classList.add('modal-backdrop--visible');
+  closeBtn.addEventListener('click', onClose);
+  deactivate = activateDialog(backdrop, closeBtn, onClose);
+  _errorModalOpen = { promise, applyContent };
+  return promise;
+}
+
+// ---- Reset Import Confirmation Modal ----
+
+function showResetImportModal({ showNameNote = false } = {}) {
+  return new Promise((resolve) => {
+    const backdrop = document.getElementById('modal-reset-import');
+    const cancelBtn = document.getElementById('modal-reset-import-cancel');
+    const okBtn = document.getElementById('modal-reset-import-ok');
+    const nameNote = document.getElementById('modal-reset-import-name-note');
+    if (nameNote) nameNote.hidden = !showNameNote;
+    backdrop.classList.add('modal-backdrop--visible');
+
+    const cleanup = (result) => {
+      deactivate();
+      backdrop.classList.remove('modal-backdrop--visible');
+      cancelBtn.removeEventListener('click', onCancel);
+      okBtn.removeEventListener('click', onOk);
+      resolve(result);
+    };
+    const onCancel = () => cleanup(false);
+    const onOk = () => cleanup(true);
+
+    cancelBtn.addEventListener('click', onCancel);
+    okBtn.addEventListener('click', onOk);
+    const deactivate = activateDialog(backdrop, cancelBtn, onCancel);
+  });
+}
+
+// ---- Rename Vault Modal ----
+
+function showRenameModal(currentName, onSubmit) {
+  return new Promise((resolve, reject) => {
+    const backdrop = document.getElementById('modal-rename');
+    const input = document.getElementById('modal-rename-input');
+    const errorEl = document.getElementById('modal-rename-error');
+    const cancelBtn = document.getElementById('modal-rename-cancel');
+    const okBtn = document.getElementById('modal-rename-ok');
+    input.value = currentName || '';
+    if (errorEl) {
+      errorEl.textContent = '';
+      errorEl.hidden = true;
+    }
+    backdrop.classList.add('modal-backdrop--visible');
+
+    let busy = false;
+    const cleanup = () => {
+      deactivate();
+      backdrop.classList.remove('modal-backdrop--visible');
+      cancelBtn.removeEventListener('click', onCancel);
+      okBtn.removeEventListener('click', onOk);
+      input.removeEventListener('keydown', onKey);
+    };
+    const onCancel = () => {
+      cleanup();
+      resolve(null);
+    };
+    const submit = async () => {
+      if (busy) return;
+      busy = true;
+      if (errorEl) {
+        errorEl.textContent = '';
+        errorEl.hidden = true;
+      }
+      try {
+        const result = await onSubmit(input.value);
+        cleanup();
+        resolve(result);
+      } catch (err) {
+        const known = err && typeof err.code === 'string'
+          && typeof hasI18nMessage === 'function'
+          && hasI18nMessage(`errors.${err.code}`);
+        if (known) {
+          if (errorEl) {
+            errorEl.textContent = translateError(err);
+            errorEl.hidden = false;
+          }
+          if (okBtn && okBtn.focus) okBtn.focus();
+          busy = false;
+        } else {
+          cleanup();
+          reject(err);
+        }
+      }
+    };
+    const onOk = () => submit();
+    const onKey = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit();
+      }
+    };
+
+    cancelBtn.addEventListener('click', onCancel);
+    okBtn.addEventListener('click', onOk);
+    input.addEventListener('keydown', onKey);
+    const deactivate = activateDialog(backdrop, input, onCancel);
+  });
+}
+
 // ---- Delete Recommend Modal ----
 
 function showDeleteRecommendModal() {

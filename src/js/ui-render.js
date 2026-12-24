@@ -101,16 +101,22 @@ function renderVaultList() {
   }
 
   container.innerHTML = vaults.map(({ id, meta }) => {
-    const corrupt = !meta || vaultStatus.get(id) === false;
+    const rawStatus = vaultStatus.get(id);
+    const status = rawStatus === true ? 'ok' : (rawStatus === false ? 'tampered' : (rawStatus || 'ok'));
+    const corrupt = !meta || status === 'tampered';
+    const verifyError = !corrupt && status === 'error';
     const name = meta && meta.name ? meta.name : t('vaultList.corruptName');
     const created = meta && meta.createdAt ? formatDate(meta.createdAt) : '—';
     const step = meta && Number.isInteger(meta.currentStep) ? meta.currentStep : 0;
-    const statusBadge = corrupt
-      ? `<span class="vault-card__badge">${iconSvg('alert')} ${escapeHtml(t('vaultList.corruptBadge'))}</span>`
-      : '';
+    let statusBadge = '';
+    if (corrupt) {
+      statusBadge = `<span class="vault-card__badge">${iconSvg('alert')} ${escapeHtml(t('vaultList.corruptBadge'))}</span>`;
+    } else if (verifyError) {
+      statusBadge = `<span class="vault-card__badge">${iconSvg('alert')} ${escapeHtml(t('vaultList.verifyErrorBadge'))}</span>`;
+    }
     const progress = corrupt
       ? t('vaultList.unreadable')
-      : t('common.stepOf', { step, max: MAX_STEP });
+      : (verifyError ? t('vaultList.verifyErrorProgress') : t('common.stepOf', { step, max: MAX_STEP }));
 
     return `
       <article class="vault-card ${corrupt ? 'vault-card--corrupt' : ''}"
@@ -125,6 +131,7 @@ function renderVaultList() {
         </div>
         <div class="vault-card__actions">
           ${corrupt ? '' : `<button class="btn btn--primary btn--sm" data-action="open">${escapeHtml(t('vaultList.open'))}</button>`}
+          ${!corrupt && !verifyError ? `<button class="btn btn--outline btn--sm" data-action="rename">${escapeHtml(t('vaultList.rename'))}</button>` : ''}
           <button class="btn btn--outline btn--sm" data-action="delete">${escapeHtml(t('vaultList.delete'))}</button>
         </div>
       </article>
