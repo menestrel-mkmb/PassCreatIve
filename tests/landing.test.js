@@ -210,7 +210,11 @@ test('landing CSS reuses Nord tokens with accessible motion and focus rules', ()
   );
   assert.match(LANDING_CSS, /\.site-header--menu-open \.site-menu\s*\{[^}]*display:\s*flex/s);
   assert.match(LANDING_CSS, /\.site-nav\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column/s);
-  assert.match(LANDING_CSS, /\.site-header__tools\s*\{[^}]*flex-direction:\s*column/s);
+  assert.match(
+    LANDING_CSS,
+    /\.site-header__tools\s*\{[^}]*flex-direction:\s*column[^}]*align-items:\s*center/s
+  );
+  assert.match(LANDING_CSS, /\.site-nav__link\s*\{[^}]*justify-content:\s*center/s);
   assert.match(
     LANDING_CSS,
     /@media \(min-width:\s*1100px\)[\s\S]*?\.site-nav\s*\{[^}]*flex-direction:\s*row/s
