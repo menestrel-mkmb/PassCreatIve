@@ -234,6 +234,7 @@ test('landing CSS reuses Nord tokens with accessible motion and focus rules', ()
   assert.match(LANDING_CSS, /\.phase-list__item--final code\s*\{[^}]*white-space:\s*nowrap/s);
   assert.match(LANDING_CSS, /\.step-card p\s*\{[^}]*overflow-wrap:\s*anywhere/s);
   assert.match(LANDING_CSS, /\.info-card p\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+  assert.match(LANDING_CSS, /\.hero__title\s*\{[^}]*overflow-wrap:\s*anywhere/s);
 });
 
 test('buildLanding emits a single self-contained HTML and localized assets', async () => {
