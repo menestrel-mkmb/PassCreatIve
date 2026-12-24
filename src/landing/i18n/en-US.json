@@ -6,6 +6,7 @@
   "a11y": {
     "skipToContent": "Skip to content",
     "mainNav": "Primary navigation",
+    "menu": "Menu",
     "language": "Language",
     "localeAuto": "Automatic",
     "github": "PassCreatIve on GitHub"
@@ -14,7 +15,8 @@
     "howItWorks": "How it works",
     "learning": "Learning",
     "security": "Security",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "vault": "Vault"
   },
   "theme": {
     "legend": "Theme",

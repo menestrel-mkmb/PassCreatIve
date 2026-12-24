@@ -157,6 +157,21 @@ test('landing markup keys exist in both locales and keep the agreed CTAs/selecto
   assert.match(LANDING_HTML, /<script src="\.\.\/js\/theme\.js"><\/script>/);
   assert.match(LANDING_HTML, /<script src="landing\.js"><\/script>/);
 
+  assert.match(
+    LANDING_HTML,
+    /<button type="button" class="site-menu-toggle" id="site-menu-toggle"\s+aria-expanded="false" aria-controls="site-menu">/
+  );
+  assert.match(LANDING_HTML, /<div class="site-menu" id="site-menu">/);
+  assert.equal((LANDING_HTML.match(/class="site-nav__link"/g) || []).length, 4);
+  assert.match(
+    LANDING_HTML,
+    /<a class="btn btn--primary btn--sm site-header__vault" href="\/vault\/" data-i18n="nav\.vault">Vault<\/a>/
+  );
+  assert.equal(messages['pt-BR'].nav.vault, 'Cofre');
+  assert.equal(messages['en-US'].nav.vault, 'Vault');
+  assert.equal(messages['pt-BR'].a11y.menu, 'Menu');
+  assert.equal(messages['en-US'].a11y.menu, 'Menu');
+
   assert.equal(messages['pt-BR'].hero.cta, 'Quero ter senhas seguras e fortes');
   assert.equal(messages['pt-BR'].hero.cta, messages['pt-BR'].cta.label);
   const ctaLinks = LANDING_HTML.match(/class="btn btn--primary btn--lg" href="\/vault\/"/g) || [];
@@ -181,6 +196,18 @@ test('landing CSS reuses Nord tokens with accessible motion and focus rules', ()
   assert.doesNotMatch(LANDING_JS, /behavior:\s*['"]smooth['"]/);
   assert.match(LANDING_JS, /prefers-reduced-motion:\s*reduce/);
   assert.doesNotMatch(LANDING_CSS, /box-shadow\s*:/);
+
+  assert.match(LANDING_CSS, /\.site-header\s*\{[^}]*position:\s*static/s);
+  assert.match(
+    LANDING_CSS,
+    /@media \(min-width:\s*1100px\)[\s\S]*?\.site-header\s*\{[^}]*position:\s*sticky/s
+  );
+  assert.match(LANDING_CSS, /\.site-header--menu-open \.site-menu\s*\{[^}]*display:\s*flex/s);
+  assert.match(LANDING_CSS, /\.site-nav__link\s*\{[^}]*min-height:\s*44px/s);
+  assert.match(LANDING_JS, /function initLandingMenu/);
+  assert.match(LANDING_JS, /aria-expanded/);
+  assert.match(LANDING_JS, /event\.key === 'Escape'/);
+  assert.match(LANDING_JS, /site-header--menu-open/);
 });
 
 test('buildLanding emits a single self-contained HTML and localized assets', async () => {

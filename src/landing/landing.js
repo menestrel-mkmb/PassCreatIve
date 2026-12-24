@@ -26,6 +26,44 @@ function installLandingErrorHandlers() {
   window.addEventListener('unhandledrejection', () => showLandingError());
 }
 
+function initLandingMenu() {
+  const header = document.querySelector('.site-header');
+  const toggle = document.getElementById('site-menu-toggle');
+  const menu = document.getElementById('site-menu');
+  if (!header || !toggle || !menu || header.__menuWired) return;
+  header.__menuWired = true;
+
+  const setOpen = (open) => {
+    header.classList.toggle('site-header--menu-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle.addEventListener('click', () => {
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+
+  header.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header.classList.contains('site-header--menu-open')) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+
+  menu.addEventListener('click', (event) => {
+    const link = event.target && event.target.closest ? event.target.closest('a') : null;
+    if (link) setOpen(false);
+  });
+
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    const desktop = window.matchMedia('(min-width: 1100px)');
+    const closeOnDesktop = (event) => {
+      if (event.matches) setOpen(false);
+    };
+    if (typeof desktop.addEventListener === 'function') desktop.addEventListener('change', closeOnDesktop);
+    else if (typeof desktop.addListener === 'function') desktop.addListener(closeOnDesktop);
+  }
+}
+
 function landingLookup(key) {
   const messages = getI18nMessages();
   let value = lookupI18nRaw(messages, getCurrentLocale(), key);
@@ -346,6 +384,7 @@ function renderApp() {
 async function initLanding() {
   installLandingErrorHandlers();
   try {
+    initLandingMenu();
     initTheme();
     await initI18n();
     renderApp();

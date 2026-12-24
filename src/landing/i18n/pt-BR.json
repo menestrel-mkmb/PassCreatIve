@@ -6,6 +6,7 @@
   "a11y": {
     "skipToContent": "Pular para o conteúdo",
     "mainNav": "Navegação principal",
+    "menu": "Menu",
     "language": "Idioma",
     "localeAuto": "Automático",
     "github": "PassCreatIve no GitHub"
@@ -14,7 +15,8 @@
     "howItWorks": "Como funciona",
     "learning": "Aprendizagem",
     "security": "Segurança",
-    "faq": "Dúvidas"
+    "faq": "Dúvidas",
+    "vault": "Cofre"
   },
   "theme": {
     "legend": "Tema",

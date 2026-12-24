@@ -40,6 +40,7 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   </svg>
 
   <header class="site-header" id="top">
@@ -49,82 +50,92 @@
         <span>PassCreatIve</span>
       </a>
 
-      <nav class="site-nav" aria-label="Primary navigation" data-i18n-attr="aria-label:a11y.mainNav">
-        <a href="#como-funciona" data-i18n="nav.howItWorks">How it works</a>
-        <a href="#aprendizagem" data-i18n="nav.learning">Learning</a>
-        <a href="#seguranca" data-i18n="nav.security">Security</a>
-        <a href="#duvidas" data-i18n="nav.faq">FAQ</a>
-      </nav>
+      <button type="button" class="site-menu-toggle" id="site-menu-toggle"
+              aria-expanded="false" aria-controls="site-menu">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg>
+        <span class="u-visually-hidden" data-i18n="a11y.menu">Menu</span>
+      </button>
 
-      <div class="site-header__tools">
-        <fieldset class="theme-switch language-switch" id="language-switch" hidden>
-          <legend class="u-visually-hidden" data-i18n="a11y.language">Language</legend>
-          <label class="theme-switch__option" title="Automatic" data-i18n-attr="title:a11y.localeAuto">
-            <input type="radio" name="locale" id="locale-system" value="system" class="theme-switch__input u-visually-hidden">
-            <span class="theme-switch__label">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 4 5.4 4 9s-1.5 6.6-4 9c-2.5-2.4-4-5.4-4-9s1.5-6.6 4-9Z"/></svg>
-              <span class="u-visually-hidden" data-i18n="a11y.localeAuto">Automatic</span>
-            </span>
-          </label>
-          <label class="theme-switch__option" title="Português (Brasil)">
-            <input type="radio" name="locale" id="locale-pt-BR" value="pt-BR" class="theme-switch__input u-visually-hidden">
-            <span class="theme-switch__label">
-              <svg class="icon language-switch__flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
-                <rect width="28" height="20" class="flag-br-green"/>
-                <path d="M14 2.6 25.6 10 14 17.4 2.4 10Z" class="flag-br-yellow"/>
-                <circle cx="14" cy="10" r="4.1" class="flag-br-blue"/>
-              </svg>
-              <span class="u-visually-hidden" lang="pt-BR">Português (Brasil)</span>
-            </span>
-          </label>
-          <label class="theme-switch__option" title="English (US)">
-            <input type="radio" name="locale" id="locale-en-US" value="en-US" class="theme-switch__input u-visually-hidden">
-            <span class="theme-switch__label">
-              <svg class="icon language-switch__flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
-                <rect width="28" height="20" class="flag-us-white"/>
-                <rect y="0" width="28" height="1.6" class="flag-us-red"/>
-                <rect y="3.1" width="28" height="1.6" class="flag-us-red"/>
-                <rect y="6.2" width="28" height="1.6" class="flag-us-red"/>
-                <rect y="9.2" width="28" height="1.6" class="flag-us-red"/>
-                <rect y="12.3" width="28" height="1.6" class="flag-us-red"/>
-                <rect y="15.4" width="28" height="1.6" class="flag-us-red"/>
-                <rect y="18.4" width="28" height="1.6" class="flag-us-red"/>
-                <rect width="11.5" height="10.8" class="flag-us-blue"/>
-              </svg>
-              <span class="u-visually-hidden" lang="en-US">English (US)</span>
-            </span>
-          </label>
-        </fieldset>
+      <div class="site-menu" id="site-menu">
+        <nav class="site-nav" aria-label="Primary navigation" data-i18n-attr="aria-label:a11y.mainNav">
+          <a class="site-nav__link" href="#como-funciona" data-i18n="nav.howItWorks">How it works</a>
+          <a class="site-nav__link" href="#aprendizagem" data-i18n="nav.learning">Learning</a>
+          <a class="site-nav__link" href="#seguranca" data-i18n="nav.security">Security</a>
+          <a class="site-nav__link" href="#duvidas" data-i18n="nav.faq">FAQ</a>
+        </nav>
 
-        <fieldset class="theme-switch" id="theme-switch" hidden>
-          <legend class="u-visually-hidden" data-i18n="theme.legend">Theme</legend>
-          <label class="theme-switch__option" title="System" data-i18n-attr="title:theme.system">
-            <input type="radio" name="theme" id="theme-system" value="system" class="theme-switch__input u-visually-hidden">
-            <span class="theme-switch__label">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-monitor"></use></svg>
-              <span class="u-visually-hidden" data-i18n="theme.system">System</span>
-            </span>
-          </label>
-          <label class="theme-switch__option" title="Light" data-i18n-attr="title:theme.light">
-            <input type="radio" name="theme" id="theme-light" value="light" class="theme-switch__input u-visually-hidden">
-            <span class="theme-switch__label">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
-              <span class="u-visually-hidden" data-i18n="theme.light">Light</span>
-            </span>
-          </label>
-          <label class="theme-switch__option" title="Dark" data-i18n-attr="title:theme.dark">
-            <input type="radio" name="theme" id="theme-dark" value="dark" class="theme-switch__input u-visually-hidden">
-            <span class="theme-switch__label">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
-              <span class="u-visually-hidden" data-i18n="theme.dark">Dark</span>
-            </span>
-          </label>
-        </fieldset>
+        <a class="btn btn--primary btn--sm site-header__vault" href="/vault/" data-i18n="nav.vault">Vault</a>
 
-        <a class="github-link" href="https://github.com/menestrel-mkmb/PassCreatIve"
-           data-i18n-attr="aria-label:a11y.github">
-          <span data-i18n="header.github">GitHub</span>
-        </a>
+        <div class="site-header__tools">
+          <fieldset class="theme-switch language-switch" id="language-switch" hidden>
+            <legend class="u-visually-hidden" data-i18n="a11y.language">Language</legend>
+            <label class="theme-switch__option" title="Automatic" data-i18n-attr="title:a11y.localeAuto">
+              <input type="radio" name="locale" id="locale-system" value="system" class="theme-switch__input u-visually-hidden">
+              <span class="theme-switch__label">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 4 5.4 4 9s-1.5 6.6-4 9c-2.5-2.4-4-5.4-4-9s1.5-6.6 4-9Z"/></svg>
+                <span class="u-visually-hidden" data-i18n="a11y.localeAuto">Automatic</span>
+              </span>
+            </label>
+            <label class="theme-switch__option" title="Português (Brasil)">
+              <input type="radio" name="locale" id="locale-pt-BR" value="pt-BR" class="theme-switch__input u-visually-hidden">
+              <span class="theme-switch__label">
+                <svg class="icon language-switch__flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
+                  <rect width="28" height="20" class="flag-br-green"/>
+                  <path d="M14 2.6 25.6 10 14 17.4 2.4 10Z" class="flag-br-yellow"/>
+                  <circle cx="14" cy="10" r="4.1" class="flag-br-blue"/>
+                </svg>
+                <span class="u-visually-hidden" lang="pt-BR">Português (Brasil)</span>
+              </span>
+            </label>
+            <label class="theme-switch__option" title="English (US)">
+              <input type="radio" name="locale" id="locale-en-US" value="en-US" class="theme-switch__input u-visually-hidden">
+              <span class="theme-switch__label">
+                <svg class="icon language-switch__flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
+                  <rect width="28" height="20" class="flag-us-white"/>
+                  <rect y="0" width="28" height="1.6" class="flag-us-red"/>
+                  <rect y="3.1" width="28" height="1.6" class="flag-us-red"/>
+                  <rect y="6.2" width="28" height="1.6" class="flag-us-red"/>
+                  <rect y="9.2" width="28" height="1.6" class="flag-us-red"/>
+                  <rect y="12.3" width="28" height="1.6" class="flag-us-red"/>
+                  <rect y="15.4" width="28" height="1.6" class="flag-us-red"/>
+                  <rect y="18.4" width="28" height="1.6" class="flag-us-red"/>
+                  <rect width="11.5" height="10.8" class="flag-us-blue"/>
+                </svg>
+                <span class="u-visually-hidden" lang="en-US">English (US)</span>
+              </span>
+            </label>
+          </fieldset>
+
+          <fieldset class="theme-switch" id="theme-switch" hidden>
+            <legend class="u-visually-hidden" data-i18n="theme.legend">Theme</legend>
+            <label class="theme-switch__option" title="System" data-i18n-attr="title:theme.system">
+              <input type="radio" name="theme" id="theme-system" value="system" class="theme-switch__input u-visually-hidden">
+              <span class="theme-switch__label">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-monitor"></use></svg>
+                <span class="u-visually-hidden" data-i18n="theme.system">System</span>
+              </span>
+            </label>
+            <label class="theme-switch__option" title="Light" data-i18n-attr="title:theme.light">
+              <input type="radio" name="theme" id="theme-light" value="light" class="theme-switch__input u-visually-hidden">
+              <span class="theme-switch__label">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
+                <span class="u-visually-hidden" data-i18n="theme.light">Light</span>
+              </span>
+            </label>
+            <label class="theme-switch__option" title="Dark" data-i18n-attr="title:theme.dark">
+              <input type="radio" name="theme" id="theme-dark" value="dark" class="theme-switch__input u-visually-hidden">
+              <span class="theme-switch__label">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
+                <span class="u-visually-hidden" data-i18n="theme.dark">Dark</span>
+              </span>
+            </label>
+          </fieldset>
+
+          <a class="github-link" href="https://github.com/menestrel-mkmb/PassCreatIve"
+             data-i18n-attr="aria-label:a11y.github">
+            <span data-i18n="header.github">GitHub</span>
+          </a>
+        </div>
       </div>
     </div>
   </header>
