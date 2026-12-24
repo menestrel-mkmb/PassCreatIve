@@ -300,11 +300,15 @@ test('brand logo is wired as favicon and header title mark', () => {
   assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="assets\/logo\.svg">/);
   assert.match(
     html,
-    /<img class="app-header__logo" src="assets\/logo\.svg" alt="" width="32" height="32">/
+    /<a class="app-header__brand" href="\/">\s*<img class="app-header__logo" src="assets\/logo\.svg" alt="" width="32" height="32">\s*<h1 class="app-header__title" id="header-title">PassCreatIve<\/h1>\s*<\/a>/
   );
   assert.match(
     css['layout.css'],
     /\.app-header__logo\s*\{[^}]*width:\s*32px[^}]*height:\s*32px/s
+  );
+  assert.match(
+    css['layout.css'],
+    /\.app-header__brand\s*\{[^}]*min-height:\s*44px[^}]*text-decoration:\s*none/s
   );
   assert.match(read('scripts/build.js'), /assets\/logo\.svg/);
 });
