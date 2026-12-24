@@ -26,7 +26,7 @@ function validMeta(overrides = {}) {
   };
 }
 
-function stubPipeline(app, { vault = validVault(), meta = validMeta(), fases = ['a', 'b'], hmac = 'h'.repeat(64), decrypt } = {}) {
+function stubPipeline(app, { vault = validVault(), meta = validMeta(), fases = ['a', 'b'], hmac = 'a'.repeat(64), verify, decrypt } = {}) {
   const calls = { decrypt: [], hmac: 0, persisted: [] };
   app.sandbox.parseBackupBundle = () => ({
     vaultCt: 'v',
@@ -43,9 +43,10 @@ function stubPipeline(app, { vault = validVault(), meta = validMeta(), fases = [
     if (ct === 'm') return meta;
     return fases;
   };
-  app.sandbox.hmacSha256Hex = async () => {
+  app.sandbox.hmacSha256VerifyHex = async (key, message, signature) => {
     calls.hmac++;
-    return hmac;
+    if (verify) return verify(key, message, signature);
+    return true;
   };
   app.sandbox.persistVault = async (savedMeta, writes, id) => {
     calls.persisted.push({ meta: savedMeta, writes, id });
@@ -56,11 +57,10 @@ function stubPipeline(app, { vault = validVault(), meta = validMeta(), fases = [
 test('import checks HMAC before decrypting meta/fases and before inspection', async () => {
   const app = createApp(FILES);
   const calls = stubPipeline(app, {
-    hmac: 'h'.repeat(64),
     vault: validVault({ stepLog: [null] }),
     meta: validMeta({ createdAt: 'garbage' }),
   });
-  app.sandbox.hmacSha256Hex = async () => 'x'.repeat(64);
+  app.sandbox.hmacSha256VerifyHex = async () => false;
 
   await assert.rejects(
     app.sandbox.importBackup('x'.repeat(100), 'aaaaaaaaaaaaaaaa', 'pw'),
@@ -272,8 +272,8 @@ test('parseBackupBundle enforces iteration bounds and strict length prefixes', (
     + len('vault') + 'vault'
     + len('meta') + 'meta'
     + len('fases') + 'fases'
-    + 'S'.repeat(24)
-    + 'h'.repeat(64);
+    + 'AAAAAAAAAAAAAAAAAAAAAA=='
+    + 'a'.repeat(64);
 
   assert.doesNotThrow(() => app.sandbox.parseBackupBundle(body('v2:0186a0')));
   assert.doesNotThrow(() => app.sandbox.parseBackupBundle(body('v2:1e8480')));

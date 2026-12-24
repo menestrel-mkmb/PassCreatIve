@@ -221,8 +221,14 @@ async function applyUnlockSuccess(vault, password, meta) {
   const today = todayStr();
 
   // Legacy vaults predate the stored KDF parameters: they used the 600k default.
+  // Vaults outside the accepted range (possible from old crafted imports) are
+  // normalized here before the vault is re-encrypted on this same unlock.
   if (!meta.version) meta.version = 2;
-  if (!Number.isInteger(meta.kdfIterations) || meta.kdfIterations <= 0) {
+  if (
+    !Number.isInteger(meta.kdfIterations)
+    || meta.kdfIterations < MIN_KDF_ITERATIONS
+    || meta.kdfIterations > MAX_KDF_ITERATIONS
+  ) {
     meta.kdfIterations = PBKDF2_ITERATIONS;
   }
 
@@ -348,6 +354,16 @@ function parseBackupBundle(value) {
   const fasesCt = read(readLen());
   const salt = read(24);  // base64 of the 16-byte salt
   const hmac = read(64);  // hex HMAC-SHA256
+  if (!vaultCt || !metaCt || !fasesCt) throw new Error('segmento vazio');
+  if (!/^[A-Za-z0-9+/]{22}==$/.test(salt)) throw new Error('salt inválido');
+  let saltBytes;
+  try {
+    saltBytes = base64ToBytes(salt);
+  } catch {
+    throw new Error('salt inválido');
+  }
+  if (saltBytes.length !== SALT_LENGTH) throw new Error('salt inválido');
+  if (!/^[0-9a-f]{64}$/i.test(hmac)) throw new Error('hmac inválido');
   if (pos !== body.length) throw new Error('bundle com bytes extras');
 
   return { vaultCt, metaCt, fasesCt, salt, hmac, iterations };
@@ -534,8 +550,8 @@ async function importBackup(value, dataKey, password, options = {}) {
   // Tamper-evident check: the export token is only obtainable by decrypting
   // the vault — a dumped localStorage cannot re-forge the HMAC.
   const content = value.slice(0, value.length - 64);
-  const expected = await hmacSha256Hex(vault.exportToken, content);
-  if (expected !== hmac) {
+  const validHmac = await hmacSha256VerifyHex(vault.exportToken, content, hmac);
+  if (!validHmac) {
     throw unlockError('backupTampered', 'Arquivo adulterado: a verificação de integridade falhou.');
   }
 

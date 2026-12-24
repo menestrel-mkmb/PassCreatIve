@@ -8,7 +8,7 @@ function len(value) {
   return value.length.toString(16).padStart(6, '0');
 }
 
-function bundle(parts, { prefix = '', salt = 'S'.repeat(24), hmac = 'h'.repeat(64) } = {}) {
+function bundle(parts, { prefix = '', salt = 'AAAAAAAAAAAAAAAAAAAAAA==', hmac = 'a'.repeat(64) } = {}) {
   return (
     prefix +
     len(parts.vaultCt) + parts.vaultCt +
@@ -159,7 +159,7 @@ function importStubs(app, meta) {
     iterations: 600_000,
   });
   app.sandbox.decryptVaultAsync = async () => [vault, meta, ['a', 'b']][call++];
-  app.sandbox.hmacSha256Hex = async () => 'h'.repeat(64);
+  app.sandbox.hmacSha256VerifyHex = async () => true;
   const persisted = [];
   app.sandbox.persistVault = async (savedMeta, writes, id) => {
     persisted.push({ meta: savedMeta, writes, id });
