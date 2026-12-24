@@ -64,6 +64,24 @@ function initLandingMenu() {
   }
 }
 
+function initLandingHeaderOffset() {
+  const header = document.querySelector('.site-header');
+  if (!header) return;
+  const sync = () => {
+    const sticky = typeof window.getComputedStyle === 'function'
+      && window.getComputedStyle(header).position === 'sticky';
+    const height = sticky ? Math.ceil(header.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--landing-header-offset', `${height}px`);
+  };
+  sync();
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', sync);
+  }
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(sync).observe(header);
+  }
+}
+
 function landingLookup(key) {
   const messages = getI18nMessages();
   let value = lookupI18nRaw(messages, getCurrentLocale(), key);
@@ -388,6 +406,7 @@ async function initLanding() {
     initTheme();
     await initI18n();
     renderApp();
+    initLandingHeaderOffset();
   } catch (err) {
     showLandingError();
   }

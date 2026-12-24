@@ -208,6 +208,14 @@ test('landing CSS reuses Nord tokens with accessible motion and focus rules', ()
   assert.match(LANDING_JS, /aria-expanded/);
   assert.match(LANDING_JS, /event\.key === 'Escape'/);
   assert.match(LANDING_JS, /site-header--menu-open/);
+  assert.match(LANDING_CSS, /#conteudo\s*\{[^}]*scroll-margin-top:\s*var\(--landing-header-offset/s);
+  assert.match(
+    LANDING_CSS,
+    /\.section\s*\{[^}]*scroll-margin-top:\s*calc\(var\(--landing-header-offset/s
+  );
+  assert.match(LANDING_JS, /function initLandingHeaderOffset/);
+  assert.match(LANDING_JS, /--landing-header-offset/);
+  assert.match(LANDING_JS, /ResizeObserver/);
 });
 
 test('buildLanding emits a single self-contained HTML and localized assets', async () => {

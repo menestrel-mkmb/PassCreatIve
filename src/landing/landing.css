@@ -16,6 +16,10 @@ body {
   padding-right: 20px;
 }
 
+#conteudo {
+  scroll-margin-top: var(--landing-header-offset, 0px);
+}
+
 .skip-link {
   position: absolute;
   left: 1rem;
@@ -248,7 +252,7 @@ body {
 .section {
   padding: 72px 0;
   border-top: 1px solid var(--border-soft);
-  scroll-margin-top: 96px;
+  scroll-margin-top: calc(var(--landing-header-offset, 0px) + 12px);
 }
 
 .section__head {
