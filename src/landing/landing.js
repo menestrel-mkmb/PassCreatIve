@@ -4,6 +4,28 @@
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// Static, catalog-independent notice used when boot or an animation fails.
+function showLandingError() {
+  const box = document.getElementById('landing-error');
+  if (box) box.hidden = false;
+}
+
+function installLandingErrorHandlers() {
+  const box = document.getElementById('landing-error');
+  const close = document.getElementById('landing-error-close');
+  if (close && !close.__wired) {
+    close.__wired = true;
+    close.addEventListener('click', () => {
+      if (box) box.hidden = true;
+    });
+  }
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  if (window.__landingErrorHandlersInstalled) return;
+  window.__landingErrorHandlersInstalled = true;
+  window.addEventListener('error', () => showLandingError());
+  window.addEventListener('unhandledrejection', () => showLandingError());
+}
+
 function landingLookup(key) {
   const messages = getI18nMessages();
   let value = lookupI18nRaw(messages, getCurrentLocale(), key);
@@ -210,7 +232,11 @@ const problemController = (() => {
     observer.observe(card);
   }
 
-  async function start() {
+  function start() {
+    return animate().catch(showLandingError);
+  }
+
+  async function animate() {
     const id = ++runId;
     hasAnimated = true;
     const list = document.getElementById('problem-list');
@@ -318,13 +344,20 @@ function renderApp() {
 }
 
 async function initLanding() {
-  initTheme();
-  await initI18n();
-  renderApp();
+  installLandingErrorHandlers();
+  try {
+    initTheme();
+    await initI18n();
+    renderApp();
+  } catch (err) {
+    showLandingError();
+  }
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initLanding);
+  document.addEventListener('DOMContentLoaded', () => {
+    initLanding().catch(showLandingError);
+  });
 } else {
-  initLanding();
+  initLanding().catch(showLandingError);
 }

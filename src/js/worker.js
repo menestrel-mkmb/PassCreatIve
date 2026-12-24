@@ -74,7 +74,12 @@ function vaultWorkerMain() {
       }
       self.postMessage({ id, ok: true, result });
     } catch (err) {
-      self.postMessage({ id, ok: false, error: err && err.message ? err.message : String(err) });
+      self.postMessage({
+        id,
+        ok: false,
+        name: err && err.name ? err.name : 'Error',
+        error: err && err.message ? err.message : String(err),
+      });
     }
   };
 }
@@ -97,7 +102,11 @@ function _getCryptoWorker() {
       if (!pending) return;
       _cryptoWorkerPending.delete(e.data.id);
       if (e.data.ok) pending.resolve(e.data.result);
-      else pending.reject(new Error(e.data.error));
+      else {
+        const err = new Error(e.data.error);
+        if (e.data.name) err.name = e.data.name;
+        pending.reject(err);
+      }
     };
     _cryptoWorker.onerror = () => {
       _cryptoWorkerFailed = true;

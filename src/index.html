@@ -49,6 +49,58 @@
     <p class="loading-overlay__text" data-i18n="loading.processing">Processando…</p>
   </div>
 
+  <!-- Error Modal (unexpected errors and blocking import failures) -->
+  <div id="modal-error" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-error-title">
+      <h3 class="modal__title" id="modal-error-title">Algo deu errado</h3>
+      <p class="modal__body" id="modal-error-body"></p>
+      <details class="modal__details" id="modal-error-details" hidden>
+        <summary id="modal-error-details-summary">Detalhes técnicos</summary>
+        <pre class="modal__details-text" id="modal-error-details-text"></pre>
+      </details>
+      <div class="modal__actions">
+        <button class="btn btn--primary" id="modal-error-close">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Import Modal (recoverable backup with confirmation) -->
+  <div id="modal-reset-import" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-reset-import-title">
+      <h3 class="modal__title" id="modal-reset-import-title" data-i18n="resetImportModal.title">Backup com dados inconsistentes</h3>
+      <div class="modal__body">
+        <p data-i18n="resetImportModal.body">A senha está correta e o arquivo não parece adulterado, mas há dados inválidos de data/estado/histórico. Você pode importar mesmo assim recriando o cofre: as mesmas fases e a senha final serão mantidas, mas o cofre volta ao Step 0, perde todo o histórico e recebe novas chaves internas. O nome atual será mantido (ou você poderá renomear depois).</p>
+        <p id="modal-reset-import-name-note" hidden data-i18n="resetImportModal.nameNote">Nome inválido: será usado um nome automático com data/hora.</p>
+        <p><strong data-i18n="resetImportModal.listTitle">Isto será apagado:</strong></p>
+        <ul>
+          <li data-i18n="resetImportModal.itemStep">Progresso do Step</li>
+          <li data-i18n="resetImportModal.itemHistory">Histórico de tentativas</li>
+          <li data-i18n="resetImportModal.itemDates">Datas de progresso</li>
+        </ul>
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--outline" id="modal-reset-import-cancel" data-i18n="common.cancel">Cancelar</button>
+        <button class="btn btn--danger" id="modal-reset-import-ok" data-i18n="resetImportModal.ok">Importar e voltar para Step 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Vault Modal -->
+  <div id="modal-rename" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-rename-title">
+      <h3 class="modal__title" id="modal-rename-title" data-i18n="renameModal.title">Renomear cofre</h3>
+      <label class="u-visually-hidden" for="modal-rename-input" data-i18n="renameModal.label">Nome do cofre</label>
+      <input type="text" id="modal-rename-input" class="input" maxlength="60"
+             placeholder="Ex.: Trabalho, Banco…" autocomplete="off"
+             data-i18n-attr="placeholder:renameModal.placeholder">
+      <p id="modal-rename-error" class="modal__error" hidden></p>
+      <div class="modal__actions" style="margin-top:16px">
+        <button class="btn btn--outline" id="modal-rename-cancel" data-i18n="common.cancel">Cancelar</button>
+        <button class="btn btn--primary" id="modal-rename-ok" data-i18n="renameModal.ok">Renomear</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Generic Confirm Modal -->
   <div id="modal-confirm" class="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">

@@ -127,7 +127,7 @@ test('openVault refuses a vault that fails the integrity check', async () => {
 
   assert.equal(app.run('activeVaultId'), null);
   assert.equal(app.run('currentScreen'), 'list');
-  assert.equal(app.run('vaultStatus.get("aaaaaaaaaaaaaaaa")'), false);
+  assert.equal(app.run('vaultStatus.get("aaaaaaaaaaaaaaaa")'), 'tampered');
   assert.equal(rendered, true);
 });
 
@@ -280,4 +280,47 @@ test('showConfirm closes on Escape through the dialog helper', async () => {
   keydown('modal-confirm', { key: 'Escape', preventDefault() {} });
 
   assert.equal(await pending, false);
+});
+
+test('vault list shows distinct badges and hides rename for tampered/error vaults', () => {
+  const container = { innerHTML: '' };
+  const document = escapeDocument(new Map([['vault-list', container]]));
+  const app = createApp(
+    ['storage.js', 'crypto.js', 'schedule.js', 'ui-core.js', 'ui-render.js'],
+    { document }
+  );
+
+  for (const id of ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', 'cccccccccccccccc']) {
+    app.store.set(
+      `app:v:${id}:meta`,
+      JSON.stringify({ name: `Cofre ${id[0]}`, createdAt: '2026-01-01', currentStep: 1 })
+    );
+  }
+  app.run(
+    "vaultStatus.set('aaaaaaaaaaaaaaaa', 'ok');" +
+    "vaultStatus.set('bbbbbbbbbbbbbbbb', 'error');" +
+    "vaultStatus.set('cccccccccccccccc', 'tampered');"
+  );
+
+  app.sandbox.renderVaultList();
+
+  const okCard = container.innerHTML.match(/data-vault-id="aaaaaaaaaaaaaaaa"[\s\S]*?<\/article>/)[0];
+  const errorCard = container.innerHTML.match(/data-vault-id="bbbbbbbbbbbbbbbb"[\s\S]*?<\/article>/)[0];
+  const tamperedCard = container.innerHTML.match(/data-vault-id="cccccccccccccccc"[\s\S]*?<\/article>/)[0];
+  assert.match(okCard, /data-action="open"/);
+  assert.match(okCard, /data-action="rename"/);
+  assert.match(errorCard, /Não foi possível verificar/);
+  assert.match(errorCard, /data-action="open"/);
+  assert.doesNotMatch(errorCard, /data-action="rename"/);
+  assert.match(tamperedCard, /Integridade comprometida/);
+  assert.doesNotMatch(tamperedCard, /data-action="open"/);
+  assert.doesNotMatch(tamperedCard, /data-action="rename"/);
+});
+
+test('formatDate returns a dash for invalid dates instead of Invalid Date', () => {
+  const app = createApp(['ui-core.js']);
+  assert.equal(app.sandbox.formatDate('garbage'), '—');
+  assert.equal(app.sandbox.formatDate('2026-99-99'), '—');
+  assert.equal(app.sandbox.formatDate(''), '—');
+  assert.match(app.sandbox.formatDate('2026-10-01'), /2026/);
 });

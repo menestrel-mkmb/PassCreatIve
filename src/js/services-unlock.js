@@ -29,6 +29,13 @@ function unlockError(code, message, params) {
   return err;
 }
 
+// WebCrypto rejects a wrong password / corrupt ciphertext with OperationError.
+// Anything else (missing crypto, broken worker/fallback, JS bugs) is an
+// environment failure and must not be treated as a wrong password attempt.
+function isExpectedCryptoFailure(err) {
+  return !!(err && err.name === 'OperationError');
+}
+
 async function attemptCombined(input) {
   const meta = loadMeta();
   if (!meta) throw unlockError('vaultNotFound', 'Nenhum cofre encontrado.');
@@ -36,10 +43,6 @@ async function attemptCombined(input) {
   const salt = loadSalt();
   const vaultRaw = loadVaultRaw();
   if (!salt || !vaultRaw) throw unlockError('vaultDataMissing', 'Dados do cofre ausentes.');
-
-  // Every attempt (training or password) consumes one slot.
-  sessionAttemptCount++;
-  engageFinalCap(meta);
 
   const obfRaw = loadPhasesObfRaw();
   const intermediates = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
@@ -56,9 +59,15 @@ async function attemptCombined(input) {
       salt,
       meta.kdfIterations || PBKDF2_ITERATIONS
     );
-  } catch {
+  } catch (err) {
+    if (!isExpectedCryptoFailure(err)) throw err;
     vault = null;
   }
+
+  // Every non-environment attempt (success, training, wrong password) consumes
+  // one slot. An environment error above leaves the pool untouched.
+  sessionAttemptCount++;
+  engageFinalCap(meta);
 
   if (vault) {
     // ---- SUCCESS ----
@@ -297,6 +306,7 @@ function hexLenPrefix(length) {
 }
 
 const MIN_KDF_ITERATIONS = 100_000; // reject crafted v2 headers that weaken the KDF
+const MAX_KDF_ITERATIONS = 2_000_000; // reject crafted v2 headers that freeze the device
 
 function parseBackupBundle(value) {
   if (typeof value !== 'string') throw new Error('bundle inválido');
@@ -307,7 +317,11 @@ function parseBackupBundle(value) {
     const hex = value.slice(3, 9);
     if (!/^[0-9a-fA-F]{6}$/.test(hex)) throw new Error('versão inválida');
     iterations = parseInt(hex, 16);
-    if (!Number.isInteger(iterations) || iterations < MIN_KDF_ITERATIONS) {
+    if (
+      !Number.isInteger(iterations)
+      || iterations < MIN_KDF_ITERATIONS
+      || iterations > MAX_KDF_ITERATIONS
+    ) {
       throw new Error('iterações inválidas');
     }
     body = value.slice(9);
@@ -315,6 +329,7 @@ function parseBackupBundle(value) {
 
   let pos = 0;
   const read = (n) => {
+    if (!Number.isInteger(n) || n < 0) throw new Error('tamanho inválido');
     if (pos + n > body.length) throw new Error('bundle curto');
     const s = body.slice(pos, pos + n);
     pos += n;
@@ -322,8 +337,9 @@ function parseBackupBundle(value) {
   };
   const readLen = () => {
     const hex = read(6);
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) throw new Error('prefixo inválido');
     const n = parseInt(hex, 16);
-    if (!isFinite(n)) throw new Error('prefixo inválido');
+    if (!Number.isFinite(n) || n < 0) throw new Error('prefixo inválido');
     return n;
   };
 
@@ -332,66 +348,22 @@ function parseBackupBundle(value) {
   const fasesCt = read(readLen());
   const salt = read(24);  // base64 of the 16-byte salt
   const hmac = read(64);  // hex HMAC-SHA256
+  if (pos !== body.length) throw new Error('bundle com bytes extras');
 
   return { vaultCt, metaCt, fasesCt, salt, hmac, iterations };
 }
 
-// Rejects decryptable but malformed backups before they overwrite a working vault.
+// Fatal structural checks run only after HMAC verification. Recoverable
+// problems (dates/tracking/history) are collected by inspectImportedData.
 function validateImportedData(meta, vault, fases) {
-  if (!meta || typeof meta !== 'object') {
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
     throw unlockError('backupMetadataInvalid', 'Backup sem metadados válidos.');
   }
   if (typeof meta.phase0 !== 'string' || !meta.phase0.trim()) {
     throw unlockError('backupPhase0Invalid', 'Backup com Fase 0 inválida.');
   }
-  if (meta.name !== undefined) {
-    if (
-      typeof meta.name !== 'string' ||
-      !meta.name.trim() ||
-      meta.name.trim().length > MAX_VAULT_NAME_LENGTH
-    ) {
-      throw unlockError('backupNameInvalid', 'Backup com nome de cofre inválido.');
-    }
-  }
   if (!Number.isInteger(meta.totalPhases) || meta.totalPhases < 4 || meta.totalPhases > 11) {
     throw unlockError('backupPhaseCountInvalid', 'Backup com número de fases inválido.');
-  }
-  if (!Number.isInteger(meta.currentStep) || meta.currentStep < MIN_STEP || meta.currentStep > MAX_STEP) {
-    throw unlockError('backupStepInvalid', 'Backup com Step inválido.');
-  }
-  if (!isValidDateString(meta.createdAt)) {
-    throw unlockError('backupDateInvalid', 'Backup com data inválida.');
-  }
-  if (
-    meta.lastStepChangeDate !== undefined
-    && !isValidDateString(meta.lastStepChangeDate)
-  ) {
-    throw unlockError('backupDateInvalid', 'Backup com data inválida.');
-  }
-  if (
-    meta.lastAttemptDate !== undefined
-    && meta.lastAttemptDate !== null
-    && !isValidDateString(meta.lastAttemptDate)
-  ) {
-    throw unlockError('backupDateInvalid', 'Backup com data inválida.');
-  }
-  if (
-    meta.consecutiveFailures !== undefined
-    && (!Number.isInteger(meta.consecutiveFailures) || meta.consecutiveFailures < 0)
-  ) {
-    throw unlockError('backupTrackingInvalid', 'Backup com estado de tentativas inválido.');
-  }
-  if (
-    meta.maxUnlockedPhase !== undefined
-    && (!Number.isInteger(meta.maxUnlockedPhase) || meta.maxUnlockedPhase < 0)
-  ) {
-    throw unlockError('backupTrackingInvalid', 'Backup com estado de tentativas inválido.');
-  }
-  if (
-    meta.attemptLog !== undefined
-    && (!Array.isArray(meta.attemptLog) || !meta.attemptLog.every(isValidLogEntry))
-  ) {
-    throw unlockError('backupHistoryInvalid', 'Backup com histórico inválido.');
   }
   if (!Array.isArray(fases) || fases.length !== meta.totalPhases - 2) {
     throw unlockError('backupPhasesInconsistent', 'Backup com fases intermediárias inconsistentes.');
@@ -399,20 +371,79 @@ function validateImportedData(meta, vault, fases) {
   if (!fases.every((fase) => typeof fase === 'string' && fase.trim())) {
     throw unlockError('backupPhaseEmpty', 'Backup com fase intermediária vazia.');
   }
-  if (!vault || typeof vault !== 'object') {
+  if (!vault || typeof vault !== 'object' || Array.isArray(vault)) {
     throw unlockError('backupVaultInvalid', 'Backup sem cofre válido.');
-  }
-  if (
-    !Array.isArray(vault.stepLog)
-    || !vault.stepLog.every(isValidLogEntry)
-    || !Array.isArray(vault.successfulUnlockTimestamps)
-    || !vault.successfulUnlockTimestamps.every((ts) => typeof ts === 'string')
-  ) {
-    throw unlockError('backupHistoryInvalid', 'Backup com histórico inválido.');
   }
   if (typeof vault.exportToken !== 'string' || !vault.exportToken) {
     throw unlockError('backupTokenMissing', 'Backup sem token de exportação.');
   }
+}
+
+function inspectImportedData(meta, vault, fases) {
+  validateImportedData(meta, vault, fases);
+  const issues = { dates: [], progress: [], history: [] };
+
+  if (!isValidDateString(meta.createdAt)) issues.dates.push('createdAt');
+  if (
+    meta.lastStepChangeDate !== undefined
+    && !isValidDateString(meta.lastStepChangeDate)
+  ) {
+    issues.dates.push('lastStepChangeDate');
+  }
+  if (
+    meta.lastAttemptDate !== undefined
+    && meta.lastAttemptDate !== null
+    && !isValidDateString(meta.lastAttemptDate)
+  ) {
+    issues.dates.push('lastAttemptDate');
+  }
+
+  if (
+    !Number.isInteger(meta.currentStep)
+    || meta.currentStep < MIN_STEP
+    || meta.currentStep > MAX_STEP
+  ) {
+    issues.progress.push('currentStep');
+  }
+  if (
+    meta.consecutiveFailures !== undefined
+    && (!Number.isInteger(meta.consecutiveFailures) || meta.consecutiveFailures < 0)
+  ) {
+    issues.progress.push('consecutiveFailures');
+  }
+  if (
+    meta.maxUnlockedPhase !== undefined
+    && (!Number.isInteger(meta.maxUnlockedPhase) || meta.maxUnlockedPhase < 0)
+  ) {
+    issues.progress.push('maxUnlockedPhase');
+  }
+
+  if (
+    meta.attemptLog !== undefined
+    && (!Array.isArray(meta.attemptLog) || !meta.attemptLog.every(isValidLogEntry))
+  ) {
+    issues.history.push('attemptLog');
+  }
+  if (!Array.isArray(vault.stepLog) || !vault.stepLog.every(isValidLogEntry)) {
+    issues.history.push('stepLog');
+  }
+  if (
+    !Array.isArray(vault.successfulUnlockTimestamps)
+    || !vault.successfulUnlockTimestamps.every((ts) => typeof ts === 'string')
+  ) {
+    issues.history.push('successfulUnlockTimestamps');
+  }
+
+  const validName = typeof meta.name === 'string'
+    && meta.name.trim().length > 0
+    && meta.name.trim().length <= MAX_VAULT_NAME_LENGTH;
+  return {
+    issues,
+    hasRecoverable: issues.dates.length > 0
+      || issues.progress.length > 0
+      || issues.history.length > 0,
+    autoName: !validName,
+  };
 }
 
 // ---- Export (requires an unlocked session: sessionPassword + sessionVault) ----
@@ -423,14 +454,15 @@ async function exportBackup() {
     throw unlockError('unlockToExport', 'Desbloqueie o cofre para exportar.');
   }
 
-  const iterations =
-    Number.isInteger(meta.kdfIterations) && meta.kdfIterations >= MIN_KDF_ITERATIONS
-      ? meta.kdfIterations
-      : PBKDF2_ITERATIONS;
+  const iterationsInRange = Number.isInteger(meta.kdfIterations)
+    && meta.kdfIterations >= MIN_KDF_ITERATIONS
+    && meta.kdfIterations <= MAX_KDF_ITERATIONS;
+  const iterations = iterationsInRange ? meta.kdfIterations : PBKDF2_ITERATIONS;
   // The vault id keys the JSON and doubles as the second salt for meta/fases.
   // Changing it invalidates the encryption, so it is authenticated by design.
   const dataKey = activeVaultId;
   const metaSaltB64 = await deriveMetaSaltB64(dataKey);
+  const salt = loadSalt();
 
   const metaCt = await encryptVaultAsync(meta, sessionPassword, metaSaltB64, iterations);
 
@@ -438,8 +470,12 @@ async function exportBackup() {
   const fases = obfRaw ? JSON.parse(deobfuscate(obfRaw)) : [];
   const fasesCt = await encryptVaultAsync(fases, sessionPassword, metaSaltB64, iterations);
 
-  const vaultCt = loadVaultRaw(); // exact current ciphertext (matches meta.integrity)
-  const salt = loadSalt();
+  // Reuse the stored ciphertext only when its iteration count matches the
+  // header. For legacy/out-of-range meta, re-encrypt from the unlocked session
+  // so every segment uses the same iteration count (600k).
+  const vaultCt = iterationsInRange
+    ? loadVaultRaw()
+    : await encryptVaultAsync(sessionVault, sessionPassword, salt, iterations);
 
   const content =
     'v2:' + hexLenPrefix(iterations) +
@@ -467,7 +503,7 @@ function resolveImportId(dataKey) {
   return generateVaultId();
 }
 
-async function importBackup(value, dataKey, password) {
+async function importBackup(value, dataKey, password, options = {}) {
   let segments;
   try {
     segments = parseBackupBundle(value);
@@ -478,16 +514,22 @@ async function importBackup(value, dataKey, password) {
 
   const metaSaltB64 = await deriveMetaSaltB64(dataKey);
 
-  let meta, vault, fases;
+  // Decrypt only the vault first: it holds the export token needed for HMAC.
+  let vault;
   try {
-    meta = await decryptVaultAsync(metaCt, password, metaSaltB64, iterations);
     vault = await decryptVaultAsync(vaultCt, password, salt, iterations);
-    fases = await decryptVaultAsync(fasesCt, password, metaSaltB64, iterations);
-  } catch {
-    throw unlockError('backupWrongPassword', 'Senha incorreta ou arquivo corrompido.');
+  } catch (err) {
+    if (isExpectedCryptoFailure(err)) {
+      throw unlockError('backupWrongPassword', 'Senha incorreta ou arquivo corrompido.');
+    }
+    throw err;
   }
-
-  validateImportedData(meta, vault, fases);
+  if (!vault || typeof vault !== 'object' || Array.isArray(vault)) {
+    throw unlockError('backupVaultInvalid', 'Backup sem cofre válido.');
+  }
+  if (typeof vault.exportToken !== 'string' || !vault.exportToken) {
+    throw unlockError('backupTokenMissing', 'Backup sem token de exportação.');
+  }
 
   // Tamper-evident check: the export token is only obtainable by decrypting
   // the vault — a dumped localStorage cannot re-forge the HMAC.
@@ -495,6 +537,34 @@ async function importBackup(value, dataKey, password) {
   const expected = await hmacSha256Hex(vault.exportToken, content);
   if (expected !== hmac) {
     throw unlockError('backupTampered', 'Arquivo adulterado: a verificação de integridade falhou.');
+  }
+
+  // Only after a valid HMAC decrypt meta and fases. A crypto failure here means
+  // the authenticated file is inconsistent (e.g. swapped JSON dataKey); an
+  // environment failure propagates as unexpected.
+  let meta, fases;
+  try {
+    meta = await decryptVaultAsync(metaCt, password, metaSaltB64, iterations);
+    fases = await decryptVaultAsync(fasesCt, password, metaSaltB64, iterations);
+  } catch (err) {
+    if (isExpectedCryptoFailure(err)) {
+      throw unlockError('backupTampered', 'Arquivo adulterado: a verificação de integridade falhou.');
+    }
+    throw err;
+  }
+
+  const inspection = inspectImportedData(meta, vault, fases);
+  if (inspection.hasRecoverable) {
+    if (!options.allowReset) {
+      const err = unlockError('backupResetRequired', 'Backup com dados inconsistentes.');
+      err.issues = inspection.issues;
+      err.autoName = inspection.autoName;
+      throw err;
+    }
+    const finalName = inspection.autoName ? autoVaultName() : meta.name.trim();
+    const phases = [meta.phase0, ...fases, password];
+    const newId = await createVault(phases, finalName);
+    return { id: newId, meta: loadMeta(newId), reset: true };
   }
 
   // Persist in the local format (meta plaintext, phases XOR-obfuscated,
@@ -505,8 +575,12 @@ async function importBackup(value, dataKey, password) {
   const id = resolveImportId(dataKey);
   meta.version = 2;
   meta.kdfIterations = iterations;
-  meta.name = meta.name ? meta.name.trim() : t('common.importedVaultName');
+  meta.name = inspection.autoName ? autoVaultName() : meta.name.trim();
   if (!Array.isArray(meta.attemptLog)) meta.attemptLog = [];
+  if (!Number.isInteger(meta.consecutiveFailures) || meta.consecutiveFailures < 0) {
+    meta.consecutiveFailures = 0;
+  }
+  if (meta.lastAttemptDate === undefined) meta.lastAttemptDate = null;
   meta.maxUnlockedPhase = 0;
   await persistVault(meta, {
     phasesObf: obfuscate(JSON.stringify(fases)),

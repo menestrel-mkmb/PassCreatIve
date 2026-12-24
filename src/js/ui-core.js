@@ -6,20 +6,21 @@ let sessionUnlocked = false;
 let sessionPassword = null;   // only held in memory during unlocked session
 let sessionVault = null;      // decrypted vault data
 let currentScreen = 'list';   // 'list' | 'setup' | 'dashboard'
-const vaultStatus = new Map(); // vault id -> integrity result
+const vaultStatus = new Map(); // vault id -> 'ok' | 'tampered' | 'error'
 
-// Verifies every vault shown in the list. Corrupt vaults stay visible with a
-// badge so the user can delete them or import a valid backup.
+// Verifies every vault shown in the list. Tampered vaults stay visible with a
+// badge so the user can delete them or import a valid backup; verification
+// failures get a distinct 'error' status (not proof of tampering).
 async function refreshVaultIntegrity() {
   const ids = listVaultIds();
   for (const id of ids) {
-    let intact = false;
+    let status = 'ok';
     try {
-      intact = await verifyVaultIntegrity(id);
+      status = (await verifyVaultIntegrity(id)) ? 'ok' : 'tampered';
     } catch {
-      intact = false;
+      status = 'error';
     }
-    vaultStatus.set(id, intact);
+    vaultStatus.set(id, status);
   }
   for (const id of [...vaultStatus.keys()]) {
     if (!ids.includes(id)) vaultStatus.delete(id);
@@ -97,8 +98,20 @@ function escapeHtml(str) {
 }
 
 function formatDate(isoStr) {
-  if (!isoStr) return '—';
-  const d = new Date(isoStr + 'T12:00:00');
+  if (!isoStr || typeof isoStr !== 'string') return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoStr);
+  if (!match) return '—';
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(year, month - 1, day, 12);
+  if (
+    d.getFullYear() !== year
+    || d.getMonth() !== month - 1
+    || d.getDate() !== day
+  ) {
+    return '—';
+  }
   const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'pt-BR';
   try {
     if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
@@ -106,7 +119,11 @@ function formatDate(isoStr) {
     }
     return d.toLocaleDateString(locale);
   } catch {
-    return d.toLocaleDateString('pt-BR');
+    try {
+      return d.toLocaleDateString('pt-BR');
+    } catch {
+      return '—';
+    }
   }
 }
 
@@ -142,6 +159,109 @@ function updateHeaderBadge(unlocked) {
   } else {
     badge.innerHTML = `${iconSvg('lock')} ${t('header.locked')}`;
     badge.className = 'app-header__badge app-header__badge--locked';
+  }
+}
+
+// ---- Error Reporting / Classification ----
+
+const ERROR_MODAL_FALLBACKS = {
+  title: 'Algo deu errado',
+  backupTitle: 'Importação bloqueada',
+  close: 'Entendi',
+  detailsSummary: 'Detalhes técnicos',
+  unexpected: 'Ocorreu um erro inesperado. Se o problema continuar, recarregue a página.',
+  uncertain: 'Algo deu errado e não foi possível confirmar o estado dos dados. Recarregue a página antes de continuar ou importe um backup.',
+  startup: 'Não foi possível iniciar. Recarregue a página.',
+  unlockScreen: 'O cofre foi desbloqueado, mas a tela não pôde ser atualizada. Seus dados foram salvos. Recarregue a página.',
+  saveAttempt: 'Não foi possível concluir a tentativa. Nada foi salvo ou alterado.',
+  setup: 'Não foi possível criar o cofre. Nada foi salvo ou alterado.',
+  setupSaved: 'O cofre foi criado, mas a tela não pôde ser atualizada. Recarregue a página.',
+  surrender: 'Não foi possível concluir a desistência. Nada foi salvo ou alterado.',
+  openVault: 'Não foi possível abrir o cofre. Nada foi alterado. Tente novamente ou recarregue a página.',
+  openVaultSaved: 'O cofre foi aberto, mas a tela não pôde ser atualizada. Recarregue a página.',
+  lockVault: 'Não foi possível bloquear a sessão. Nada foi alterado.',
+  export: 'Não foi possível exportar o cofre. Nenhum arquivo foi gerado.',
+  import: 'Não foi possível importar o backup. Nada foi salvo ou alterado.',
+  importSaved: 'O cofre foi importado, mas a tela não pôde ser atualizada. Recarregue a página.',
+  delete: 'Não foi possível excluir o cofre. Nada foi alterado.',
+  rename: 'Não foi possível renomear o cofre. Nada foi alterado.',
+  renameSaved: 'O nome foi salvo, mas a tela não pôde ser atualizada. Recarregue a página.',
+  render: 'A tela não pôde ser atualizada. Recarregue a página.',
+  landing: 'Não foi possível carregar a página. Recarregue ou tente novamente.',
+};
+
+const DOMAIN_ERROR_CODES = new Set([
+  'nameTooLong',
+  'nameEmpty',
+  'phaseCountRange',
+  'finalEmpty',
+  'phaseEmpty',
+  'phaseContainsFinal',
+  'phaseTooSimilar',
+  'lastIntermediateSimilarity',
+  'setupMismatch',
+  'vaultNotFound',
+  'vaultDataMissing',
+  'unlockToExport',
+]);
+
+function isKnownError(err) {
+  return !!(err && typeof err.code === 'string' && hasI18nMessage(`errors.${err.code}`));
+}
+
+function isDomainError(err) {
+  return !!(err && typeof err.code === 'string' && DOMAIN_ERROR_CODES.has(err.code));
+}
+
+function formatErrorDetails(err) {
+  if (!err) return 'Error';
+  if (typeof err === 'object') {
+    const name = err.name || 'Error';
+    const message = err.message !== undefined ? err.message : String(err);
+    return `${name}: ${message}`;
+  }
+  return String(err);
+}
+
+function errorModalText(contextKey) {
+  const key = `errorModal.${contextKey}`;
+  const fallback = ERROR_MODAL_FALLBACKS[contextKey] || ERROR_MODAL_FALLBACKS.unexpected;
+  return tOr(key, fallback);
+}
+
+function reportUnexpectedError(err, contextKey = 'unexpected') {
+  if (err && typeof err === 'object') {
+    if (err.__reported) return Promise.resolve();
+    try { err.__reported = true; } catch { /* frozen error object */ }
+  }
+  const key = err && err.rollbackFailed ? 'uncertain' : contextKey;
+  const message = errorModalText(key);
+  const details = formatErrorDetails(err);
+  return showErrorModal({
+    title: tOr('errorModal.title', ERROR_MODAL_FALLBACKS.title),
+    message,
+    details,
+  });
+}
+
+function showBlockingErrorModal(err) {
+  const known = err && typeof err.code === 'string' && hasI18nMessage(`errors.${err.code}`);
+  const message = known
+    ? translateError(err)
+    : errorModalText('unexpected');
+  return showErrorModal({
+    title: tOr('errorModal.backupTitle', ERROR_MODAL_FALLBACKS.backupTitle),
+    message,
+    details: known ? '' : formatErrorDetails(err),
+  });
+}
+
+function safeRenderApp(contextKey = 'render') {
+  if (typeof renderApp !== 'function') return;
+  try {
+    renderApp();
+  } catch (err) {
+    reportUnexpectedError(err, contextKey);
   }
 }
 

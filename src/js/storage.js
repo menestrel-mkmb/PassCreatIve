@@ -7,9 +7,10 @@ const VAULT_SUFFIXES = ['meta', 'phases_obf', 'salt', 'vault'];
 const VAULT_ID_PATTERN = /^[0-9a-f]{16}$/;
 const MAX_VAULT_NAME_LENGTH = 60;
 
-function storageError(code, message) {
+function storageError(code, message, cause) {
   const err = new Error(message);
   err.code = code;
+  if (cause) err.cause = cause;
   return err;
 }
 
@@ -138,16 +139,30 @@ async function doSaveMeta(meta, id) {
   const keys = vaultKeys(id);
   // Integrity: SHA-256 over the canonical meta (without the integrity field)
   // concatenated with the other three keys. Recomputed on every save so it
-  // tracks legitimate changes (step, failures, reveal reset, etc.).
+  // tracks legitimate changes (step, failures, reveal reset, etc.). A failed
+  // hash must reject the save: writing meta with stale/missing integrity would
+  // look successful and corrupt the vault on the next load.
+  const phases = loadPhasesObfRaw(id) || '';
+  const salt = loadSalt(id) || '';
+  const vault = loadVaultRaw(id) || '';
   try {
-    const phases = loadPhasesObfRaw(id) || '';
-    const salt = loadSalt(id) || '';
-    const vault = loadVaultRaw(id) || '';
     meta.integrity = await hashMetaVault(meta, phases, salt, vault);
-  } catch {
-    // no crypto available: persist without the integrity field
+  } catch (cause) {
+    throw storageError(
+      'integrityFailed',
+      'Não foi possível calcular a integridade do cofre.',
+      cause
+    );
   }
-  localStorage.setItem(keys.META, JSON.stringify(meta));
+  try {
+    localStorage.setItem(keys.META, JSON.stringify(meta));
+  } catch (cause) {
+    throw storageError(
+      'storageSaveFailed',
+      'Não foi possível salvar os dados do cofre.',
+      cause
+    );
+  }
 }
 
 // Verifies the stored integrity on first load. Returns true when the vault is
@@ -252,13 +267,20 @@ async function persistVault(meta, writes = {}, id = activeVaultId) {
       [keys.SALT, snapshot.salt],
       [keys.VAULT, snapshot.vault],
     ];
+    let rollbackFailed = false;
     for (const [key, value] of restore) {
       try {
+        const current = localStorage.getItem(key);
+        if (current === value) continue;
         if (value === null) localStorage.removeItem(key);
         else localStorage.setItem(key, value);
       } catch {
         // storage itself is failing: keep restoring the other keys
+        rollbackFailed = true;
       }
+    }
+    if (rollbackFailed && err && typeof err === 'object') {
+      try { err.rollbackFailed = true; } catch { /* frozen error */ }
     }
     throw err;
   }

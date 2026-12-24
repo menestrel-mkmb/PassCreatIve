@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createApp } = require('./helpers');
+const { createApp, operationError } = require('./helpers');
 const FIXTURES = require('../src/demo/fixtures.js');
 
 const UNLOCK_FILES = [
@@ -161,33 +161,36 @@ test('refreshVaultIntegrity keeps checking other vaults when one check throws', 
 
   await app.sandbox.refreshVaultIntegrity();
 
-  assert.equal(app.run(`vaultStatus.get(${JSON.stringify(first)})`), false);
-  assert.equal(app.run(`vaultStatus.get(${JSON.stringify(second)})`), true);
+  assert.equal(app.run(`vaultStatus.get(${JSON.stringify(first)})`), 'error');
+  assert.equal(app.run(`vaultStatus.get(${JSON.stringify(second)})`), 'ok');
 });
 
-test('openVault treats a verification error as a failed integrity check', async () => {
+test('openVault treats a verification error as a distinct error status', async () => {
   const app = createApp(['storage.js', 'services.js', 'ui-core.js', 'ui-events.js']);
   const id = 'aaaaaaaaaaaaaaaa';
   app.store.set(`app:v:${id}:meta`, '{}');
 
   const toasts = [];
+  const reported = [];
   app.sandbox.verifyVaultIntegrity = async () => {
     throw new Error('digest failed');
   };
   app.sandbox.showLoading = () => {};
   app.sandbox.hideLoading = () => {};
   app.sandbox.showToast = (message, type) => toasts.push({ message, type });
+  app.sandbox.reportUnexpectedError = async (err, context) => { reported.push(context); };
   app.sandbox.renderApp = () => {};
 
   await app.sandbox.openVault(id);
 
   assert.equal(app.run('activeVaultId'), null);
   assert.equal(app.run('currentScreen'), 'list');
-  assert.equal(toasts.length, 1);
-  assert.equal(toasts[0].type, 'error');
+  assert.equal(app.run(`vaultStatus.get(${JSON.stringify(id)})`), 'error');
+  assert.deepEqual(reported, ['openVault']);
+  assert.equal(toasts.length, 0);
 });
 
-test('import validation rejects malformed history and tracking metadata', () => {
+test('inspectImportedData separates recoverable history and tracking metadata', () => {
   const app = createApp(UNLOCK_FILES);
   const meta = {
     phase0: 'história',
@@ -201,42 +204,41 @@ test('import validation rejects malformed history and tracking metadata', () => 
     exportToken: 'token',
   };
 
-  app.sandbox.validateImportedData(meta, vault, ['a', 'b']);
+  const clean = app.sandbox.inspectImportedData(meta, vault, ['a', 'b']);
+  assert.equal(clean.hasRecoverable, false);
+  assert.equal(clean.autoName, true);
 
-  assert.throws(
-    () => app.sandbox.validateImportedData(meta, { ...vault, stepLog: [null] }, ['a', 'b']),
-    (err) => err.code === 'backupHistoryInvalid'
+  assert.equal(
+    app.sandbox.inspectImportedData(meta, { ...vault, stepLog: [null] }, ['a', 'b']).issues.history.join(','),
+    'stepLog'
   );
-  assert.throws(
-    () => app.sandbox.validateImportedData({ ...meta, attemptLog: [null] }, vault, ['a', 'b']),
-    (err) => err.code === 'backupHistoryInvalid'
+  assert.equal(
+    app.sandbox.inspectImportedData({ ...meta, attemptLog: [null] }, vault, ['a', 'b']).issues.history.join(','),
+    'attemptLog'
   );
-  assert.throws(
-    () =>
-      app.sandbox.validateImportedData(
-        { ...meta, lastStepChangeDate: 'garbage' },
-        vault,
-        ['a', 'b']
-      ),
-    (err) => err.code === 'backupDateInvalid'
+  assert.equal(
+    app.sandbox.inspectImportedData(
+      { ...meta, lastStepChangeDate: 'garbage' },
+      vault,
+      ['a', 'b']
+    ).issues.dates.join(','),
+    'lastStepChangeDate'
   );
-  assert.throws(
-    () =>
-      app.sandbox.validateImportedData(
-        { ...meta, lastAttemptDate: '2026-99-99' },
-        vault,
-        ['a', 'b']
-      ),
-    (err) => err.code === 'backupDateInvalid'
+  assert.equal(
+    app.sandbox.inspectImportedData(
+      { ...meta, lastAttemptDate: '2026-99-99' },
+      vault,
+      ['a', 'b']
+    ).issues.dates.join(','),
+    'lastAttemptDate'
   );
-  assert.throws(
-    () =>
-      app.sandbox.validateImportedData(
-        { ...meta, consecutiveFailures: '1' },
-        vault,
-        ['a', 'b']
-      ),
-    (err) => err.code === 'backupTrackingInvalid'
+  assert.equal(
+    app.sandbox.inspectImportedData(
+      { ...meta, consecutiveFailures: '1' },
+      vault,
+      ['a', 'b']
+    ).issues.progress.join(','),
+    'consecutiveFailures'
   );
 });
 
@@ -381,7 +383,7 @@ test('two failed attempts on consecutive days regress the step once', async () =
     ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']
   );
   app.sandbox.decryptVaultAsync = async () => {
-    throw new Error('wrong password');
+    throw operationError();
   };
 
   const result = await app.sandbox.attemptCombined('zzzzzzzzzzzz');
@@ -409,7 +411,7 @@ test('the tenth failed attempt reveals intermediates and exhausts the pool', asy
     ['MinhaSenhaXYZ', 'MinhaSenhX1YZ']
   );
   app.sandbox.decryptVaultAsync = async () => {
-    throw new Error('wrong password');
+    throw operationError();
   };
 
   let result;

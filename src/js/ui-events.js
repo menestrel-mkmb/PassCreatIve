@@ -12,6 +12,8 @@ function serializeAction(handler) {
     uiActionBusy = true;
     try {
       return await handler(event);
+    } catch (err) {
+      await reportUnexpectedError(err, 'unexpected');
     } finally {
       uiActionBusy = false;
     }
@@ -70,29 +72,39 @@ async function handleSetupSubmit(e) {
     return;
   }
 
+  let id;
   try {
     showLoading();
-    const id = await createVault(phases, name);
-    activeVaultId = id;
-    currentScreen = 'dashboard';
-    vaultStatus.set(id, true);
-    sessionUnlocked = false;
-    sessionPassword = null;
-    sessionVault = null;
-    resetAttemptSession();
-    hideLoading();
-    showToast(t('toasts.vaultCreated'), 'success');
-    renderApp();
+    id = await createVault(phases, name);
   } catch (err) {
     hideLoading();
-    const message = translateError(err);
-    if (err.phaseIndex !== undefined) {
-      const el = document.getElementById(`setup-phase-${err.phaseIndex}`);
-      if (el) markPhaseRowError(el, message);
-    } else if (err.field === 'name' && nameEl) {
-      markPhaseRowError(nameEl, message);
+    if (isDomainError(err)) {
+      const message = translateError(err);
+      if (err.phaseIndex !== undefined) {
+        const el = document.getElementById(`setup-phase-${err.phaseIndex}`);
+        if (el) markPhaseRowError(el, message);
+      } else if (err.field === 'name' && nameEl) {
+        markPhaseRowError(nameEl, message);
+      }
+      showToast(message, 'error');
+    } else {
+      reportUnexpectedError(err, 'setup');
     }
-    showToast(message, 'error');
+    return;
+  }
+  hideLoading();
+  activeVaultId = id;
+  currentScreen = 'dashboard';
+  vaultStatus.set(id, 'ok');
+  sessionUnlocked = false;
+  sessionPassword = null;
+  sessionVault = null;
+  resetAttemptSession();
+  showToast(t('toasts.vaultCreated'), 'success');
+  try {
+    renderApp();
+  } catch (err) {
+    reportUnexpectedError(err, 'setupSaved');
   }
 }
 
@@ -123,22 +135,29 @@ async function openVault(id) {
   if (!vaultExists(id)) {
     vaultStatus.delete(id);
     showToast(t('toasts.vaultNotFound'), 'error');
-    renderApp();
+    safeRenderApp('render');
     return;
   }
 
   showLoading();
   try {
-    let intact = false;
+    let status = 'ok';
+    let verifyErr = null;
     try {
-      intact = await verifyVaultIntegrity(id);
-    } catch {
-      intact = false;
+      status = (await verifyVaultIntegrity(id)) ? 'ok' : 'tampered';
+    } catch (err) {
+      status = 'error';
+      verifyErr = err;
     }
-    vaultStatus.set(id, intact);
-    if (!intact) {
+    vaultStatus.set(id, status);
+    if (status === 'tampered') {
       showToast(t('toasts.integrityFailed'), 'error');
-      renderApp();
+      safeRenderApp('render');
+      return;
+    }
+    if (status === 'error') {
+      await reportUnexpectedError(verifyErr || new Error('Verificação de integridade falhou'), 'openVault');
+      safeRenderApp('render');
       return;
     }
 
@@ -150,9 +169,12 @@ async function openVault(id) {
       try {
         await saveMeta(meta, id);
       } catch (err) {
-        vaultStatus.set(id, false);
-        showToast(t('toasts.openFailed', { reason: translateError(err) }), 'error');
-        renderApp();
+        if (isDomainError(err)) {
+          showToast(t('toasts.openFailed', { reason: translateError(err) }), 'error');
+        } else {
+          await reportUnexpectedError(err, 'openVault');
+        }
+        safeRenderApp('render');
         return;
       }
     }
@@ -163,7 +185,7 @@ async function openVault(id) {
     sessionPassword = null;
     sessionVault = null;
     resetAttemptSession();
-    renderApp();
+    safeRenderApp('openVaultSaved');
   } finally {
     hideLoading();
   }
@@ -180,7 +202,11 @@ async function lockActiveVault() {
     try {
       await saveMeta(meta, activeVaultId);
     } catch (err) {
-      showToast(t('toasts.lockFailed', { reason: translateError(err) }), 'error');
+      if (isDomainError(err)) {
+        showToast(t('toasts.lockFailed', { reason: translateError(err) }), 'error');
+      } else {
+        await reportUnexpectedError(err, 'lockVault');
+      }
       return false;
     }
   }
@@ -199,7 +225,7 @@ async function backToList() {
   currentScreen = 'list';
   const feedbackEl = document.getElementById('attempt-feedback');
   if (feedbackEl) feedbackEl.innerHTML = '';
-  renderApp();
+  safeRenderApp('render');
 }
 
 // ---- Event: Unified Attempt (training or final password, auto-detected) ----
@@ -221,9 +247,23 @@ async function handleAttempt() {
   btn.disabled = true;
   btn.textContent = t('attempt.verifying');
 
+  let result;
   try {
-    const result = await attemptCombined(input);
+    result = await attemptCombined(input);
+  } catch (err) {
+    if (isDomainError(err)) {
+      showToast(translateError(err), 'error');
+    } else {
+      await reportUnexpectedError(err, 'saveAttempt');
+    }
+    btn.disabled = false;
+    btn.textContent = originalText;
+    document.getElementById('attempt-input').value = '';
+    try { renderSurrenderArea(); } catch (renderErr) { reportUnexpectedError(renderErr, 'render'); }
+    return;
+  }
 
+  try {
     if (result.success) {
       sessionUnlocked = true;
       sessionPassword = input;
@@ -297,14 +337,22 @@ async function handleAttempt() {
       }
     }
 
-    renderApp();
+    try {
+      renderApp();
+    } catch (err) {
+      reportUnexpectedError(err, result.success ? 'unlockScreen' : 'render');
+    }
   } catch (err) {
-    showToast(translateError(err), 'error');
+    reportUnexpectedError(err, result.success ? 'unlockScreen' : 'render');
   } finally {
     btn.disabled = false;
     btn.textContent = originalText;
     document.getElementById('attempt-input').value = '';
-    renderSurrenderArea();
+    try {
+      renderSurrenderArea();
+    } catch (err) {
+      reportUnexpectedError(err, 'render');
+    }
   }
 }
 
@@ -331,7 +379,11 @@ async function handleExport() {
 
     showToast(t('toasts.exportSuccess'), 'success');
   } catch (err) {
-    showToast(t('toasts.exportFailed', { reason: translateError(err) }), 'error');
+    if (isDomainError(err)) {
+      showToast(t('toasts.exportFailed', { reason: translateError(err) }), 'error');
+    } else {
+      reportUnexpectedError(err, 'export');
+    }
   }
 }
 
@@ -340,45 +392,128 @@ async function handleExport() {
 // obtain the export token for the tamper-evident HMAC check. Importing always
 // adds a vault; it never overwrites an existing one.
 
+const BACKUP_BLOCK_CODES = new Set([
+  'backupInvalidFormat',
+  'backupWrongPassword',
+  'backupTampered',
+  'backupTokenMissing',
+  'backupMetadataInvalid',
+  'backupPhase0Invalid',
+  'backupPhaseCountInvalid',
+  'backupStepInvalid',
+  'backupDateInvalid',
+  'backupPhasesInconsistent',
+  'backupPhaseEmpty',
+  'backupVaultInvalid',
+  'backupHistoryInvalid',
+  'backupTrackingInvalid',
+  'backupNameInvalid',
+  'phaseCountRange',
+  'finalEmpty',
+  'phaseEmpty',
+  'phaseContainsFinal',
+  'phaseTooSimilar',
+  'lastIntermediateSimilarity',
+]);
+
+async function handleImportFailure(err) {
+  if (err && typeof err.code === 'string' && BACKUP_BLOCK_CODES.has(err.code)) {
+    await showBlockingErrorModal(err);
+    return;
+  }
+  if (isDomainError(err)) {
+    showToast(translateError(err), 'error');
+    return;
+  }
+  await reportUnexpectedError(err, 'import');
+}
+
+function invalidBackupFileError() {
+  const err = new Error('Formato de backup inválido ou incompatível.');
+  err.code = 'backupInvalidFormat';
+  return err;
+}
+
 async function performImport(file) {
+  let text;
   try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-    const keys = Object.keys(data);
-    if (keys.length !== 1) {
-      throw Object.assign(new Error('Formato de backup inválido.'), {
-        code: 'backupInvalidFormat',
-      });
+    text = await file.text();
+  } catch (err) {
+    await reportUnexpectedError(err, 'import');
+    return;
+  }
+
+  let data;
+  try {
+    data = JSON.parse(text);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw invalidBackupFileError();
     }
-    const dataKey = keys[0];
-    const value = String(data[dataKey]);
+    const keys = Object.keys(data);
+    if (keys.length !== 1 || typeof data[keys[0]] !== 'string') {
+      throw invalidBackupFileError();
+    }
+  } catch (err) {
+    if (err && err.code === 'backupInvalidFormat') {
+      await handleImportFailure(err);
+    } else {
+      await handleImportFailure(invalidBackupFileError());
+    }
+    return;
+  }
 
-    const password = await showPasswordPrompt(
-      t('modals.importTitle'),
-      t('modals.importBody')
-    );
-    if (!password) return; // cancelled
+  const dataKey = Object.keys(data)[0];
+  const value = data[dataKey];
 
+  const password = await showPasswordPrompt(
+    t('modals.importTitle'),
+    t('modals.importBody')
+  );
+  if (!password) return; // cancelled
+
+  let result;
+  try {
     showLoading();
-    let result;
     try {
       result = await importBackup(value, dataKey, password);
     } finally {
       hideLoading();
     }
+  } catch (err) {
+    if (err && err.code === 'backupResetRequired') {
+      const confirmed = await showResetImportModal({ showNameNote: !!err.autoName });
+      if (!confirmed) return;
+      try {
+        showLoading();
+        try {
+          result = await importBackup(value, dataKey, password, { allowReset: true });
+        } finally {
+          hideLoading();
+        }
+      } catch (resetErr) {
+        await handleImportFailure(resetErr);
+        return;
+      }
+    } else {
+      await handleImportFailure(err);
+      return;
+    }
+  }
 
-    vaultStatus.set(result.id, true);
-    activeVaultId = null;
-    currentScreen = 'list';
-    sessionUnlocked = false;
-    sessionPassword = null;
-    sessionVault = null;
-    resetAttemptSession();
+  vaultStatus.set(result.id, 'ok');
+  activeVaultId = null;
+  currentScreen = 'list';
+  sessionUnlocked = false;
+  sessionPassword = null;
+  sessionVault = null;
+  resetAttemptSession();
 
-    showToast(t('toasts.importSuccess', { name: result.meta.name }), 'success');
+  const toastKey = result.reset ? 'toasts.importResetSuccess' : 'toasts.importSuccess';
+  showToast(t(toastKey, { name: result.meta.name }), 'success');
+  try {
     renderApp();
   } catch (err) {
-    showToast(translateError(err), 'error');
+    reportUnexpectedError(err, 'importSaved');
   }
 }
 
@@ -406,7 +541,11 @@ async function handleDeleteVault(id = activeVaultId) {
   try {
     clearVault(id);
   } catch (err) {
-    showToast(t('toasts.deleteFailed', { reason: translateError(err) }), 'error');
+    if (isDomainError(err)) {
+      showToast(t('toasts.deleteFailed', { reason: translateError(err) }), 'error');
+    } else {
+      await reportUnexpectedError(err, 'delete');
+    }
     return;
   }
 
@@ -421,7 +560,7 @@ async function handleDeleteVault(id = activeVaultId) {
   }
 
   showToast(t('toasts.deleted'), 'info');
-  renderApp();
+  safeRenderApp('render');
 }
 
 async function handleDelete() {
@@ -444,9 +583,19 @@ async function handleSurrender() {
 
   if (!confirmed) return;
 
+  let result;
   try {
-    const result = await revealIntermediatePhases();
+    result = await revealIntermediatePhases();
+  } catch (err) {
+    if (isDomainError(err)) {
+      showToast(translateError(err), 'error');
+    } else {
+      await reportUnexpectedError(err, 'surrender');
+    }
+    return;
+  }
 
+  try {
     // Show feedback
     const feedbackEl = document.getElementById('attempt-feedback');
     feedbackEl.innerHTML = `
@@ -464,9 +613,13 @@ async function handleSurrender() {
     }
 
     showToast(t('toasts.phasesRevealed'), 'warning');
-    renderApp();
+    try {
+      renderApp();
+    } catch (err) {
+      reportUnexpectedError(err, 'render');
+    }
   } catch (err) {
-    showToast(translateError(err), 'error');
+    reportUnexpectedError(err, 'render');
   }
 }
 
@@ -477,7 +630,31 @@ async function handleRelock() {
   if (!(await lockActiveVault())) return;
 
   showToast(t('toasts.sessionLocked'), 'info');
-  renderApp();
+  safeRenderApp('render');
+}
+
+// ---- Event: Rename vault ----
+
+async function handleRenameVault(id) {
+  const meta = loadMeta(id);
+  if (!meta) {
+    showToast(t('toasts.vaultNotFound'), 'error');
+    return;
+  }
+  let savedMeta;
+  try {
+    savedMeta = await showRenameModal(meta.name || '', (name) => renameVault(id, name));
+  } catch (err) {
+    reportUnexpectedError(err, 'rename');
+    return;
+  }
+  if (!savedMeta) return;
+  showToast(t('toasts.renamed'), 'success');
+  try {
+    renderApp();
+  } catch (err) {
+    reportUnexpectedError(err, 'renameSaved');
+  }
 }
 
 // ---- Attach All Event Handlers ----
@@ -500,6 +677,7 @@ function attachEventHandlers() {
     if (!id) return;
 
     if (action === 'open') await openVault(id);
+    else if (action === 'rename') await handleRenameVault(id);
     else if (action === 'delete') await handleDeleteVault(id);
   }));
 

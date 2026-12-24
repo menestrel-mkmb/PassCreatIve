@@ -55,7 +55,7 @@ test('malformed and weakened backup headers are rejected', () => {
   );
 });
 
-test('import validation catches shape and phase-count mismatches', () => {
+test('import validation rejects fatal shape and phase-count mismatches', () => {
   const app = createApp(FILES);
   const meta = {
     phase0: 'história',
@@ -77,7 +77,8 @@ test('import validation catches shape and phase-count mismatches', () => {
     app.sandbox.validateImportedData({ ...meta, totalPhases: 99 }, vault, ['a'])
   );
   assert.throws(() =>
-    app.sandbox.validateImportedData(meta, { stepLog: [] }, ['a', 'b'])
+    app.sandbox.validateImportedData(meta, { stepLog: [] }, ['a', 'b']),
+    (err) => err.code === 'backupTokenMissing'
   );
   assert.throws(() =>
     app.sandbox.validateImportedData(
@@ -86,16 +87,23 @@ test('import validation catches shape and phase-count mismatches', () => {
       ['a', 'b']
     )
   );
-  assert.throws(() =>
+  // Name and recoverable metadata no longer block structural validation.
+  assert.doesNotThrow(() =>
     app.sandbox.validateImportedData({ ...meta, name: '' }, vault, ['a', 'b'])
   );
-  assert.throws(() =>
+  assert.doesNotThrow(() =>
     app.sandbox.validateImportedData(
       { ...meta, name: 'x'.repeat(61) },
       vault,
       ['a', 'b']
     )
   );
+  const inspected = app.sandbox.inspectImportedData(
+    { ...meta, name: 'x'.repeat(61) },
+    vault,
+    ['a', 'b']
+  );
+  assert.equal(inspected.autoName, true);
 });
 
 test('resolveImportId reuses a free id and generates one otherwise', () => {
@@ -150,8 +158,7 @@ function importStubs(app, meta) {
     hmac: 'h'.repeat(64),
     iterations: 600_000,
   });
-  app.sandbox.decryptVaultAsync = async () => [meta, vault, ['a', 'b']][call++];
-  app.sandbox.validateImportedData = () => {};
+  app.sandbox.decryptVaultAsync = async () => [vault, meta, ['a', 'b']][call++];
   app.sandbox.hmacSha256Hex = async () => 'h'.repeat(64);
   const persisted = [];
   app.sandbox.persistVault = async (savedMeta, writes, id) => {
@@ -174,7 +181,7 @@ test('importBackup reuses a free id and stores the new format', async () => {
   assert.equal(result.id, 'aaaaaaaaaaaaaaaa');
   assert.equal(persisted.length, 1);
   assert.equal(persisted[0].id, 'aaaaaaaaaaaaaaaa');
-  assert.equal(persisted[0].meta.name, 'Cofre importado');
+  assert.match(persisted[0].meta.name, /^Cofre importado \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   assert.equal(persisted[0].meta.maxUnlockedPhase, 0);
 });
 
@@ -195,4 +202,32 @@ test('importBackup generates a new id when the backup id is occupied', async () 
   assert.notEqual(result.id, 'aaaaaaaaaaaaaaaa');
   assert.equal(persisted[0].id, result.id);
   assert.equal(persisted[0].meta.name, 'Cofre antigo');
+});
+
+test('exportBackup re-encrypts the vault when meta.kdfIterations is out of range', async () => {
+  const app = createApp(FILES);
+  const id = 'aaaaaaaaaaaaaaaa';
+  app.run(`activeVaultId = ${JSON.stringify(id)}`);
+  app.store.set(`app:v:${id}:meta`, JSON.stringify({
+    createdAt: '2026-10-01',
+    kdfIterations: 5_000_000,
+  }));
+  app.store.set(`app:v:${id}:salt`, 'S'.repeat(24));
+  app.store.set(`app:v:${id}:vault`, 'old-vault-ct');
+  app.store.set(`app:v:${id}:phases_obf`, app.sandbox.obfuscate('[]'));
+  app.run('sessionUnlocked = true; sessionPassword = "pw"; sessionVault = { exportToken: "token" }');
+
+  const encryptCalls = [];
+  app.sandbox.encryptVaultAsync = async (...args) => {
+    encryptCalls.push(args);
+    return 'ct';
+  };
+  app.sandbox.hmacSha256Hex = async () => 'h'.repeat(64);
+
+  const result = await app.sandbox.exportBackup();
+
+  assert.equal(encryptCalls.length, 3);
+  for (const call of encryptCalls) assert.equal(call[3], 600_000);
+  assert.equal(encryptCalls[2][0].exportToken, 'token');
+  assert.match(result.json[id], /^v2:0927c0/);
 });

@@ -81,6 +81,33 @@
   justify-content: flex-end;
 }
 
+.modal__details {
+  color: var(--text-2);
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+}
+
+.modal__details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.modal__details-text {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.modal__error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+
 @keyframes modal-in {
   from {
     opacity: 0;

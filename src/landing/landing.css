@@ -32,6 +32,31 @@ body {
   top: 1rem;
 }
 
+.landing-error {
+  display: flex;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10001;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-error[hidden] {
+  display: none;
+}
+
+.landing-error p {
+  margin: 0;
+}
+
 /* ---- Header ---- */
 
 .site-header {
