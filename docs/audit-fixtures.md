@@ -33,11 +33,14 @@ Backup selado válido com `vault.stepLog = [null]`.
    `TypeError: Cannot read properties of null (reading 'mode')`; aparece um
    toast de erro e a tabela de histórico não atualiza.
 
-**Depois da correção (branch `fix/audit-run`):**
+**Depois da correção (`refactor/error-modals`):**
 
-- O import é recusado com a mensagem traduzida
-  “Backup com histórico inválido.” (pt-BR) / “Backup has an invalid history.”
-  (en-US); nada é gravado.
+- O import autentica o HMAC, vê dados recuperáveis e abre o modal “Backup com
+  dados inconsistentes”.
+- Em **Cancelar**, nada é gravado.
+- Em **Importar e voltar para Step 0**, o cofre é recriado com as mesmas fases e
+  senha (`Auditoria#2026`), Step 0, histórico vazio, novo `id`/`salt`/token e
+  nome “Cofre Auditoria” (renomeável).
 
 ## 2. `invalid-date.json`
 
@@ -52,10 +55,40 @@ Backup selado válido com `meta.lastStepChangeDate = 'garbage'`.
 
 **Depois da correção:**
 
-- O import é recusado com “Backup com data inválida.” (pt-BR) /
-  “Backup has an invalid date.” (en-US).
+- Mesmo fluxo de reset do item 1: modal de confirmação, Step 0 limpo após
+  confirmar, sem dados inválidos na tela.
 
-## 3. `quote-key.html`
+## 3. `tampered-step-log.json`
+
+Derivado de `step-log-null.json`: o último caractere do HMAC (hex) foi trocado
+por outro hex diferente. O formato continua válido, mas o HMAC diverge.
+
+**Depois da correção:**
+
+- Import com `Auditoria#2026` → modal **Importação bloqueada** “Arquivo
+  adulterado: a verificação de integridade falhou.”, sem oferta de reset e após
+  uma única derivação PBKDF2 (só o vault). Nunca decripta `meta`/`fases`.
+
+## 4. `oversized-kdf.json`
+
+Header `v2:7fffff` (8.388.607 iterações), acima do teto de 2.000.000.
+
+**Depois da correção:**
+
+- Import → modal de formato inválido imediatamente, sem rodar PBKDF2.
+
+## 5. `invalid-name.json`
+
+Backup com HMAC válido e `meta.name` acima de 60 caracteres (o resto dos dados
+está válido).
+
+**Depois da correção:**
+
+- Import normal (sem modal de reset) com nome automático “Cofre importado
+  AAAA-MM-DD HH:MM”; o cofre pode ser renomeado depois pelo botão **Renomear**
+  no card da lista.
+
+## 6. `quote-key.html`
 
 Página auxiliar que grava a chave
 `app:v:x" onmouseover="alert(1):meta` no `localStorage` da origem.
@@ -74,7 +107,7 @@ Página auxiliar que grava a chave
 - O `id` aparece escapado como `x&quot; onmouseover=&quot;alert(1)` dentro de
   `data-vault-id`; nenhum `alert` dispara.
 
-## 4. Integridade do `attemptLog` (manual via DevTools)
+## 7. Integridade do `attemptLog` (manual via DevTools)
 
 **Antes da correção:**
 
@@ -91,3 +124,17 @@ Página auxiliar que grava a chave
 - O mesmo passo a passo marca o cofre como corrompido na lista (o hash cobre os
   campos dentro de cada entrada de `attemptLog`). Cofres antigos gravados antes
   da correção abrem normalmente uma vez e têm o hash migrado na verificação.
+- Renomear um cofre nesse estado é bloqueado e não reescreve o hash.
+
+## 8. Falhas internas e modais (manual)
+
+- Injetar falha em `renderApp` (ex.: `app.sandbox.renderApp = () => { throw new Error('x') }`)
+  e trocar o idioma → modal humano “A tela não pôde ser atualizada…”, sem
+  `pageerror` não tratado.
+- Injetar falha em `crypto.subtle.digest` e fazer uma tentativa errada → modal
+  dizendo que nada foi salvo, sem marcar o cofre como corrompido e sem descontar
+  a tentativa.
+- Bloquear o `fetch` do catálogo i18n no boot → modal de erro com texto literal
+  em pt-BR, não uma chave `errorModal.*`.
+- Na landing, forçar falha no init/observação → aviso estático “Não foi possível
+  carregar a página…” com botão Fechar.
